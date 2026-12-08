@@ -3,8 +3,12 @@
  *
  * Intercepts fatal signals (SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL), writes
  * crash info (signal, fault address, timestamp, /proc/self/maps) to crash_log.md
- * (async-signal-safe), then does a best-effort JNI callback to ask Java to show
- * an unrecoverable dialog.
+ * (async-signal-safe, path delivered from Java at setup time), then restores
+ * the default disposition and re-raises so the system tombstone is generated.
+ * NO JNI happens inside the handler — on Android 16 ART any suspend-triggering
+ * JNI call in a signal handler aborts the process (MadviseAwayAlternateSignalStack
+ * CHECK), masking the original signal. Java-side reporting = CrashUtils reading
+ * the persisted crash_log.md on next launch ("侦测到已发生错误").
  *
  * Java UncaughtExceptionHandler already wrote a full Java stacktrace to crash_log.md
  * BEFORE the native signal handler ran (Java Exception → logCrash → native handler
@@ -15,8 +19,6 @@
  *   open, write, close, read, fstat, time, gmtime_r, strftime, snprintf, vsnprintf,
  *   raise, sigaction, memset, strlen, memmove, strchr.
  *
- * JNI calls happen AFTER the async-signal-safe file write — if they deadlock
- * or crash, the crash info is safe on disk.
  */
 
 #include <errno.h>
@@ -32,11 +34,13 @@
 #include <time.h>
 #include <unistd.h>
 
-/* Must match TermuxConstants.TERMUX_CRASH_LOG_FILE_PATH in Java */
-#define CRASH_LOG_PATH "/data/data/com.termux.ultra/files/home/crash_log.md"
-
 /* JavaVM pointer saved in JNI_OnLoad for later AttachCurrentThread */
 static JavaVM *g_vm = NULL;
+
+/* crash_log.md path, delivered from Java (TermuxConstants) at setup time —
+ * package name varies per build variant, hardcoding it here silently broke
+ * the file write (open() ENOENT) and lost all crash info. */
+static char g_crash_log_path[256] = {0};
 
 /* Saved original signal dispositions (kept for reference only) */
 static struct sigaction g_old_segv;
@@ -92,13 +96,13 @@ static void write_crash_log(int sig, siginfo_t *si)
 {
     int already_written = 0;
     struct stat st;
-    if (stat(CRASH_LOG_PATH, &st) == 0 && st.st_size > 0) {
+    if (stat(g_crash_log_path, &st) == 0 && st.st_size > 0) {
         already_written = 1;
     }
 
     int flags = already_written ? (O_WRONLY | O_APPEND)
                                 : (O_WRONLY | O_CREAT | O_TRUNC);
-    int fd = open(CRASH_LOG_PATH, flags, 0644);
+    int fd = open(g_crash_log_path, flags, 0644);
     if (fd < 0) return;
 
     if (already_written) {
@@ -162,48 +166,6 @@ static void write_crash_log(int sig, siginfo_t *si)
     close(fd);
 }
 
-/* Best-effort JNI callback to ask Java layer to show unrecoverable dialog.
- * MAY RETURN -1 if the VM state is broken — caller handles failure gracefully.
- * NOT async-signal-safe; only called AFTER write_crash_log has succeeded. */
-static int try_jni_show_dialog(int sig)
-{
-    if (!g_vm) return -1;
-
-    JNIEnv *env = NULL;
-    int attached = 0;
-
-    int ret = (*g_vm)->GetEnv(g_vm, (void**)&env, JNI_VERSION_1_6);
-    if (ret == JNI_EDETACHED) {
-        if ((*g_vm)->AttachCurrentThread(g_vm, &env, NULL) != JNI_OK) {
-            return -1;
-        }
-        attached = 1;
-    } else if (ret != JNI_OK || !env) {
-        return -1;
-    }
-
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-
-    jclass helper_cls = (*env)->FindClass(env, "com/termux/app/utils/NativeCrashBridge");
-    if (!helper_cls || (*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionClear(env);
-        goto cleanup;
-    }
-
-    jmethodID mid = (*env)->GetStaticMethodID(env, helper_cls, "nativeCrashDetected", "(I)V");
-    if (!mid || (*env)->ExceptionCheck(env)) {
-        (*env)->ExceptionClear(env);
-        goto cleanup;
-    }
-
-    (*env)->CallStaticVoidMethod(env, helper_cls, mid, (jint)sig);
-
-cleanup:
-    if ((*env)->ExceptionCheck(env)) (*env)->ExceptionClear(env);
-    if (attached) (*g_vm)->DetachCurrentThread(g_vm);
-    return 0;
-}
-
 /* The actual signal handler. Stack may already be smashed — keep it tight. */
 static void native_crash_handler(int sig, siginfo_t *si, void *ctx)
 {
@@ -212,11 +174,12 @@ static void native_crash_handler(int sig, siginfo_t *si, void *ctx)
     /* Step 1: Write crash_log.md FIRST — async-signal-safe persistence guarantee. */
     write_crash_log(sig, si);
 
-    /* Step 2: Best-effort JNI callback. May deadlock/crash but crash_log.md
-     * is safe on disk so next launch will show TYPE_CRASH_POST if JNI failed. */
-    try_jni_show_dialog(sig);
-
-    /* Step 3: Restore default handler and re-raise so system tombstone is generated. */
+    /* Step 2: Restore default handler and re-raise so system tombstone is generated.
+     * NO JNI here: on Android 16 ART, any suspend-triggering JNI call inside a
+     * signal handler aborts the process (MadviseAwayAlternateSignalStack CHECK),
+     * turning an already-fatal signal into an unattributable runtime abort.
+     * crash_log.md on disk + CrashUtils dialog on next launch is the only
+     * in-process reporting path; the dialog bridge lives in Java crash handling. */
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_handler = SIG_DFL;
@@ -235,12 +198,18 @@ JNIEXPORT jint JNICALL JNI_OnLoad(JavaVM *vm, void *reserved)
 }
 
 JNIEXPORT void JNICALL Java_com_termux_terminal_JNI_nativeSetupCrashHandler(
-        JNIEnv *env, jclass clazz)
+        JNIEnv *env, jclass clazz, jstring crashLogPath)
 {
-    (void)env;
     (void)clazz;
 
     static int s_registered = 0;
+    if (!s_registered) {
+        const char *path = crashLogPath ? (*env)->GetStringUTFChars(env, crashLogPath, NULL) : NULL;
+        if (path) {
+            snprintf(g_crash_log_path, sizeof(g_crash_log_path), "%s", path);
+            (*env)->ReleaseStringUTFChars(env, crashLogPath, path);
+        }
+    }
     if (s_registered) return;
     s_registered = 1;
 

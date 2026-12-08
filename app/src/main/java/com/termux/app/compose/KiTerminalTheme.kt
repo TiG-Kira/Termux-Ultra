@@ -31,6 +31,9 @@ fun KiTerminalTheme(
     navigationBarColor: Color = Color.Unspecified,
     isTerminalDark: Boolean = false,
     manageSystemBars: Boolean = true,
+    // 单页样式覆盖：整页按指定样式渲染（含主题层取景层注册），
+    // 不改落盘偏好。Agent 页 Mayday 应急用它固定走液态路径。
+    styleOverride: HyperGlassStyle? = null,
     content: @Composable () -> Unit
 ) {
     val context = LocalContext.current
@@ -41,7 +44,8 @@ fun KiTerminalTheme(
     // 外观样式的统一入口：所有 Activity（含 40+ 个独立页面）都从这里拿当前样式。
     // Application.onCreate 只覆盖进程启动，切换样式仅重启 Activity，组合期需再同步一次。
     UiStylePrefs.init(context)
-    val uiStyle by UiStylePrefs.uiStyle.collectAsState()
+    val prefStyle by UiStylePrefs.uiStyle.collectAsState()
+    val uiStyle = styleOverride ?: prefStyle
     val styled = uiStyle != HyperGlassStyle.Default
 
     // 主题级取景层只在这里创建并下发；真正挂载由 rememberGlassPageBackdrop 追加到

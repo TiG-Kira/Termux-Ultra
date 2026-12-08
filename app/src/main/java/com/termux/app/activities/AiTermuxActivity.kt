@@ -69,14 +69,18 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.widthIn
@@ -165,7 +169,10 @@ class AiTermuxActivity : FragmentActivity() {
             CompositionLocalProvider(
                 LocalNavigationEventDispatcherOwner provides navDispatcherOwner
             ) {
-                com.termux.app.compose.KiTerminalTheme {
+                // [Mayday] 柔光玻璃+ 下 Agent 页闪退（液态/经典均正常）：
+                // 本页固定走液态玻璃渲染路径，与实测可进的液态配置完全一致
+                // （含主题层 liquid layer 注册，避免独立采样未注册层）。
+                com.termux.app.compose.KiTerminalTheme(styleOverride = HyperGlassStyle.Liquid) {
                     AiTermuxRoot(vm) {
                         // 唯一的"用户主动离开对话页"入口：先决定要不要悬浮窗，再真正 finish
                         leavingChatPage = true
@@ -2889,6 +2896,50 @@ private fun modelStatusSubtitle(ctx: Context, vm: AiTermuxViewModel): String {
     return "$providerLabel · $modelName"
 }
 
+/**
+ * 顶栏副标题单行省略：官方 GlassTopAppBar 的 subtitle Text 没有 maxLines，
+ * 超宽会把折叠态顶栏撑高（库侧到 0.9.5-rc05 仍如此）。在传入前按一行宽度
+ * 截断并补 …。宽度预算 = 屏宽 − 标题两侧 padding − 导航/动作槽，取值偏保守
+ * （宁可早截也不让文本溢出占位），二分查找最大可容纳前缀。
+ */
+@Composable
+private fun oneLineEllipsized(text: String): String {
+    if (text.isEmpty()) return text
+    val density = LocalDensity.current
+    val screenWidthDp = LocalConfiguration.current.screenWidthDp
+    val style = MiuixTheme.textStyles.body2
+    val measurer = rememberTextMeasurer()
+    // 标题 padding 2×16dp + 导航槽 56dp + 动作槽 2×48dp + 安全余量 12dp
+    val budgetDp = screenWidthDp - 196
+    if (budgetDp <= 0) return text
+    return remember(text, budgetDp, style) {
+        with(density) {
+            val constraints = Constraints(maxWidth = budgetDp.roundToPx())
+            fun fits(candidate: String): Boolean {
+                val result: TextLayoutResult = measurer.measure(
+                    AnnotatedString(candidate),
+                    style = style,
+                    softWrap = false,
+                    maxLines = 1,
+                    constraints = constraints,
+                )
+                return !result.didOverflowWidth
+            }
+            if (fits(text)) {
+                text
+            } else {
+                var lo = 0
+                var hi = text.length
+                while (lo < hi) {
+                    val mid = (lo + hi) / 2
+                    if (fits(text.take(mid) + "…")) hi = mid else lo = mid + 1
+                }
+                text.take(lo) + "…"
+            }
+        }
+    }
+}
+
 /** 相对时间（刚刚 / N 分钟前 / N 小时前 / N 天前 / 日期）。 */
 private fun formatRelativeTime(ts: Long): String {
     val now = System.currentTimeMillis()
@@ -2931,7 +2982,7 @@ private fun AiConversationManagementScreen(
                 progressiveBlur = LocalGlassProgressiveBlur.current,
             title = DEFAULT_CONVERSATION_TITLE,
             backdrop = glassPage.backdrop,
-            subtitle = modelStatusSubtitle(ctx, vm),
+            subtitle = oneLineEllipsized(modelStatusSubtitle(ctx, vm)),
             scrollBehavior = scrollBehavior,
             navigationIcon = {
                 GlassIconButton(onClick = { onBack() }) {
@@ -3601,7 +3652,7 @@ private fun AiChatGlassTopBar(
         progressiveBlur = LocalGlassProgressiveBlur.current,
         title = vm.activeConversationTitle,
         isContentScrolled = isContentScrolled,
-        subtitle = subtitle,
+        subtitle = oneLineEllipsized(subtitle),
         scrollBehavior = scrollBehavior,
         backdrop = backdrop,
         // 对话用 animateScrollToItem 跟随最新消息，属自滚动：contentOffset 不会被喂到，
