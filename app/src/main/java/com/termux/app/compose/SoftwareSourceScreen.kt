@@ -79,7 +79,6 @@ data class AptSource(
     val isEnabled: Boolean       // 是否启用（deb 开头且不以 # 开头）
 )
 
-private val AccentBlue = Color(0xFF2563EB)
 
 /**
  * 解析一行 apt sources.list 内容。
@@ -482,7 +481,7 @@ fun SoftwareSourceScreen(
                         Button(
                             onClick = { deleteSource(source) },
                             modifier = Modifier.weight(1f),
-                            colors = ButtonDefaults.buttonColors(color = Color(0xFFDC2626))
+                            colors = ButtonDefaults.buttonColors(color = kiStatusColor(KiStatus.Danger))
                         ) {
                             Text("删除", color = Color.White, fontWeight = FontWeight.Medium)
                         }
@@ -539,8 +538,8 @@ private fun SourceCard(
                         } else {
                             val color = when {
                                 pingResult == null -> MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                pingResult.first -> AccentBlue
-                                else -> Color(0xFFDC2626)
+                                pingResult.first -> MiuixTheme.colorScheme.primary
+                                else -> kiStatusColor(KiStatus.Danger)
                             }
                             Icon(
                                 imageVector = Icons.Rounded.NetworkPing,
@@ -564,7 +563,7 @@ private fun SourceCard(
                         Icon(
                             imageVector = Icons.Rounded.Delete,
                             contentDescription = null,
-                            tint = Color(0xFFDC2626),
+                            tint = kiStatusColor(KiStatus.Danger),
                             modifier = Modifier.size(20.dp)
                         )
                     }
@@ -606,7 +605,7 @@ private fun SourceCard(
                 Text(
                     text = text,
                     fontSize = 12.sp,
-                    color = if (ok) AccentBlue else Color(0xFFDC2626),
+                    color = if (ok) MiuixTheme.colorScheme.primary else kiStatusColor(KiStatus.Danger),
                     fontWeight = FontWeight.Medium
                 )
             }
@@ -679,7 +678,7 @@ private fun SourceEditDialog(
                     Button(
                         onClick = { onSave(url, suite, components, options) },
                         modifier = Modifier.weight(1f),
-                        colors = ButtonDefaults.buttonColors(color = AccentBlue)
+                        colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary)
                     ) {
                         Text(stringResource(R.string.save), color = Color.White, fontWeight = FontWeight.Medium)
                     }

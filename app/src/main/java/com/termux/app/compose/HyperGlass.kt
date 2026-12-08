@@ -439,4 +439,4 @@ fun HyperGlassCard(
 }
 
 /** 与 miuix Card 默认圆角一致的兜底值。 */
-private val DefaultCardCornerRadius: Dp = 16.dp
+private val DefaultCardCornerRadius: Dp = KiRadius.group

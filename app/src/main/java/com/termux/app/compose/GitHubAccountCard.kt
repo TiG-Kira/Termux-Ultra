@@ -138,7 +138,7 @@ fun GitHubAccountCard() {
         style = uiStyle,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+            .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
     ) {
         ArrowPreference(
             title = session?.user?.login ?: stringResource(R.string.github_login_title),

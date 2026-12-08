@@ -21,8 +21,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.Close
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
@@ -39,7 +37,6 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.termux.R
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
@@ -51,11 +48,12 @@ import top.yukonga.miuix.kmp.basic.Card as MiuixCard
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.Close
+import top.yukonga.miuix.kmp.icon.glass.Refresh
+import top.yukonga.miuix.kmp.icon.glass.Tasks
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.termux.app.compose.pagePaddingWithoutTop
 import com.termux.app.compose.standaloneContentPadding
@@ -239,14 +237,14 @@ fun ProcessListScreen(
                     .background(MiuixTheme.colorScheme.surface)
                     .padding(pagePaddingWithoutTop(padding))
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = standaloneContentPadding(padding, bottom = navBarBottomPadding + 16.dp)
+                contentPadding = standaloneContentPadding(padding, bottom = navBarBottomPadding + KiContentBottomGap)
             ) {
                 item {
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md),
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.lg)
                     ) {
                         ProcessStatCard(
                             title = stringResource(R.string.process_cpu_usage),
@@ -268,41 +266,22 @@ fun ProcessListScreen(
                 }
 
                 item {
-                    SmallTitle(
-                        text = stringResource(R.string.process_list_all),
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
-                    )
+                    KiSectionTitle(text = stringResource(R.string.process_list_all))
                 }
 
                 if (isLoading) {
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.process_loading),
-                                fontSize = 14.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                        }
+                        KiEmptyState(
+                            title = stringResource(R.string.process_loading),
+                            icon = MiuixIcons.Glass.Refresh,
+                        )
                     }
                 } else if (detailedList.isEmpty()) {
                     item {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(32.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.process_no_processes),
-                                fontSize = 14.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                        }
+                        KiEmptyState(
+                            title = stringResource(R.string.process_no_processes),
+                            icon = MiuixIcons.Glass.Tasks,
+                        )
                     }
                 } else {
                     items(
@@ -336,30 +315,25 @@ private fun ProcessStatCard(
 ) {
     MiuixCard(
         modifier = modifier
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(KiRadius.card))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (isDark) Color(0xFF1C1C1E) else Color(0xFFFAFAFA))
-                .padding(16.dp)
+                .background(MiuixTheme.colorScheme.surfaceVariant)
+                .padding(KiSpace.xl)
         ) {
             Text(
                 text = title,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
-                text = value,
-                fontSize = 28.sp,
-                fontWeight = FontWeight.Bold,
-                color = accentColor
-            )
-            Spacer(modifier = Modifier.height(4.dp))
+            Spacer(modifier = Modifier.height(KiSpace.xs))
+            KiMetric(text = value, color = accentColor)
+            Spacer(modifier = Modifier.height(KiSpace.xs))
             Text(
                 text = subtitle,
-                fontSize = 11.sp,
+                fontSize = KiType.eyebrow,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
@@ -378,14 +352,14 @@ private fun ProcessDetailItem(
     MiuixCard(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp, vertical = 4.dp)
-            .clip(RoundedCornerShape(16.dp))
+            .padding(horizontal = KiSpace.screen, vertical = KiSpace.xs)
+            .clip(RoundedCornerShape(KiRadius.group))
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(if (isDark) Color(0xFF1C1C1E) else Color(0xFFFAFAFA))
-                .padding(16.dp)
+                .background(MiuixTheme.colorScheme.surfaceVariant)
+                .padding(KiSpace.xl)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -395,7 +369,7 @@ private fun ProcessDetailItem(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(
                             text = base.name,
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.SemiBold,
                             color = MiuixTheme.colorScheme.onSurface,
                             maxLines = 1,
@@ -407,10 +381,10 @@ private fun ProcessDetailItem(
                         }
                         ProcessStatusBadge(base = base)
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.sm))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(16.dp)
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.xl)
                     ) {
                         ProcessInfoChip(
                             label = stringResource(R.string.process_pid_label),
@@ -421,10 +395,10 @@ private fun ProcessDetailItem(
                             value = dp.user
                         )
                     }
-                    Spacer(modifier = Modifier.height(6.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.sm))
                     Text(
                         text = dp.path,
-                        fontSize = 11.sp,
+                        fontSize = KiType.eyebrow,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis
@@ -433,27 +407,23 @@ private fun ProcessDetailItem(
 
                 // Kill 按钮：Termux 本体进程不显示
                 if (canKill) {
-                    Spacer(modifier = Modifier.size(8.dp))
-                    Box(
+                    Spacer(modifier = Modifier.size(KiSpace.md))
+                    KiTintBox(
+                        color = kiStatusColor(KiStatus.Danger),
+                        shape = CircleShape,
                         modifier = Modifier
                             .size(36.dp)
-                            .clip(CircleShape)
                             .clickable(
                                 interactionSource = remember { MutableInteractionSource() },
                                 indication = null,
                                 onClick = onKillClick
-                            )
-                            .background(
-                                color = Color(0xFFFF3B30).copy(alpha = 0.15f),
-                                shape = CircleShape
                             ),
-                        contentAlignment = Alignment.Center
                     ) {
                         Icon(
-                            imageVector = Icons.Rounded.Close,
+                            imageVector = MiuixIcons.Glass.Close,
                             contentDescription = stringResource(R.string.kill_process_pid, base.pid),
                             modifier = Modifier.size(18.dp),
-                            tint = Color(0xFFFF3B30)
+                            tint = kiStatusColor(KiStatus.Danger)
                         )
                     }
                 }
@@ -464,20 +434,22 @@ private fun ProcessDetailItem(
 
 @Composable
 private fun TermuxRelatedBadge() {
+    // Termux 相关是「身份」而不是状态，用主题主色，避免与 Success 混淆
+    val color = MiuixTheme.colorScheme.primary
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(6.dp))
-            .background(Color(0xFF5AC8FA).copy(alpha = 0.15f))
-            .padding(horizontal = 5.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(KiRadius.xs))
+            .background(color.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.xs, vertical = KiSpace.xxs)
     ) {
         Text(
             text = "Termux",
-            fontSize = 9.sp,
+            fontSize = KiType.micro,
             fontWeight = FontWeight.Medium,
-            color = Color(0xFF5AC8FA)
+            color = color
         )
     }
-    Spacer(modifier = Modifier.size(4.dp))
+    Spacer(modifier = Modifier.size(KiSpace.xs))
 }
 
 /**
@@ -487,24 +459,24 @@ private fun TermuxRelatedBadge() {
 @Composable
 private fun ProcessStatusBadge(base: ProcessInfo) {
     val color = when {
-        base.isFrozen -> Color(0xFFFF3B30)
-        base.isRunning -> Color(0xFF34C759)
-        base.isBackgroundRunning -> Color(0xFFFF9500)
-        base.isSleeping -> Color(0xFF8E8E93)
-        base.state == "D" -> Color(0xFFFF9500)
-        base.state == "Z" -> Color(0xFF8E8E93)
-        else -> Color(0xFF8E8E93)
+        base.isFrozen -> kiStatusColor(KiStatus.Danger)
+        base.isRunning -> kiStatusColor(KiStatus.Success)
+        base.isBackgroundRunning -> kiStatusColor(KiStatus.Warning)
+        base.isSleeping -> kiStatusColor(KiStatus.Neutral)
+        base.state == "D" -> kiStatusColor(KiStatus.Warning)
+        base.state == "Z" -> kiStatusColor(KiStatus.Neutral)
+        else -> kiStatusColor(KiStatus.Neutral)
     }
 
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(8.dp))
-            .background(color.copy(alpha = 0.15f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(KiRadius.xs))
+            .background(color.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.sm, vertical = KiSpace.xxs)
     ) {
         Text(
             text = base.stateLabel,
-            fontSize = 10.sp,
+            fontSize = KiType.micro,
             fontWeight = FontWeight.Medium,
             color = color
         )
@@ -516,12 +488,12 @@ private fun ProcessInfoChip(label: String, value: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(
             text = "$label: ",
-            fontSize = 11.sp,
+            fontSize = KiType.label,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         Text(
             text = value,
-            fontSize = 11.sp,
+            fontSize = KiType.label,
             fontWeight = FontWeight.Medium,
             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
         )

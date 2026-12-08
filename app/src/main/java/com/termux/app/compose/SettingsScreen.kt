@@ -1207,13 +1207,13 @@ fun SettingsScreen(
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = PaddingValues(
                 top = LocalTopBarClearance.current,
-                bottom = navBarBottomPadding + 16.dp
+                bottom = navBarBottomPadding + KiContentBottomGap
             )
         ) {
             // ---------- 搜索栏（永远在最顶部）----------
             item(key = "search_bar") {
                 SearchBar(
-                    modifier = Modifier.padding(horizontal = 12.dp, vertical = if (searchExpanded) 8.dp else 0.dp),
+                    modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = if (searchExpanded) KiSpace.md else 0.dp),
                     inputField = {
                         InputField(
                             query = searchQuery,
@@ -1260,7 +1260,7 @@ fun SettingsScreen(
                     style = uiStyle,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                        .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                         MaterialYouSwitch(
@@ -1383,7 +1383,7 @@ fun SettingsScreen(
                                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                         OverlayDropdownPreference(
@@ -1421,7 +1421,7 @@ fun SettingsScreen(
                                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                                 SwitchPreference(
@@ -1477,7 +1477,7 @@ fun SettingsScreen(
                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                         ArrowPreference(
@@ -1518,7 +1518,7 @@ fun SettingsScreen(
                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                                 IntegratedToolSwitch(
@@ -1660,7 +1660,7 @@ fun SettingsScreen(
                                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                                 SwitchPreference(
@@ -1720,7 +1720,7 @@ fun SettingsScreen(
                                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                         val protectionItems = RiskConfirmManager.ProtectionLevel.entries.map { level ->
@@ -1924,7 +1924,7 @@ fun SettingsScreen(
                     style = uiStyle,
                     modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                 ) {
                     Column {
                         ArrowPreference(
@@ -2114,7 +2114,7 @@ fun SettingsScreen(
                                 style = uiStyle,
                                 modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
                             ) {
                                 Column {
                                     entry.render()
@@ -2390,46 +2390,48 @@ private fun AgentHistoryItem(entry: com.termux.app.compose.AgentScriptJudge.Judg
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = 6.dp)
+            .padding(vertical = KiSpace.sm)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            KiStatusDot(color = kiStatusColor(if (isDanger) KiStatus.Danger else KiStatus.Success))
+            Spacer(Modifier.width(KiSpace.sm))
             Text(
                 text = if (isDanger) "危险" else "安全",
-                color = if (isDanger) Color(0xFFE53935) else Color(0xFF43A047),
-                fontSize = 12.sp,
-                fontWeight = FontWeight.Bold
+                color = kiStatusColor(if (isDanger) KiStatus.Danger else KiStatus.Success),
+                fontSize = KiType.label,
+                fontWeight = FontWeight.Medium
             )
-            Spacer(Modifier.width(8.dp))
+            Spacer(Modifier.width(KiSpace.md))
             Text(
                 text = timeStr,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
             Spacer(Modifier.weight(1f))
             if (entry.provider.isNotBlank()) {
                 Text(
                     text = entry.provider,
-                    fontSize = 11.sp,
+                    fontSize = KiType.micro,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
         }
         Text(
             text = entry.scriptPath,
-            fontSize = 13.sp,
+            fontSize = KiType.body,
             fontWeight = FontWeight.Medium,
             maxLines = 1,
             overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.padding(top = 2.dp)
+            modifier = Modifier.padding(top = KiSpace.xs)
         )
         if (entry.reason.isNotBlank()) {
             Text(
                 text = entry.reason,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 3,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                modifier = Modifier.padding(top = 2.dp)
+                modifier = Modifier.padding(top = KiSpace.xs)
             )
         }
     }
@@ -2521,7 +2523,7 @@ private fun SettingsGroupCard(items: List<SettingItem>) {
         style = uiStyle,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = if (uiStyle != HyperGlassStyle.Default) 12.dp else 16.dp, vertical = 8.dp)
+            .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
     ) {
         Column {
             items.forEachIndexed { index, item ->
@@ -2684,20 +2686,20 @@ internal fun AgentProfileDialog(show: Boolean, onDismiss: () -> Unit) {
                         if (profiles.isEmpty()) {
                             Text(
                                 text = stringResource(R.string.empty),
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
                         profiles.forEach { profile ->
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
+                                modifier = Modifier.fillMaxWidth().padding(vertical = KiSpace.xs),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
-                                    Text(text = profile.name, fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+                                    Text(text = profile.name, fontSize = KiType.body, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                                     Text(
                                         text = "${profile.model} · ${profile.apiBaseUrl}",
-                                        fontSize = 12.sp,
+                                        fontSize = KiType.label,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         maxLines = 1,
                                         overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
@@ -2706,9 +2708,9 @@ internal fun AgentProfileDialog(show: Boolean, onDismiss: () -> Unit) {
                                 if (profile.id == activeId) {
                                     Text(
                                         text = stringResource(R.string.profile_active_badge),
-                                        fontSize = 11.sp,
+                                        fontSize = KiType.micro,
                                         color = MiuixTheme.colorScheme.primary,
-                                        modifier = Modifier.padding(end = 8.dp)
+                                        modifier = Modifier.padding(end = KiSpace.md)
                                     )
                                 } else {
                                     TextButton(
@@ -2889,7 +2891,8 @@ private fun NumberField(
     range: IntRange
 ) {
     Column {
-        Text(text = label, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface)
+        Text(text = label, fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+        Spacer(Modifier.height(KiSpace.xs))
         TextField(
             value = value.toString(),
             onValueChange = { raw ->

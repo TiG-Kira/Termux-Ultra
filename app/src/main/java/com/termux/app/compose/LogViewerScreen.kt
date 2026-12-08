@@ -182,9 +182,9 @@ fun LogViewerScreen(
                     if (searchQuery.isNotEmpty()) {
                         Text(
                             text = "找到 ${filteredLogs.size} 条结果",
-                            fontSize = 12.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            modifier = Modifier.padding(start = 8.dp, top = 4.dp)
+                            modifier = Modifier.padding(start = KiSpace.md, top = KiSpace.xs)
                         )
                     }
                 }
@@ -261,7 +261,7 @@ fun LogViewerScreen(
                             Text(
                                 text = if (logs.isEmpty()) stringResource(R.string.no_logs) else "没有匹配的日志",
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                fontSize = 16.sp
+                                fontSize = KiType.title
                             )
                         }
                     } else {
@@ -385,7 +385,7 @@ fun FilterChip(
             text = text,
             color = if (selected) MiuixTheme.colorScheme.onPrimary
             else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-            fontSize = 14.sp,
+            fontSize = KiType.body,
             fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal
         )
     }
@@ -396,9 +396,9 @@ private fun LogItem(
     logEntry: LogManager.LogEntry
 ) {
     val levelColor = when (logEntry.level) {
-        LogManager.LEVEL_INFO -> Color(0xFF4CAF50)
-        LogManager.LEVEL_WARNING -> Color(0xFFFFC107)
-        LogManager.LEVEL_EXCEPTION -> Color(0xFFF44336)
+        LogManager.LEVEL_INFO -> kiStatusColor(KiStatus.Success)
+        LogManager.LEVEL_WARNING -> kiStatusColor(KiStatus.Warning)
+        LogManager.LEVEL_EXCEPTION -> kiStatusColor(KiStatus.Danger)
         else -> MiuixTheme.colorScheme.onSurfaceVariantSummary
     }
 
@@ -438,7 +438,7 @@ private fun LogItem(
                             else -> logEntry.levelString
                         },
                         color = levelColor,
-                        fontSize = 10.sp,
+                        fontSize = KiType.micro,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -449,7 +449,7 @@ private fun LogItem(
             Text(
                 text = logEntry.tag,
                 color = MiuixTheme.colorScheme.primary,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 fontWeight = FontWeight.Medium
             )
 
@@ -458,7 +458,7 @@ private fun LogItem(
             Text(
                 text = logEntry.message,
                 color = MiuixTheme.colorScheme.onSurface,
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 fontFamily = FontFamily.Monospace,
                 lineHeight = 18.sp
             )

@@ -8,7 +8,7 @@
     <string name="oobe_title">Welcome to Termux Ultra</string>
     <string name="oobe_description">To use Termux Ultra, you need to grant the necessary permissions.\nThis will allow the app to access files and function properly.</string>
     <string name="oobe_permission_progress">Permission progress:</string>
-    <string name="oobe_permission_all_granted">All permissions granted!</string>
+    <string name="oobe_permission_all_granted">All permissions granted</string>
     <string name="oobe_permission_status_unavailable">Permission status unavailable</string>
     <string name="oobe_grant_permissions">Grant Permissions</string>
     <string name="oobe_manage_storage">Manage External Storage</string>
@@ -22,7 +22,8 @@
 
     <string name="terminal_list_title">Terminal Sessions</string>
     <string name="new_terminal">New Terminal</string>
-    <string name="no_terminal">No terminals running</string>
+    <string name="no_terminal">No sessions</string>
+    <string name="terminal_empty_hint">Sessions you create are listed here and can be switched at any time.</string>
 
     <string name="close_terminal">Close Terminal</string>
     <string name="search">Search</string>
@@ -36,7 +37,7 @@
     <string name="backup_description">Backup Termux data to external storage</string>
     <string name="restore">Restore</string>
     <string name="restore_description">Restore from backup files</string>
-    <string name="backup_success">Backup successful! File saved to: %1$s</string>
+    <string name="backup_success">Backup complete. File saved to %1$s</string>
     <string name="backup_failed">Backup failed</string>
     <string name="restore_success">Restore successful</string>
     <string name="restore_failed">Restore failed</string>
@@ -408,10 +409,10 @@
     <string name="vnc_repeater_dialog_title">Repeater Information</string>
     <string name="vnc_repeater_empty_text">No repeater</string>
     <string name="vnc_repeater_save">Use this repeater address</string>
-    <string name="vnc_error_title">Error!</string>
-    <string name="vnc_error_connection_failed">VNC connection failed!</string>
-    <string name="vnc_error_authentication_failed">VNC authentication failed!</string>
-    <string name="vnc_error_connection_aborted">VNC connection aborted!</string>
+    <string name="vnc_error_title">Error</string>
+    <string name="vnc_error_connection_failed">VNC connection failed</string>
+    <string name="vnc_error_authentication_failed">VNC authentication failed</string>
+    <string name="vnc_error_connection_aborted">VNC connection aborted</string>
     <string name="vnc_enter_password">Please enter VNC password:</string>
     <string name="vnc_connecting">Connecting...</string>
     <string name="vnc_connecting_handshake">Establishing handshake.\nPlease wait...</string>
@@ -575,8 +576,8 @@
     <string name="refresh_successful">Refreshed successfully</string>
 
     <!-- Search -->
-    <string name="search_hint_input">Enter a title to search</string>
-    <string name="search_no_result">Not found</string>
+    <string name="search_hint_input">Enter a session name to search</string>
+    <string name="search_no_result">No matches</string>
 
     <!-- SSH connection UI -->
     <string name="ssh_action_edit">Edit</string>
@@ -711,7 +712,7 @@
     <string name="added_resource_toast">Added %1$s</string>
     <string name="copy_resource">Copy</string>
     <string name="copy_to_clipboard_toast">Command copied to clipboard</string>
-    <string name="need_container_first">Please install Ubuntu container first!</string>
+    <string name="need_container_first">An Ubuntu container must be installed first</string>
     <string name="view_reference">Info</string>
     <string name="advanced_options">Advanced Options</string>
     <string name="option_need_container">Requires Linux container</string>
@@ -931,7 +932,7 @@
     <string name="risk_command_env_ssh_disk_windows_warning">This disk-level command will run on a remote Windows system connected via SSH. Operations such as format, diskpart, and bcdedit can format partitions, wipe disk partition tables, modify or delete system boot configurations. diskpart\'s clean / clean all commands will erase all partition information on the disk, and clean-all will overwrite all sectors on the disk, making data almost unrecoverable. Specifying a wrong disk number or drive letter can cause data loss on the entire disk; even while the system is running, administrator privileges can destroy data on non-system volumes. If the remote system is a production environment, executing this command will cause massive data loss, business interruption, and even prevent the system from booting, with potential legal consequences. Please carefully verify disk numbers and drive letters before execution.</string>
     <!-- SSH power operation dialog -->
     <string name="risk_command_ssh_power_title">Remote Power Operation Confirmation</string>
-    <string name="risk_command_ssh_power_warning">You are about to shut down or restart a remote system connected via SSH.\n\nAfter you confirm, the remote host will terminate all running programs and services and the SSH session will be disconnected. If you choose to shut down, and there is no one physically present at the remote device or the device does not have Wake-on-LAN capability, the system will remain offline and you will not be able to restore it remotely.\n\nIf this is a production environment, this operation will cause service interruption and potential business losses.\n\nPlease confirm that you really need to perform a power operation before proceeding!</string>
+    <string name="risk_command_ssh_power_warning">You are about to shut down or restart a remote system connected via SSH.\n\nAfter you confirm, the remote host will terminate all running programs and services and the SSH session will be disconnected. If you choose to shut down, and there is no one physically present at the remote device or the device does not have Wake-on-LAN capability, the system will remain offline and you will not be able to restore it remotely.\n\nIf this is a production environment, this operation will cause service interruption and potential business losses.\n\nConfirm that the power operation is actually required before proceeding.</string>
     <string name="risk_command_ssh_power_confirm_yes">Yes, shut down / restart</string>
     <string name="risk_command_ssh_power_confirm_no">No</string>
     <string name="risk_command_disable_title">Adjust VorteX Guard Engine Mode?</string>
@@ -944,9 +945,9 @@
     <string name="risk_confirm_toggle_title">High-Risk Command Secondary Confirmation</string>
     <string name="risk_confirm_toggle_summary">Displays a confirmation dialog before executing high-risk commands (dd, su/sudo, mkfs, rm -rf /, etc.) to prevent accidental data loss</string>
     <string name="risk_command_biometric_not_set">Biometric verification not set up on this device. Skipped verification. It is recommended to set up screen lock (PIN/pattern) or biometric authentication in system settings for better security.</string>
-    <string name="authorization_required_title">Your authorization is required to continue</string>
+    <string name="authorization_required_title">Authorization required</string>
     <string name="authorization_title">Authorization</string>
-    <string name="authorization_subtitle">Sensitive operation requires your authorization to continue</string>
+    <string name="authorization_subtitle">Sensitive operations require confirmation before running</string>
     <string name="accessibility_guard_blocked_toast">Please tap the button manually to complete this operation. Third-party accessibility services are not allowed to handle this action.</string>
 
     <!-- Crash Report -->
@@ -1002,7 +1003,7 @@
     <!-- Widget -->
     <string name="title_widget_settings">Shortcuts &amp; Widgets Settings</string>
     <string name="plugin_info">Termux:Widget is a plugin app for the Termux app. Check Termux app github %1$s and Termux:Widget app github %2$s for more info.</string>
-    <string name="msg_disable_launcher_icon_details">The Termux:Widget app does not require a launcher icon/activity to function. You can optionally disable it if you want and can enable it again by reinstalling the app or from the Termux app settings.</string>
+    <string name="msg_disable_launcher_icon_details">Termux:Widget runs without a launcher icon or activity. It can be disabled; re-enable it by reinstalling the app or from the Termux app settings.</string>
     <string name="action_disable_launcher_icon">Disable Launcher Icon</string>
     <string name="msg_disabling_launcher_icon">Disabling launcher icon for %1$s</string>
     <string name="launcher_icon_disabled">Launcher icon has been disabled</string>
@@ -1086,9 +1087,10 @@
 
     <!-- Overview Page -->
     <string name="overview">Overview</string>
-    <string name="overview_title">Dashboard</string>
+    <string name="overview_title">Overview</string>
     <string name="overview_edit_mode">Edit Mode</string>
     <string name="overview_done">Done</string>
+    <string name="overview_strip_temperature">Temp</string>
     <string name="overview_card_tips">Tips &amp; Agent</string>
     <string name="overview_card_sessions">Sessions</string>
     <string name="overview_card_cpu">Termux CPU Usage</string>
@@ -1376,7 +1378,7 @@
     <string name="impl_example_prefix">Example: %1$s</string>
     <string name="api_base_url_hint">API Base URL (e.g. https://api.deepseek.com/v1)</string>
     <string name="restore_official_prompt_confirm">Switch back to the official default System Prompt?\nYour custom file will no longer be used.</string>
-    <string name="whitelist_warning">⚠️ Only check skills you fully trust. Auto execution means AI can trigger actions directly, skipping manual confirmation.</string>
+    <string name="whitelist_warning">Only enable skills you fully trust. Auto execution lets AI trigger actions without manual confirmation.</string>
     <string name="custom_skill_manage_desc">Manage user-defined skill cards. Official skills are read-only; you can only add, edit and delete skills you created.</string>
     <string name="fallback_enabled_desc">Enabled: all limits removed, arbitrary commands and SSH allowed, ROOT devices auto-escalate</string>
     <string name="skill_impl_detail_hint">Describe how the skill works in detail; it is injected into the System Prompt to guide the AI</string>
@@ -1586,6 +1588,9 @@
     <string name="common_empty">Empty</string>
     <string name="quick_entry">Quick Entry</string>
     <string name="quick_entry_qemu">QEMU</string>
+    <string name="quick_entry_pkg_manager">Package manager</string>
+    <string name="quick_entry_appearance">Appearance</string>
+    <string name="quick_entry_text_editor">Text editor</string>
     <string name="migration_complete">Migration Complete</string>
     <string name="one_click_migration">One-click Migration</string>
     <string name="script_detection">Script Security Check</string>
@@ -1721,7 +1726,7 @@
     <string name="github_account_title">GitHub</string>
     <string name="github_login_dialog_title">Sign in with GitHub</string>
     <string name="github_login_preparing">Requesting device code…</string>
-    <string name="github_login_waiting_device">Waiting for you to authorize on GitHub…</string>
+    <string name="github_login_waiting_device">Waiting for authorization on GitHub…</string>
     <string name="github_login_finalizing">Completing sign-in…</string>
     <string name="github_login_failed_unexpected">Sign-in failed, please try again</string>
     <string name="github_login_expired">Device code expired, please try again</string>
@@ -1734,7 +1739,7 @@
     <string name="github_logout_confirm_summary">Sign out and return to Settings?</string>
     <string name="github_logged_out">Signed out</string>
     <string name="github_feedback_entry">Report an issue</string>
-    <string name="github_feedback_entry_summary">Submit the problem you met to the Termux Ultra repository</string>
+    <string name="github_feedback_entry_summary">Report an issue to the Termux Ultra repository</string>
     <string name="github_topics_entry">View all topics</string>
     <string name="github_topics_entry_summary">List every issue of the repository with its current status</string>
     <string name="github_my_feedback_group">My feedback</string>
@@ -1806,7 +1811,7 @@
     <string name="github_action_success_issue_closed">话题已关闭</string>
     <string name="github_action_success_issue_reopened">话题已重新打开</string>
     <string name="github_action_failed">操作失败：%1$s</string>
-    <string name="github_comment_placeholder">写下你的评论…</string>
+    <string name="github_comment_placeholder">Write a comment…</string>
     <string name="github_comment_submit">发表评论</string>
     <string name="github_comment_submitting">发送中…</string>
     <string name="github_comment_empty_warn">评论内容不能为空</string>
@@ -1853,7 +1858,7 @@
     <string name="agent_online_config_saved">Online model configuration saved</string>
     <string name="agent_memory_cleared">Long-term memory cleared</string>
     <string name="agent_memory_saved">Long-term memory saved</string>
-    <string name="agent_memory_empty">No long-term memory yet. The Agent stores your preferences here.</string>
+    <string name="agent_memory_empty">No memory entries. Confirmed preferences are stored here.</string>
 
 
     <!-- Plugin center: revamped UI, share and AI generation -->
@@ -1872,10 +1877,10 @@
     <string name="plugin_share_title">Share plugin</string>
     <string name="plugin_export_failed">Export failed: %1$s</string>
     <string name="plugin_dream">Dream plugin</string>
-    <string name="plugin_dream_desc">Describe what you need, let the Agent build it</string>
+    <string name="plugin_dream_desc">Describe the requirement; the Agent generates and installs the plugin</string>
     <string name="plugin_dream_input_hint">What should this plugin do?</string>
     <string name="plugin_dream_generate">Generate</string>
-    <string name="plugin_dream_generating">Agent is writing your plugin…</string>
+    <string name="plugin_dream_generating">Generating plugin…</string>
     <string name="plugin_dream_preview">Preview</string>
     <string name="plugin_dream_install">Install</string>
     <string name="plugin_dream_retry">Try again</string>

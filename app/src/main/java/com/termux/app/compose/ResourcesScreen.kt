@@ -109,20 +109,20 @@ fun ResourcesScreen(
                     .background(MiuixTheme.colorScheme.surface)
                     .padding(pagePaddingWithoutTop(padding))
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = standaloneContentPadding(padding, bottom = navBarBottomPadding + 16.dp)
+                contentPadding = standaloneContentPadding(padding, bottom = navBarBottomPadding + KiContentBottomGap)
             ) {
                 item {
                     HeroWelcomeCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
                     )
                 }
 
                 item {
                     SmallTitle(
                         text = "快速入口",
-                        modifier = Modifier.padding(top = 8.dp)
+                        modifier = Modifier.padding(top = KiSpace.md)
                     )
                 }
 
@@ -130,8 +130,8 @@ fun ResourcesScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md),
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)
                     ) {
                         EntryCard(
                             title = "实用功能中心",
@@ -176,7 +176,7 @@ fun ResourcesScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
                     )
                 }
 
@@ -188,7 +188,7 @@ fun ResourcesScreen(
                     WarningNoteCard(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 8.dp)
+                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
                     )
                 }
             }
@@ -213,8 +213,7 @@ fun ResourceCard(
     val onSurfaceColor = MiuixTheme.colorScheme.onSurface
     val surfaceVariantColor = MiuixTheme.colorScheme.surfaceVariant
     val dividerColor = onSurfaceColor.copy(alpha = 0.15f)
-    val isDark = isSystemInDarkTheme()
-    val cardBackgroundColor = if (isDark) Color(0xFF1A1A1A) else Color(0xFFFAFAFA)
+    val cardBackgroundColor = MiuixTheme.colorScheme.surfaceVariant
 
     // 检查该条目是否因 Android 版本过低而被屏蔽（综合静态判断与用户强制启用持久化）
     var forceEnabled by remember {
@@ -224,8 +223,8 @@ fun ResourceCard(
     }
     val isFeatureDisabled = item.requiredFeature != null &&
         !ApiCompat.isAvailable(item.requiredFeature) && !forceEnabled
-    val disabledButtonColor = if (isDark) Color(0xFF424242) else Color(0xFFBDBDBD)
-    val disabledTextColor = if (isDark) Color(0xFF757575) else Color(0xFF9E9E9E)
+    val disabledButtonColor = MiuixTheme.colorScheme.surfaceVariant
+    val disabledTextColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
 
     // 强制启用确认弹窗状态
     var showForceEnableDialog by remember { mutableStateOf(false) }
@@ -241,7 +240,7 @@ fun ResourceCard(
     MiuixCard(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(KiRadius.md))
     ) {
         Column {
             Row(
@@ -252,7 +251,7 @@ fun ResourceCard(
                 Box(
                     modifier = Modifier
                         .size(48.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(KiRadius.sm))
                         .background(MiuixTheme.colorScheme.primary),
                     contentAlignment = Alignment.Center
                 ) {
@@ -273,7 +272,7 @@ fun ResourceCard(
                     Text(
                         text = item.title,
                         style = TextStyle(
-                            fontSize = 16.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.Bold,
                             color = onSurfaceColor
                         ),
@@ -282,7 +281,7 @@ fun ResourceCard(
                     Text(
                         text = item.description,
                         style = TextStyle(
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     )
@@ -314,12 +313,12 @@ fun ResourceCard(
                             },
                             modifier = Modifier
                                 .padding(end = 8.dp)
-                                .clip(RoundedCornerShape(8.dp)),
+                                .clip(RoundedCornerShape(KiRadius.xs)),
                             colors = ButtonDefaults.buttonColors(
-                                color = if (isDark) Color(0xFF424242) else Color(0xFFE0E0E0)
+                                color = MiuixTheme.colorScheme.surfaceVariant
                             )
                         ) {
-                            Text(text = "说明", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                            Text(text = "说明", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                         }
                     }
 
@@ -332,7 +331,7 @@ fun ResourceCard(
                                 clipboard.setPrimaryClip(clip)
                                 SnackbarHelper.show(context, "指令已复制到剪贴板", Snackbar.LENGTH_SHORT)
                             },
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                            modifier = Modifier.clip(RoundedCornerShape(KiRadius.xs)),
                             colors = ButtonDefaults.buttonColors(
                                 color = if (isFeatureDisabled) disabledButtonColor else MiuixTheme.colorScheme.primary
                             )
@@ -343,7 +342,7 @@ fun ResourceCard(
                                 modifier = Modifier.size(16.dp),
                                 tint = if (isFeatureDisabled) disabledTextColor else Color.White
                             )
-                            Text(text = "复制指令", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
+                            Text(text = "复制指令", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
                         }
                     } else {
                         val isConfigType = item.type == "qemu_on_vnc"
@@ -354,7 +353,7 @@ fun ResourceCard(
                                 if (isFeatureDisabled) { showDisabledDialog { onToggleExpand() }; return@Button }
                                 onToggleExpand()
                             },
-                            modifier = Modifier.clip(RoundedCornerShape(8.dp)),
+                            modifier = Modifier.clip(RoundedCornerShape(KiRadius.xs)),
                             colors = ButtonDefaults.buttonColors(
                                 color = if (isFeatureDisabled) disabledButtonColor else MiuixTheme.colorScheme.primary
                             )
@@ -365,7 +364,7 @@ fun ResourceCard(
                                 modifier = Modifier.size(16.dp),
                                 tint = if (isFeatureDisabled) disabledTextColor else Color.White
                             )
-                            Text(text = buttonText, fontSize = 12.sp, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
+                            Text(text = buttonText, fontSize = KiType.label, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
                         }
                     }
                 }
@@ -376,13 +375,13 @@ fun ResourceCard(
                     modifier = Modifier
                         .padding(16.dp)
                         .background(cardBackgroundColor)
-                        .clip(RoundedCornerShape(12.dp))
+                        .clip(RoundedCornerShape(KiRadius.sm))
                         .padding(12.dp)
                 ) {
                     Text(
                         text = "选择执行方式",
                         style = TextStyle(
-                            fontSize = 14.sp,
+                            fontSize = KiType.body,
                             fontWeight = FontWeight.Bold,
                             color = onSurfaceColor
                         ),
@@ -413,7 +412,7 @@ fun ResourceCard(
                         modifier = Modifier
                             .fillMaxWidth()
                             .padding(bottom = 8.dp)
-                            .clip(RoundedCornerShape(12.dp)),
+                            .clip(RoundedCornerShape(KiRadius.sm)),
                         colors = ButtonDefaults.buttonColors(
                             color = MiuixTheme.colorScheme.primary
                         )
@@ -424,7 +423,7 @@ fun ResourceCard(
                             modifier = Modifier.size(18.dp),
                             tint = Color.White
                         )
-                        Text(text = "在新会话执行", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = "在新会话执行", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = Color.White)
                     }
 
                     if (canUseTmux) {
@@ -433,7 +432,7 @@ fun ResourceCard(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(bottom = 8.dp)
-                                .clip(RoundedCornerShape(12.dp)),
+                                .clip(RoundedCornerShape(KiRadius.sm)),
                             colors = ButtonDefaults.buttonColors(
                                 color = surfaceVariantColor
                             )
@@ -444,7 +443,7 @@ fun ResourceCard(
                                 modifier = Modifier.size(18.dp),
                                 tint = onSurfaceColor
                             )
-                            Text(text = "在新会话执行 (tmux)", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                            Text(text = "在新会话执行 (tmux)", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                         }
                     }
 
@@ -452,7 +451,7 @@ fun ResourceCard(
                         Text(
                             text = "在运行的会话内执行:",
                             style = TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 fontWeight = FontWeight.Bold,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             ),
@@ -467,7 +466,7 @@ fun ResourceCard(
                                     onClick = { checkContainerAndExecute { onExecuteInRunningSession(session.id, baseCommand) } },
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp)),
+                                        .clip(RoundedCornerShape(KiRadius.sm)),
                                     colors = ButtonDefaults.buttonColors(
                                         color = surfaceVariantColor
                                     )
@@ -478,7 +477,7 @@ fun ResourceCard(
                                         modifier = Modifier.size(18.dp),
                                         tint = onSurfaceColor
                                     )
-                                    Text(text = "复制到 \"${session.name}\"", fontSize = 13.sp, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                                    Text(text = "复制到 \"${session.name}\"", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                                 }
                             }
                         }
@@ -705,7 +704,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
             Text(
                 text = "Termux Ultra",
                 style = TextStyle(
-                    fontSize = 12.sp,
+                    fontSize = KiType.label,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -723,7 +722,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
             Text(
                 text = "汇集官方维护工具与第三方脚本资源，按需选择，安全使用。",
                 style = TextStyle(
-                    fontSize = 14.sp,
+                    fontSize = KiType.body,
                     fontWeight = FontWeight.Medium,
                     color = Color.White.copy(alpha = 0.85f),
                     lineHeight = 22.sp
@@ -754,7 +753,7 @@ fun EntryCard(
             Box(
                 modifier = Modifier
                     .size(44.dp)
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(RoundedCornerShape(KiRadius.sm))
                     .background(iconBackground),
                 contentAlignment = Alignment.Center
             ) {
@@ -779,7 +778,7 @@ fun EntryCard(
             Text(
                 text = subtitle,
                 style = TextStyle(
-                    fontSize = 12.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 ),
                 lineHeight = 17.sp
@@ -789,7 +788,7 @@ fun EntryCard(
                 Text(
                     text = "进入",
                     style = TextStyle(
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.SemiBold,
                         color = accentColor
                     )
@@ -808,18 +807,18 @@ fun EntryCard(
 
 @Composable
 fun WarningNoteCard(modifier: Modifier = Modifier) {
-    val iconColor = Color(0xFFFFA000)
+    val iconColor = kiStatusColor(KiStatus.Warning)
     MiuixCard(
         modifier = modifier.fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
-            horizontalArrangement = Arrangement.spacedBy(12.dp)
+            horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)
         ) {
             Box(
                 modifier = Modifier
                     .size(32.dp)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(KiRadius.md))
                     .background(iconColor.copy(alpha = 0.12f)),
                 contentAlignment = Alignment.Center
             ) {
@@ -833,7 +832,7 @@ fun WarningNoteCard(modifier: Modifier = Modifier) {
             Text(
                 text = "实用功能中心的功能由 Termux Ultra 官方维护；第三方资源中心的脚本由第三方开发者维护，使用前请自行评估安全性。",
                 style = TextStyle(
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     lineHeight = 20.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 ),
@@ -882,7 +881,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(KiRadius.md))
                     .background(gradient)
                     .padding(16.dp)
             ) {
@@ -895,7 +894,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                     Box(
                         modifier = Modifier
                             .size(56.dp)
-                            .clip(RoundedCornerShape(16.dp))
+                            .clip(RoundedCornerShape(KiRadius.md))
                             .background(Color.White.copy(alpha = 0.2f)),
                         contentAlignment = Alignment.Center
                     ) {
@@ -912,7 +911,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                         Text(
                             text = "Termux Agent",
                             style = TextStyle(
-                                fontSize = 16.sp,
+                                fontSize = KiType.title,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )
@@ -921,7 +920,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                         Text(
                             text = "与 Agent 沟通并帮您处理终端事务",
                             style = TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = Color.White.copy(alpha = 0.9f),
                                 lineHeight = 19.sp
                             ),
@@ -952,7 +951,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(RoundedCornerShape(KiRadius.md))
                     .background(gradient)
                     .drawWithCache {
                         onDrawWithContent {
@@ -1005,7 +1004,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                         Text(
                             text = "与 Agent 沟通并帮您处理终端事务",
                             style = TextStyle(
-                                fontSize = 14.sp,
+                                fontSize = KiType.body,
                                 color = Color.White.copy(alpha = 0.85f),
                             ),
                             maxLines = 1,
@@ -1047,7 +1046,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                             Text(
                                 text = "与 Agent 沟通并帮您处理终端事务",
                                 style = TextStyle(
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = Color.White.copy(alpha = 0.9f),
                                     lineHeight = 19.sp
                                 )
@@ -1064,7 +1063,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
                                 Text(
                                     text = "进入",
-                                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.SemiBold, color = Color.White)
+                                    style = TextStyle(fontSize = KiType.label, fontWeight = FontWeight.SemiBold, color = Color.White)
                                 )
                                 Icon(
                                     imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForward,

@@ -3,7 +3,6 @@ package com.termux.app.compose
 import android.text.format.Formatter
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -55,6 +54,7 @@ import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
+import top.yukonga.miuix.kmp.icon.glass.Edit
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.termux.app.compose.pagePaddingWithoutTop
 
@@ -78,7 +78,6 @@ fun TextEditorHomeScreen(
     overlayContent: @Composable () -> Unit = {}
 ) {
     val context = LocalContext.current
-    val isDark = isSystemInDarkTheme()
     // 本页在 MainScreen 取景层之外，自建一层供玻璃顶栏折射页面内容
     val glassPage = rememberGlassPageBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
@@ -135,21 +134,20 @@ fun TextEditorHomeScreen(
                 .padding(pagePaddingWithoutTop(innerPadding))
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
             contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                start = 16.dp, end = 16.dp, top = innerPadding.calculateTopPadding() + 8.dp, bottom = 32.dp
+                start = KiSpace.screen, end = KiSpace.screen,
+                top = innerPadding.calculateTopPadding() + KiSpace.md, bottom = KiContentBottomGap
             ),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+            verticalArrangement = Arrangement.spacedBy(KiSpace.gutter)
         ) {
             // ===== 顶部两个大按钮：新建 / 打开 =====
             item {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)
                 ) {
                     ActionCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Rounded.Add,
-                        iconColor = Color(0xFF0EA5E9),
-                        iconBgColor = Color(0xFF0EA5E9).copy(alpha = 0.12f),
                         title = stringResource(R.string.text_editor_new_file),
                         subtitle = "创建一个空白文件",
                         onClick = onNewFile
@@ -157,8 +155,6 @@ fun TextEditorHomeScreen(
                     ActionCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Rounded.FolderOpen,
-                        iconColor = Color(0xFF2563EB),
-                        iconBgColor = Color(0xFF2563EB).copy(alpha = 0.12f),
                         title = stringResource(R.string.text_editor_open_file),
                         subtitle = "浏览 Termux 文件",
                         onClick = onPickFile
@@ -171,12 +167,12 @@ fun TextEditorHomeScreen(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp, bottom = 4.dp),
+                        .padding(top = KiSpace.md, bottom = KiSpace.xs),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
                         text = stringResource(R.string.text_editor_recent_files),
-                        fontSize = 16.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -184,7 +180,7 @@ fun TextEditorHomeScreen(
                     if (recentFiles.isNotEmpty()) {
                         Text(
                             text = "${recentFiles.size}",
-                            fontSize = 12.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }
@@ -194,37 +190,11 @@ fun TextEditorHomeScreen(
             if (recentFiles.isEmpty()) {
                 // ===== 空状态 =====
                 item {
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(top = 32.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                            Box(
-                                modifier = Modifier
-                                    .size(64.dp)
-                                    .clip(RoundedCornerShape(16.dp))
-                                    .background(
-                                        if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-                                    ),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.Description,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(28.dp),
-                                    tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                )
-                            }
-                            Spacer(modifier = Modifier.height(12.dp))
-                            Text(
-                                text = stringResource(R.string.text_editor_empty_recent),
-                                fontSize = 14.sp,
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                        }
-                    }
+                    KiEmptyState(
+                        title = stringResource(R.string.text_editor_empty_recent),
+                        icon = MiuixIcons.Glass.Edit,
+                        topPadding = KiSpace.xxl,
+                    )
                 }
             } else {
                 // ===== 最近文件列表 =====
@@ -249,46 +219,41 @@ fun TextEditorHomeScreen(
 private fun ActionCard(
     modifier: Modifier = Modifier,
     icon: androidx.compose.ui.graphics.vector.ImageVector,
-    iconColor: Color,
-    iconBgColor: Color,
     title: String,
     subtitle: String,
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
-            .clickable { onClick() }
+        modifier = modifier.clickable { onClick() },
+        cornerRadius = KiRadius.card
     ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .padding(KiSpace.xl),
+            verticalArrangement = Arrangement.spacedBy(KiSpace.lg)
         ) {
-            Box(
-                modifier = Modifier
-                    .size(40.dp)
-                    .clip(RoundedCornerShape(12.dp))
-                    .background(iconBgColor),
-                contentAlignment = Alignment.Center
+            KiTintBox(
+                color = MiuixTheme.colorScheme.primary,
+                shape = RoundedCornerShape(KiRadius.inner),
+                modifier = Modifier.size(40.dp),
             ) {
                 Icon(
                     imageVector = icon,
                     contentDescription = null,
-                    tint = iconColor,
+                    tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
             }
             Text(
                 text = title,
-                fontSize = 15.sp,
+                fontSize = KiType.title,
                 fontWeight = FontWeight.SemiBold,
                 color = MiuixTheme.colorScheme.onSurface
             )
             Text(
                 text = subtitle,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }

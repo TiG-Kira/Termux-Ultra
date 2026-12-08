@@ -500,8 +500,8 @@ internal fun SettingCard(
         modifier = Modifier
             .fillMaxWidth()
             .padding(
-                horizontal = if (style != HyperGlassStyle.Default) 12.dp else 16.dp,
-                vertical = 8.dp,
+                horizontal = KiSpace.screen,
+                vertical = KiSpace.sm,
             )
     ) {
         Column {
@@ -514,8 +514,8 @@ internal fun SettingCard(
 @Composable
 internal fun PreferenceDivider() {
     HorizontalDivider(
-        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-        modifier = Modifier.padding(horizontal = 16.dp)
+        color = MiuixTheme.colorScheme.dividerLine.copy(alpha = 0.7f),
+        modifier = Modifier.padding(horizontal = KiSpace.xl)
     )
 }
 

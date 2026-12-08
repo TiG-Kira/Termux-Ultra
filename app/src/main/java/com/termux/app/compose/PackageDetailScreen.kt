@@ -75,21 +75,18 @@ import com.termux.R
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.termux.app.compose.pagePaddingWithoutTop
 
-private val AccentBlue = Color(0xFF2563EB)
-private val DangerRed = Color(0xFFDC2626)
-private val SuccessGreen = Color(0xFF16A34A)
 
-private enum class DepStatus(val text: String, val color: Color) {
-    INSTALLED("已安装", SuccessGreen),
-    WILL_INSTALL("将安装", AccentBlue),
-    WILL_UPGRADE("将升级", AccentBlue),
-    NOT_SATISFIED("不满足", DangerRed)
+private enum class DepStatus(val text: String) {
+    INSTALLED("已安装"),
+    WILL_INSTALL("将安装"),
+    WILL_UPGRADE("将升级"),
+    NOT_SATISFIED("不满足")
 }
 
-private enum class ConfStatus(val text: String, val color: Color) {
-    SATISFIED("已满足", SuccessGreen),
-    WILL_UNINSTALL("将卸载", Color(0xFFFF9800)),
-    NOT_SATISFIED("不满足", DangerRed)
+private enum class ConfStatus(val text: String) {
+    SATISFIED("已满足"),
+    WILL_UNINSTALL("将卸载"),
+    NOT_SATISFIED("不满足")
 }
 
 /**
@@ -385,10 +382,10 @@ fun PackageDetailScreen(
                     verticalArrangement = Arrangement.Center
                 ) {
                     CircularProgressIndicator()
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
                     Text(
                         text = "正在检查依赖和冲突项",
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         color = colorScheme.onSurfaceVariantSummary
                     )
                 }
@@ -400,12 +397,14 @@ fun PackageDetailScreen(
                     modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                     contentPadding = standaloneContentPadding(
                         innerPadding,
-                        start = 12.dp,
-                        end = 12.dp,
-                        top = 6.dp,
+                        start = KiSpace.screen,
+                        end = KiSpace.screen,
+                        top = KiSpace.sm,
+                        // 底部要给悬浮操作条让出整条按钮的高度，不只是 KiContentBottomGap
+                        // 那点呼吸空间，否则最后一张卡片会被按钮压住。
                         bottom = navBarBottomPadding + 92.dp
                     ),
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(KiSpace.gutter)
                 ) {
                     // 安装/升级状态卡 — 未安装或存在可用升级时显示，置于 TopAppBar 下方、描述上方
                     if (!d.isInstalled || isUpgradable) {
@@ -428,15 +427,16 @@ fun PackageDetailScreen(
                         item {
                             SmallTitle(
                                 text = stringResource(R.string.plugin_description),
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = KiSpace.sm)
                             )
                             Card(
                                 modifier = Modifier.fillMaxWidth(),
-                                insideMargin = PaddingValues(16.dp)
+                                cornerRadius = KiRadius.card,
+                                insideMargin = PaddingValues(KiSpace.xl)
                             ) {
                                 Text(
                                     text = d.description,
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     color = colorScheme.onSurface,
                                     lineHeight = 20.sp
                                 )
@@ -450,7 +450,7 @@ fun PackageDetailScreen(
                         item {
                             SmallTitle(
                                 text = stringResource(R.string.log_level_info),
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = KiSpace.sm)
                             )
                         }
                     }
@@ -461,7 +461,8 @@ fun PackageDetailScreen(
                             val isLongUrl = d.homepage.length > 40
                             val summaryText = if (isLongUrl) d.homepage.take(38) + "…" else d.homepage
                             Card(
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = KiRadius.card
                             ) {
                                 ArrowPreference(
                                     title = "主页",
@@ -489,7 +490,8 @@ fun PackageDetailScreen(
                     items(plainInfoFields) { (label, value) ->
                         Card(
                             modifier = Modifier.fillMaxWidth(),
-                            insideMargin = PaddingValues(horizontal = 16.dp, vertical = 14.dp)
+                            cornerRadius = KiRadius.card,
+                            insideMargin = PaddingValues(horizontal = KiSpace.xl, vertical = KiSpace.lg)
                         ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -497,13 +499,13 @@ fun PackageDetailScreen(
                             ) {
                                 Text(
                                     text = label,
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     color = colorScheme.onSurfaceVariantSummary,
                                     modifier = Modifier.width(72.dp)
                                 )
                                 Text(
                                     text = value,
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     color = colorScheme.onSurface,
                                     modifier = Modifier.weight(1f),
                                     maxLines = 1,
@@ -518,7 +520,7 @@ fun PackageDetailScreen(
                         item {
                             SmallTitle(
                                 text = "依赖",
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = KiSpace.sm)
                             )
                         }
                         items(d.depends) { depRaw ->
@@ -568,7 +570,8 @@ fun PackageDetailScreen(
                             val summaryLine = if (constraintPart != null) "$constraintPart | $infoPart" else infoPart
 
                             Card(
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = KiRadius.card
                             ) {
                                 ArrowPreference(
                                     title = pureName,
@@ -585,8 +588,12 @@ fun PackageDetailScreen(
                                     endActions = {
                                         Text(
                                             text = status.text,
-                                            fontSize = 13.sp,
-                                            color = status.color,
+                                            fontSize = KiType.label,
+                                            color = when (status) {
+                                                DepStatus.INSTALLED -> kiStatusColor(KiStatus.Success)
+                                                DepStatus.WILL_INSTALL, DepStatus.WILL_UPGRADE -> MiuixTheme.colorScheme.primary
+                                                DepStatus.NOT_SATISFIED -> kiStatusColor(KiStatus.Danger)
+                                            },
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
@@ -600,7 +607,7 @@ fun PackageDetailScreen(
                         item {
                             SmallTitle(
                                 text = "冲突",
-                                modifier = Modifier.padding(top = 6.dp)
+                                modifier = Modifier.padding(top = KiSpace.sm)
                             )
                         }
                         items(d.conflicts) { confRaw ->
@@ -625,7 +632,8 @@ fun PackageDetailScreen(
                             val summaryLine = if (constraintPart != null) "$constraintPart | $infoPart" else infoPart
 
                             Card(
-                                modifier = Modifier.fillMaxWidth()
+                                modifier = Modifier.fillMaxWidth(),
+                                cornerRadius = KiRadius.card
                             ) {
                                 ArrowPreference(
                                     title = pureName,
@@ -642,8 +650,12 @@ fun PackageDetailScreen(
                                     endActions = {
                                         Text(
                                             text = status.text,
-                                            fontSize = 13.sp,
-                                            color = status.color,
+                                            fontSize = KiType.label,
+                                            color = when (status) {
+                                                ConfStatus.SATISFIED -> kiStatusColor(KiStatus.Success)
+                                                ConfStatus.WILL_UNINSTALL -> kiStatusColor(KiStatus.Warning)
+                                                ConfStatus.NOT_SATISFIED -> kiStatusColor(KiStatus.Danger)
+                                            },
                                             fontWeight = FontWeight.Medium
                                         )
                                     }
@@ -667,16 +679,16 @@ fun PackageDetailScreen(
                         .fillMaxWidth()
                         .background(colorScheme.surfaceContainer)
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 12.dp,
-                            bottom = 12.dp + navBarBottomPadding
+                            start = KiSpace.screen,
+                            end = KiSpace.screen,
+                            top = KiSpace.lg,
+                            bottom = KiSpace.lg + navBarBottomPadding
                         )
                 ) {
                     when {
                         // 未安装 — 安装
                         !d.isInstalled -> {
-                            val installColor = if (needsConflictConfirm) DangerRed else AccentBlue
+                            val installColor = if (needsConflictConfirm) kiStatusColor(KiStatus.Danger) else MiuixTheme.colorScheme.primary
                             Button(
                                 onClick = {
                                     if (needsConflictConfirm) showConflictConfirm = true
@@ -688,20 +700,20 @@ fun PackageDetailScreen(
                                     color = installColor
                                 )
                             ) {
-                                Text(stringResource(R.string.action_styling_install), fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                Text(stringResource(R.string.action_styling_install), fontSize = KiType.body, fontWeight = FontWeight.Medium, color = Color.White)
                             }
                         }
                         // 已安装且可升级 — 卸载与升级同行，升级为主操作
                         isUpgradable -> {
-                            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Row(horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)) {
                                 Button(
                                     onClick = { showUninstallConfirm = true },
                                     modifier = Modifier.weight(1f),
                                     colors = ButtonDefaults.buttonColors(
-                                        color = DangerRed
+                                        color = kiStatusColor(KiStatus.Danger)
                                     )
                                 ) {
-                                    Text("卸载", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                    Text("卸载", fontSize = KiType.body, fontWeight = FontWeight.Medium, color = Color.White)
                                 }
                                 Button(
                                     onClick = {
@@ -711,10 +723,10 @@ fun PackageDetailScreen(
                                     modifier = Modifier.weight(1f),
                                     enabled = !hardBlock,
                                     colors = ButtonDefaults.buttonColors(
-                                        color = if (needsConflictConfirm) DangerRed else AccentBlue
+                                        color = if (needsConflictConfirm) kiStatusColor(KiStatus.Danger) else MiuixTheme.colorScheme.primary
                                     )
                                 ) {
-                                    Text("升级", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                    Text("升级", fontSize = KiType.body, fontWeight = FontWeight.Medium, color = Color.White)
                                 }
                             }
                         }
@@ -724,10 +736,10 @@ fun PackageDetailScreen(
                                 onClick = { showUninstallConfirm = true },
                                 modifier = Modifier.fillMaxWidth(),
                                 colors = ButtonDefaults.buttonColors(
-                                    color = DangerRed
+                                    color = kiStatusColor(KiStatus.Danger)
                                 )
                             ) {
-                                Text("卸载", fontSize = 15.sp, fontWeight = FontWeight.Medium, color = Color.White)
+                                Text("卸载", fontSize = KiType.body, fontWeight = FontWeight.Medium, color = Color.White)
                             }
                         }
                     }
@@ -754,36 +766,36 @@ fun PackageDetailScreen(
                             } else {
                                 "确定要卸载 $self 吗？此操作将连带卸载 ${cascade.size} 个反向依赖包，极可能影响 Termux 环境的稳定性，请慎重决断！"
                             },
-                            fontSize = 14.sp,
+                            fontSize = KiType.body,
                             color = colorScheme.onSurface,
                             lineHeight = 20.sp
                         )
                         if (cascade.isNotEmpty()) {
-                            Spacer(Modifier.height(8.dp))
+                            Spacer(Modifier.height(KiSpace.md))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(max = 280.dp)
                                     .background(
-                                        color = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F5),
-                                        shape = RoundedCornerShape(8.dp)
+                                        color = MiuixTheme.colorScheme.surfaceVariant,
+                                        shape = RoundedCornerShape(KiRadius.xs)
                                     )
-                                    .padding(12.dp)
+                                    .padding(KiSpace.lg)
                             ) {
                                 Column(
                                     modifier = Modifier.verticalScroll(rememberScrollState())
                                 ) {
                                     Text(
                                         text = "连带卸载的反向依赖包（共 ${cascade.size} 个）：",
-                                        fontSize = 12.sp,
+                                        fontSize = KiType.label,
                                         color = colorScheme.onSurfaceVariantSummary,
                                         fontWeight = FontWeight.Medium
                                     )
-                                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(KiSpace.sm))
                                     cascade.forEach {
                                         Text(
                                             text = "  • $it",
-                                            fontSize = 13.sp,
+                                            fontSize = KiType.label,
                                             color = colorScheme.onSurface,
                                             lineHeight = 18.sp
                                         )
@@ -794,55 +806,55 @@ fun PackageDetailScreen(
 
                         // —— apt 关键包严重警告 ——
                         if (criticalHits.isNotEmpty()) {
-                            Spacer(Modifier.height(10.dp))
+                            Spacer(Modifier.height(KiSpace.gutter))
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .background(
-                                        color = if (isDark) Color(0xFF3B1414) else Color(0xFFFFEBEE),
-                                        shape = RoundedCornerShape(8.dp)
+                                        color = kiStatusColor(KiStatus.Danger).copy(alpha = KiTintAlpha),
+                                        shape = RoundedCornerShape(KiRadius.xs)
                                     )
-                                    .padding(12.dp)
+                                    .padding(KiSpace.lg)
                             ) {
                                 Column {
                                     Text(
                                         text = "⚠️ 严重警告：将卸载软件包管理的核心组件！",
-                                        fontSize = 13.sp,
-                                        color = DangerRed,
+                                        fontSize = KiType.label,
+                                        color = kiStatusColor(KiStatus.Danger),
                                         fontWeight = FontWeight.SemiBold,
                                         lineHeight = 18.sp
                                     )
-                                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(KiSpace.sm))
                                     Text(
                                         text = "此次卸载将移除以下关键包，软件包管理功能依赖它们才能正常运行：",
-                                        fontSize = 12.sp,
+                                        fontSize = KiType.label,
                                         color = colorScheme.onSurface.copy(alpha = 0.85f),
                                         lineHeight = 18.sp
                                     )
                                     criticalHits.forEach {
                                         Text(
                                             text = "  • $it",
-                                            fontSize = 12.sp,
-                                            color = DangerRed,
+                                            fontSize = KiType.label,
+                                            color = kiStatusColor(KiStatus.Danger),
                                             fontWeight = FontWeight.Medium,
                                             lineHeight = 18.sp
                                         )
                                     }
-                                    Spacer(Modifier.height(6.dp))
+                                    Spacer(Modifier.height(KiSpace.sm))
                                     Text(
                                         text = "卸载后，软件包管理功能将无法使用，直到 apt 链路被手动恢复（重新安装上述包或重装 Termux）。请务必确认！",
-                                        fontSize = 12.sp,
-                                        color = DangerRed,
+                                        fontSize = KiType.label,
+                                        color = kiStatusColor(KiStatus.Danger),
                                         lineHeight = 18.sp
                                     )
                                 }
                             }
                         }
 
-                        Spacer(Modifier.height(16.dp))
+                        Spacer(Modifier.height(KiSpace.xl))
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                         ) {
                             TextButton(
                                 text = stringResource(R.string.cancel),
@@ -856,7 +868,7 @@ fun PackageDetailScreen(
                                 },
                                 modifier = Modifier.weight(1f),
                                 colors = ButtonDefaults.buttonColors(
-                                    color = if (criticalHits.isNotEmpty()) Color(0xFFB71C1C) else DangerRed
+                                    color = kiStatusColor(KiStatus.Danger)
                                 )
                             ) {
                                 Text("卸载", color = Color.White, fontWeight = FontWeight.Medium)
@@ -896,12 +908,12 @@ fun PackageDetailScreen(
                                     } else {
                                         "${if (upgradeMode) "升级" else "安装"} ${pkg.name} 将强制卸载以下已安装的软件包，此操作不可撤销且极可能破坏 Termux 环境的稳定性！"
                                     },
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     color = colorScheme.onSurface,
                                     lineHeight = 20.sp,
                                     fontWeight = FontWeight.Medium
                                 )
-                                Spacer(Modifier.height(10.dp))
+                                Spacer(Modifier.height(KiSpace.gutter))
 
                                 // 可滚动区域 —— 直接冲突 + 连带卸载 + 风险清单
                                 Box(
@@ -909,10 +921,10 @@ fun PackageDetailScreen(
                                         .fillMaxWidth()
                                         .heightIn(max = 320.dp)
                                         .background(
-                                            color = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F5),
-                                            shape = RoundedCornerShape(8.dp)
+                                            color = MiuixTheme.colorScheme.surfaceVariant,
+                                            shape = RoundedCornerShape(KiRadius.xs)
                                         )
-                                        .padding(12.dp)
+                                        .padding(KiSpace.lg)
                                 ) {
                                     Column(
                                         modifier = Modifier.verticalScroll(rememberScrollState())
@@ -920,47 +932,47 @@ fun PackageDetailScreen(
                                         if (directConflictPkgs.isNotEmpty()) {
                                             Text(
                                                 text = "【直接冲突包】",
-                                                fontSize = 13.sp,
-                                                color = AccentBlue,
+                                                fontSize = KiType.label,
+                                                color = MiuixTheme.colorScheme.primary,
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                             Text(
                                                 text = "（${pkg.name} 明确声明与之冲突，apt 将自动移除）",
-                                                fontSize = 12.sp,
+                                                fontSize = KiType.label,
                                                 color = colorScheme.onSurfaceVariantSummary
                                             )
                                             directConflictPkgs.forEach {
                                                 Text(
                                                     text = "  • $it",
-                                                    fontSize = 13.sp,
-                                                    color = if (it in PkgRepo.CRITICAL_APT_PACKAGES) DangerRed else colorScheme.onSurface,
+                                                    fontSize = KiType.label,
+                                                    color = if (it in PkgRepo.CRITICAL_APT_PACKAGES) kiStatusColor(KiStatus.Danger) else colorScheme.onSurface,
                                                     lineHeight = 18.sp
                                                 )
                                             }
-                                            Spacer(Modifier.height(8.dp))
+                                            Spacer(Modifier.height(KiSpace.md))
                                         }
 
                                         if (cascadePkgs.isNotEmpty()) {
                                             Text(
                                                 text = "【连带卸载包】（${cascadePkgs.size} 个）",
-                                                fontSize = 13.sp,
+                                                fontSize = KiType.label,
                                                 color = Color(0xFFFF9800),
                                                 fontWeight = FontWeight.SemiBold
                                             )
                                             Text(
                                                 text = "（因依赖上述冲突包而被一并移除）",
-                                                fontSize = 12.sp,
+                                                fontSize = KiType.label,
                                                 color = colorScheme.onSurfaceVariantSummary
                                             )
                                             cascadePkgs.forEach {
                                                 Text(
                                                     text = "  • $it",
-                                                    fontSize = 13.sp,
-                                                    color = if (it in PkgRepo.CRITICAL_APT_PACKAGES) DangerRed else colorScheme.onSurface,
+                                                    fontSize = KiType.label,
+                                                    color = if (it in PkgRepo.CRITICAL_APT_PACKAGES) kiStatusColor(KiStatus.Danger) else colorScheme.onSurface,
                                                     lineHeight = 18.sp
                                                 )
                                             }
-                                            Spacer(Modifier.height(8.dp))
+                                            Spacer(Modifier.height(KiSpace.md))
                                         }
 
                                         // 分隔线 + 总计
@@ -970,20 +982,20 @@ fun PackageDetailScreen(
                                                 .height(0.5.dp)
                                                 .background(colorScheme.onSurface.copy(alpha = 0.2f))
                                         )
-                                        Spacer(Modifier.height(8.dp))
+                                        Spacer(Modifier.height(KiSpace.md))
                                         Text(
                                             text = "总计将卸载 ${allRemovePkgs.size} 个包${if (criticalHits.isNotEmpty()) "（含 ${criticalHits.size} 个软件包管理关键组件）" else ""}",
-                                            fontSize = 13.sp,
-                                            color = DangerRed,
+                                            fontSize = KiType.label,
+                                            color = kiStatusColor(KiStatus.Danger),
                                             fontWeight = FontWeight.SemiBold
                                         )
-                                        Spacer(Modifier.height(8.dp))
+                                        Spacer(Modifier.height(KiSpace.md))
 
                                         // 风险清单
                                         Text(
                                             text = "⚠ 卸载这些包可能导致：",
-                                            fontSize = 13.sp,
-                                            color = DangerRed,
+                                            fontSize = KiType.label,
+                                            color = kiStatusColor(KiStatus.Danger),
                                             fontWeight = FontWeight.SemiBold
                                         )
                                         listOf(
@@ -994,7 +1006,7 @@ fun PackageDetailScreen(
                                         ).forEach {
                                             Text(
                                                 text = "  • $it",
-                                                fontSize = 12.sp,
+                                                fontSize = KiType.label,
                                                 color = colorScheme.onSurface.copy(alpha = 0.85f),
                                                 lineHeight = 18.sp
                                             )
@@ -1009,40 +1021,40 @@ fun PackageDetailScreen(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .background(
-                                                color = if (isDark) Color(0xFF3B1414) else Color(0xFFFFEBEE),
-                                                shape = RoundedCornerShape(8.dp)
+                                                color = kiStatusColor(KiStatus.Danger).copy(alpha = KiTintAlpha),
+                                                shape = RoundedCornerShape(KiRadius.xs)
                                             )
-                                            .padding(12.dp)
+                                            .padding(KiSpace.lg)
                                     ) {
                                         Column {
                                             Text(
                                                 text = "⚠️ 严重警告：将卸载软件包管理的核心组件！",
-                                                fontSize = 13.sp,
-                                                color = DangerRed,
+                                                fontSize = KiType.label,
+                                                color = kiStatusColor(KiStatus.Danger),
                                                 fontWeight = FontWeight.SemiBold,
                                                 lineHeight = 18.sp
                                             )
-                                            Spacer(Modifier.height(6.dp))
+                                            Spacer(Modifier.height(KiSpace.sm))
                                             Text(
                                                 text = "此次${if (upgradeMode) "升级" else "安装"}将连带移除以下关键包，软件包管理功能依赖它们才能正常运行：",
-                                                fontSize = 12.sp,
+                                                fontSize = KiType.label,
                                                 color = colorScheme.onSurface.copy(alpha = 0.85f),
                                                 lineHeight = 18.sp
                                             )
                                             criticalHits.forEach {
                                                 Text(
                                                     text = "  • $it",
-                                                    fontSize = 12.sp,
-                                                    color = DangerRed,
+                                                    fontSize = KiType.label,
+                                                    color = kiStatusColor(KiStatus.Danger),
                                                     fontWeight = FontWeight.Medium,
                                                     lineHeight = 18.sp
                                                 )
                                             }
-                                            Spacer(Modifier.height(6.dp))
+                                            Spacer(Modifier.height(KiSpace.sm))
                                             Text(
                                                 text = "${if (upgradeMode) "升级" else "安装"}完成后，软件包管理功能将无法使用，直到 apt 链路被手动恢复（重新安装上述包或重装 Termux）。请务必确认！",
-                                                fontSize = 12.sp,
-                                                color = DangerRed,
+                                                fontSize = KiType.label,
+                                                color = kiStatusColor(KiStatus.Danger),
                                                 lineHeight = 18.sp
                                             )
                                         }
@@ -1056,26 +1068,26 @@ fun PackageDetailScreen(
                                     modifier = Modifier
                                         .fillMaxWidth()
                                         .background(
-                                            color = if (isDark) Color(0xFF3B1414) else Color(0xFFFFEBEE),
-                                            shape = RoundedCornerShape(8.dp)
+                                            color = kiStatusColor(KiStatus.Danger).copy(alpha = KiTintAlpha),
+                                            shape = RoundedCornerShape(KiRadius.xs)
                                         )
-                                        .padding(12.dp)
+                                        .padding(KiSpace.lg)
                                 ) {
                                     Text(
                                         text = if (criticalHits.isNotEmpty())
                                             "强烈建议取消${if (upgradeMode) "升级" else "安装"}！软件包管理核心组件一旦被移除，恢复难度大、耗时长。请仔细评估后果后再操作。"
                                         else
                                             "建议先取消${if (upgradeMode) "升级" else "安装"}，在终端中执行 pkg install ${pkg.name} 仔细审阅 apt 的输出，确认无误后再操作。",
-                                        fontSize = 13.sp,
-                                        color = DangerRed,
+                                        fontSize = KiType.label,
+                                        color = kiStatusColor(KiStatus.Danger),
                                         fontWeight = FontWeight.Medium,
                                         lineHeight = 18.sp
                                     )
                                 }
-                                Spacer(Modifier.height(16.dp))
+                                Spacer(Modifier.height(KiSpace.xl))
                                 Row(
                                     modifier = Modifier.fillMaxWidth(),
-                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                                 ) {
                                     TextButton(
                                         text = stringResource(R.string.cancel),
@@ -1089,7 +1101,7 @@ fun PackageDetailScreen(
                                         },
                                         modifier = Modifier.weight(1f),
                                         colors = ButtonDefaults.buttonColors(
-                                            color = if (criticalHits.isNotEmpty()) Color(0xFFB71C1C) else DangerRed
+                                            color = kiStatusColor(KiStatus.Danger)
                                         )
                                     ) {
                                         Text(if (upgradeMode) "确认升级" else "确认安装", color = Color.White, fontWeight = FontWeight.Medium)
@@ -1188,14 +1200,14 @@ private fun PackageInstallStatusCard(
             Column(modifier = Modifier.fillMaxWidth().padding(18.dp)) {
                 Text(
                     text = title,
-                    fontSize = 18.sp,
+                    fontSize = KiType.heading,
                     fontWeight = FontWeight.SemiBold,
                     color = textColor
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(KiSpace.sm))
                 Text(
                     text = desc,
-                    fontSize = 14.sp,
+                    fontSize = KiType.body,
                     fontWeight = FontWeight.Medium,
                     color = textColor.copy(alpha = 0.8f)
                 )
