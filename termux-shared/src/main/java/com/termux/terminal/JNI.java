@@ -49,10 +49,14 @@ public final class JNI {
 
     /**
      * Install native signal handlers for SIGSEGV, SIGABRT, SIGBUS, SIGFPE, SIGILL.
-     * The handler writes crash_log.md (async-signal-safe) and then best-effort
-     * calls back to Java via NativeCrashBridge to show an unrecoverable dialog.
+     * The handler writes crash_log.md (async-signal-safe) to the given path, then
+     * restores the default disposition and re-raises so the system tombstone is
+     * generated. No JNI is performed inside the handler: on Android 16 ART any
+     * suspend-triggering call in a signal handler aborts the process
+     * (MadviseAwayAlternateSignalStack CHECK). The "侦测到已发生错误" dialog is
+     * shown on next launch via CrashUtils reading the persisted file.
      * Safe to call multiple times — only registers once.
      */
-    public static native void nativeSetupCrashHandler();
+    public static native void nativeSetupCrashHandler(String crashLogPath);
 
 }

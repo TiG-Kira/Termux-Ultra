@@ -160,7 +160,10 @@ public class TermuxApplication extends com.termux.x11.LorieApp {
             // JNI access — calling it here ensures registration happens early.
             // libtermux .so首次加载在低端机可耗时1-2秒
             try {
-                JNI.nativeSetupCrashHandler();
+                // 路径必须由 Java 侧下发：包名随构建变体变化，C 里硬编码会在
+                // open() 时静默 ENOENT，崩溃信息全丢（Mayday 2026-12-09 教训）。
+                JNI.nativeSetupCrashHandler(
+                    com.termux.shared.termux.TermuxConstants.TERMUX_CRASH_LOG_FILE_PATH);
                 android.util.Log.i("TermuxApplication", "Native crash handler registered (bg)");
             } catch (Throwable t) {
                 android.util.Log.w("TermuxApplication", "Native crash handler registration failed", t);
