@@ -120,14 +120,24 @@ fun AboutScreen(onBack: () -> Unit) {
     // 动态变色背景：Compose 渐变场（线性底色 + 4 个正弦漂移光斑），滚过头部即整体淡出。
     // 旧实现是 AndroidView + RuntimeShader + 120dp blur，既贵又只能当背景。
     Box(
-        modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface)
+        modifier = Modifier.fillMaxSize()
     ) {
-        AboutGradientBackground(
-            animationTime = aboutTime,
-            dark = darkTheme,
-            alpha = { 1f - scrollFraction },
-            modifier = Modifier.fillMaxSize(),
-        )
+        // 取景层只录「垫底 + 渐变背景」这一层：柔光玻璃+ / 液态玻璃的顶栏采样到的
+        // 是主题底色 + 渐变（透明区域会被糊成黑块，Kiba 关于页同款修法）；顶栏本身
+        // 不进层，否则折叠时自采样会触发 runtime shader 崩溃。
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .then(glassPage.contentModifier)
+        ) {
+            Box(modifier = Modifier.fillMaxSize().background(MiuixTheme.colorScheme.surface))
+            AboutGradientBackground(
+                animationTime = aboutTime,
+                dark = darkTheme,
+                alpha = { 1f - scrollFraction },
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
 
         Scaffold(
             modifier = Modifier.fillMaxSize(),
@@ -137,7 +147,9 @@ fun AboutScreen(onBack: () -> Unit) {
                 GlassTopAppBar(
                     title = context.getString(R.string.about_preference_title),
                     // 本页渐变背景画在 Scaffold 之外（取景层里没有内容），
+                    // backdrop 由外层取景 Box 提供，顶栏只做采样。
                     backdrop = glassPage.backdrop,
+                    progressiveBlur = LocalGlassProgressiveBlur.current,
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
                         GlassIconButton(onClick = onBack) {
@@ -153,11 +165,11 @@ fun AboutScreen(onBack: () -> Unit) {
             }
         ) { padding ->
             // 取景层里必须有不透明底色：Scaffold 是 Transparent + 渐变画在外面，
-            // 否则模糊采样到"透明=黑"，顶栏会出现墨团。
+            // 否则模糊采样到"透明=黑"，顶栏会出现墨团。底色/渐变由外层取景 Box 承担，
+            // 列表本身透明即可。
             LazyColumn(
                 state = listState,
                 modifier = Modifier
-                    .then(glassPage.contentModifier)
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = standaloneContentPadding(padding, bottom = systemNavBarsHeight + 26.dp),

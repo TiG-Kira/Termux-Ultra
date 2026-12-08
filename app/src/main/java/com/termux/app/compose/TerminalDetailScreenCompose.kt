@@ -248,7 +248,7 @@ fun TerminalDetailScreenCompose(
 
     // pid 语义与 Java 版一致：0=未初始化（不算已结束），-1=已结束。
     // pid 是普通字段不触发重组，收集 sessionExited 流保证会话结束的瞬间
-    // 就立刻显示context.getString(R.string.session_ended)并展开 TopAppBar（对齐 Java 版行为）
+    // 就立刻显示 context.getString(R.string.session_ended)（展开宣告见下方 3 秒计时）
     val sessionExited by currentSession.sessionExited.collectAsState()
     val removeRequested by currentSession.isRemove.collectAsState()
     val currentSessionIsDead = currentSession.pid == -1 || sessionExited
@@ -361,8 +361,11 @@ fun TerminalDetailScreenCompose(
     } else {
         currentSessionName.ifEmpty { context.getString(R.string.terminal) }
     }
-    // 副标题文案：会话已结束（红色）优先于新会话提示；展开态才可见，其余情况传空串即取消显示
+    // 副标题文案：会话已结束（红色）优先于新会话提示；展开态才可见，其余情况传空串即取消显示。
+    // 收起态必须传空：死会话现在会照常自动收起，若把红色文案带进收缩栏，窄栏会把它折成
+    // 一列竖排小字（「会话已结束（退出代码：0）」挤成 5 行）。
     val barSubtitle = when {
+        barCollapsed -> ""
         currentSessionIsDead -> if (sessionExitCode >= 0)
             context.getString(R.string.session_exit_code_label, sessionExitCode)
         else context.getString(R.string.session_ended)
@@ -561,18 +564,24 @@ fun TerminalDetailScreenCompose(
         }
     }
 
-    // 3 秒无操作自动收起 + 死会话强制保持展开的策略本体。
+    // 3 秒无操作自动收起 + 死会话「宣告一次」策略。
     // 焦点来自 TopBar（lastInteractionFromTopBar）或会话列表/菜单/重命名对话框打开时，
     // 持续保持展开、不跑收起计时——对应旧版「焦点在 TopBar 就保持扩展」的逻辑，
     // 现在它只负责向 GlassTerminalBar 下命令，栏自身不做任何自动状态变更。
+    //
+    // 死会话不能常驻展开：展开态的大标题区按固定高度排版，而终端内容不穿栏（首行要
+    // 让开渐隐尾段），栏底那段空白就只剩底色可看——用户看到的就是「标题下一大段空白」。
+    // 现在会话结束只展开宣告一次（让红色「会话已结束（退出代码）」可见），随后照常
+    // 自动收起回紧凑栏；想再看退出码，点一下收缩态栏体即临时展开。
     LaunchedEffect(sessionKey, currentSessionIsDead) {
         lastInteractionTime = System.currentTimeMillis()
+        if (currentSessionIsDead && barCollapsed) {
+            showTopBarTemporarily()
+            // 宣告后交还给 3 秒计时，否则 showTopBarTemporarily 的「焦点在顶栏」标记
+            // 会让栏一直展开、空白又回来了。
+            lastInteractionFromTopBar = false
+        }
         while (true) {
-            if (currentSessionIsDead) {
-                if (barCollapsed) showTopBarTemporarily()
-                delay(500)
-                continue
-            }
             val now = System.currentTimeMillis()
             val elapsed = now - lastInteractionTime
             if (lastInteractionFromTopBar || showSessionList || showContextMenu || showRenameDialog) {
