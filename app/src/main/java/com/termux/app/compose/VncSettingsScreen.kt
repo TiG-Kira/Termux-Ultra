@@ -160,7 +160,7 @@ private fun MainVncSettingsPage(
 ) {
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.vnc_settings_title)) }
         item {
@@ -173,10 +173,7 @@ private fun MainVncSettingsPage(
                         VncSettingIcon(R.drawable.ic_video)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 ArrowPreference(
                     title = stringResource(R.string.pref_input),
                     summary = stringResource(R.string.pref_input_summary),
@@ -185,10 +182,7 @@ private fun MainVncSettingsPage(
                         VncSettingIcon(R.drawable.ic_keyboard_vnc)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 ArrowPreference(
                     title = stringResource(R.string.pref_servers),
                     summary = stringResource(R.string.pref_server_summary),
@@ -199,8 +193,6 @@ private fun MainVncSettingsPage(
                 )
             }
         }
-
-        item { Spacer(Modifier.height(16.dp)) }
     }
 }
 
@@ -249,7 +241,7 @@ private fun ViewerSettingsPage(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.pref_viewer)) }
         item {
@@ -267,10 +259,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_screen_rotation)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_keep_screen_on),
                     summary = null,
@@ -283,10 +272,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_wake_on_lan)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_fullscreen),
                     summary = null,
@@ -300,10 +286,7 @@ private fun ViewerSettingsPage(
                     }
                 )
                 if (fullscreenDisplay) {
-                    HorizontalDivider(
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                    )
+                    KiRowDivider()
                     SwitchPreference(
                         title = stringResource(R.string.pref_display_cutout),
                         summary = null,
@@ -317,10 +300,7 @@ private fun ViewerSettingsPage(
                         }
                     )
                 }
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_enable_pip),
                     summary = if (hasPiPSupport) null else stringResource(R.string.msg_pip_not_supported),
@@ -334,10 +314,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_video)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = "后台暂停画面更新",
                     summary = null,
@@ -370,10 +347,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_zoom_in)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_zoom_max),
                     summary = "调整最大缩放比例",
@@ -388,10 +362,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_zoom_options)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_per_orientation_zoom),
                     summary = null,
@@ -423,10 +394,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_toolbar)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_toolbar_open_with_swipe),
                     summary = null,
@@ -439,10 +407,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_toolbar_open_with_button),
                     summary = null,
@@ -455,10 +420,7 @@ private fun ViewerSettingsPage(
                         VncSettingIcon(R.drawable.ic_tap)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_show_gesture_style_toggle),
                     summary = null,
@@ -473,8 +435,6 @@ private fun ViewerSettingsPage(
                 )
             }
         }
-
-        item { Spacer(Modifier.height(16.dp)) }
     }
 }
 
@@ -625,7 +585,7 @@ private fun InputSettingsPage(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.pref_gesture)) }
         item {
@@ -643,10 +603,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_double_tap),
                     summary = "设置双击操作",
@@ -660,10 +617,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_tap)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_long_press),
                     summary = "设置长按操作",
@@ -677,10 +631,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_two_finger_tap),
                     summary = "设置双指轻点操作",
@@ -694,10 +645,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_tap)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_three_finger_tap),
                     summary = "设置三指轻点操作",
@@ -711,10 +659,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_tap)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_swipe1),
                     summary = "设置单指滑动操作",
@@ -729,10 +674,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_swipe2),
                     summary = "设置双指滑动操作",
@@ -746,10 +688,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_swipe3),
                     summary = "设置三指滑动操作",
@@ -763,10 +702,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_double_tap_swipe),
                     summary = "设置双击后滑动操作",
@@ -780,10 +716,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_long_press_swipe),
                     summary = if (longPressSwipeEnabled) "设置长按后滑动操作" else "长按设为鼠标按下时不可用",
@@ -798,10 +731,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_gesture)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_swipe_sensitivity),
                     summary = "调整滑动灵敏度",
@@ -817,10 +747,7 @@ private fun InputSettingsPage(
                     }
                 )
                 if (invertScrollVisible) {
-                    HorizontalDivider(
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                    )
+                    KiRowDivider()
                     SwitchPreference(
                         title = stringResource(R.string.pref_invert_vertical_scrolling),
                         summary = null,
@@ -853,10 +780,7 @@ private fun InputSettingsPage(
                     }
                 )
                 if (mousePassthrough) {
-                    HorizontalDivider(
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                    )
+                    KiRowDivider()
                     SwitchPreference(
                         title = stringResource(R.string.pref_capture_pointer),
                         checked = capturePointer,
@@ -869,10 +793,7 @@ private fun InputSettingsPage(
                         }
                     )
                 }
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_hide_local_cursor),
                     checked = hideLocalCursor,
@@ -884,10 +805,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_visibility)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.title_hide_remote_cursor),
                     summary = null,
@@ -900,10 +818,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_visibility)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_mouse_back),
                     summary = "设置鼠标返回键功能",
@@ -935,10 +850,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_keyboard_mini)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_vk_use_super_with_single_tap),
                     summary = null,
@@ -951,10 +863,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_super_key)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 OverlayDropdownPreference(
                     title = stringResource(R.string.pref_vk_row_count),
                     summary = "设置虚拟键盘行数",
@@ -968,10 +877,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_keyboard_mini)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 ArrowPreference(
                     title = stringResource(R.string.pref_customize_virtual_keys),
                     summary = null,
@@ -998,10 +904,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_super_key)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_km_language_switch_to_super),
                     summary = null,
@@ -1014,10 +917,7 @@ private fun InputSettingsPage(
                         VncSettingIcon(R.drawable.ic_super_key)
                     }
                 )
-                HorizontalDivider(
-                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                    modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                )
+                KiRowDivider()
                 SwitchPreference(
                     title = stringResource(R.string.pref_km_back_to_escape),
                     summary = stringResource(R.string.pref_km_back_to_escape_summary),
@@ -1032,8 +932,6 @@ private fun InputSettingsPage(
                 )
             }
         }
-
-        item { Spacer(Modifier.height(16.dp)) }
     }
 }
 
@@ -1053,7 +951,7 @@ private fun ServerSettingsPage(
     Box(modifier = modifier) {
         LazyColumn(
             modifier = Modifier.fillMaxSize(),
-            contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+            contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
         ) {
             item { SmallTitle(text = stringResource(R.string.pref_servers)) }
             item {
@@ -1070,10 +968,7 @@ private fun ServerSettingsPage(
                             VncSettingIcon(R.drawable.ic_paste)
                         }
                     )
-                    HorizontalDivider(
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                    )
+                    KiRowDivider()
                     SwitchPreference(
                         title = stringResource(R.string.pref_auto_reconnect),
                         summary = null,
@@ -1086,10 +981,7 @@ private fun ServerSettingsPage(
                             VncSettingIcon(R.drawable.ic_refresh)
                         }
                     )
-                    HorizontalDivider(
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.25f),
-                        modifier = Modifier.padding(start = 72.dp, end = 16.dp)
-                    )
+                    KiRowDivider()
                     ArrowPreference(
                         title = stringResource(R.string.pref_forget_known_hosts),
                         summary = null,
@@ -1100,8 +992,6 @@ private fun ServerSettingsPage(
                     )
                 }
             }
-
-            item { Spacer(Modifier.height(16.dp)) }
         }
 
         OverlayDialog(
@@ -1110,7 +1000,7 @@ private fun ServerSettingsPage(
             show = showForgetDialog,
             onDismissRequest = { showForgetDialog = false },
             content = {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                Column(verticalArrangement = Arrangement.spacedBy(KiSpace.lg)) {
                     TextButton(
                         text = stringResource(R.string.title_forget),
                         onClick = {
@@ -1159,10 +1049,7 @@ private fun VncSettingCard(
         style = style,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(
-                horizontal = if (style != HyperGlassStyle.Default) 12.dp else 16.dp,
-                vertical = 8.dp,
-            )
+            .padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
     ) {
         Column {
             content()

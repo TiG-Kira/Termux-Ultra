@@ -170,7 +170,7 @@ private fun RustDeskMainPage(
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.rustdesk_settings)) }
         item {
@@ -206,7 +206,7 @@ private fun RustDeskMainPage(
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(KiSpace.xl)) }
     }
 }
 
@@ -227,7 +227,7 @@ private fun RustDeskConnectionPage(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.rustdesk_settings_connection)) }
         item {
@@ -276,7 +276,7 @@ private fun RustDeskConnectionPage(modifier: Modifier = Modifier) {
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(KiSpace.xl)) }
     }
 
     if (editingServer) {
@@ -317,7 +317,7 @@ private fun RustDeskSecurityPage(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.rustdesk_settings_security)) }
         item {
@@ -353,7 +353,7 @@ private fun RustDeskSecurityPage(modifier: Modifier = Modifier) {
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(KiSpace.xl)) }
     }
 
     OverlayDialog(
@@ -362,7 +362,7 @@ private fun RustDeskSecurityPage(modifier: Modifier = Modifier) {
         show = showClearConfirm,
         onDismissRequest = { showClearConfirm = false },
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(KiSpace.lg)) {
                 TextButton(
                     text = stringResource(R.string.rustdesk_clear),
                     onClick = {
@@ -399,7 +399,7 @@ private fun RustDeskClientPage(modifier: Modifier = Modifier) {
 
     LazyColumn(
         modifier = modifier,
-        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = 16.dp)
+        contentPadding = PaddingValues(top = LocalTopBarClearance.current, bottom = KiContentBottomGap)
     ) {
         item { SmallTitle(text = stringResource(R.string.rustdesk_settings_client)) }
         item {
@@ -469,7 +469,7 @@ private fun RustDeskClientPage(modifier: Modifier = Modifier) {
             }
         }
 
-        item { Spacer(Modifier.height(16.dp)) }
+        item { Spacer(Modifier.height(KiSpace.xl)) }
     }
 
     OverlayDialog(
@@ -478,7 +478,7 @@ private fun RustDeskClientPage(modifier: Modifier = Modifier) {
         show = showClearConfirm,
         onDismissRequest = { showClearConfirm = false },
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(KiSpace.lg)) {
                 TextButton(
                     text = stringResource(R.string.rustdesk_clear),
                     onClick = {
@@ -503,7 +503,7 @@ private fun RustDeskClientPage(modifier: Modifier = Modifier) {
         show = showGestureHelp,
         onDismissRequest = { showGestureHelp = false },
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(KiSpace.lg)) {
                 Text(text = stringResource(R.string.rustdesk_session_help_body))
                 TextButton(
                     text = stringResource(R.string.rustdesk_session_ok),
@@ -535,7 +535,7 @@ private fun RustDeskTextInputDialog(
         },
         title = title,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(KiSpace.lg)) {
                 Text(text = hint)
                 TextField(
                     value = input,
@@ -556,7 +556,7 @@ private fun RustDeskTextInputDialog(
                         },
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(16.dp))
+                    Spacer(Modifier.width(KiSpace.xl))
                     TextButton(
                         text = stringResource(R.string.save),
                         onClick = {

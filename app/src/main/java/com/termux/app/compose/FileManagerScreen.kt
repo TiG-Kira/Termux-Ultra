@@ -495,12 +495,12 @@ fun FileManagerScreen(
                                         tint = MiuixTheme.colorScheme.onSurface
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(4.dp))
+                                Spacer(modifier = Modifier.width(KiSpace.xs))
                                 top.yukonga.miuix.kmp.basic.Switch(
                                     checked = isSftpEnabled,
                                     onCheckedChange = { toggleSftp() }
                                 )
-                                Spacer(modifier = Modifier.width(8.dp))
+                                Spacer(modifier = Modifier.width(KiSpace.md))
                                 GlassIconButton(onClick = {
                                     showNewTypeDialog = true
                                 }) {
@@ -530,43 +530,43 @@ fun FileManagerScreen(
                 .landscapeCenteredMaxWidth()
                 .fillMaxSize()
                 .padding(padding)
-                .padding(horizontal = 16.dp)
+                .padding(horizontal = KiSpace.screen)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            contentPadding = PaddingValues(top = LocalTopBarClearance.current + 8.dp, bottom = navBarBottomPadding + 16.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+            contentPadding = PaddingValues(
+                top = LocalTopBarClearance.current + KiSpace.md,
+                bottom = navBarBottomPadding + KiContentBottomGap
+            ),
+            verticalArrangement = Arrangement.spacedBy(KiSpace.md)
         ) {
             if (showWarningCard) {
                 item {
-                    Card(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(if (isSystemInDarkTheme()) Color(0xFF3D3514) else Color(0xFFFFF9C4))
+                    KiTintBox(
+                        color = kiStatusColor(KiStatus.Warning),
+                        shape = RoundedCornerShape(KiRadius.card),
+                        modifier = Modifier.fillMaxWidth(),
                     ) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(16.dp),
+                                .padding(KiSpace.xl),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.spacedBy(KiSpace.lg)
                         ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(18.dp))
-                                    .background(if (isSystemInDarkTheme()) Color(0xFFB88600).copy(alpha = 0.2f) else Color(0xFFFFA000).copy(alpha = 0.2f)),
-                                contentAlignment = Alignment.Center
+                            KiTintBox(
+                                color = kiStatusColor(KiStatus.Warning),
+                                shape = RoundedCornerShape(KiRadius.inner),
+                                modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
                                     painter = painterResource(R.drawable.ic_info),
                                     contentDescription = null,
                                     modifier = Modifier.size(20.dp),
-                                    tint = if (isSystemInDarkTheme()) Color(0xFFFFB300) else Color(0xFFFF8F00)
+                                    tint = kiStatusColor(KiStatus.Warning)
                                 )
                             }
                             Text(
                                 text = "请谨慎操作文件，误操作可能会影响 Termux 容器内以外的文件。",
-                                fontSize = 14.sp,
+                                fontSize = KiType.body,
                                 modifier = Modifier.weight(1f),
                                 color = MiuixTheme.colorScheme.onSurface,
                                 lineHeight = 20.sp
@@ -603,27 +603,18 @@ fun FileManagerScreen(
                     highlightIndex = breadcrumbItems.lastIndex,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(horizontal = 4.dp)
+                        .padding(horizontal = KiSpace.xs)
                 )
             }
 
             if (files.isEmpty()) {
                 item {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(vertical = 100.dp),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Center
-                    ) {
-                        Text(
-                            text = "空文件夹",
-                            fontSize = 15.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                            lineHeight = 22.sp
-                        )
-                    }
+                    KiEmptyState(
+                        title = "空文件夹",
+                        icon = MiuixIcons.Glass.AddFolder,
+                        actionLabel = "新建",
+                        onAction = { showNewTypeDialog = true },
+                    )
                 }
             } else {
                 items(files) { fileItem ->
@@ -713,38 +704,28 @@ fun FileManagerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 12.dp),
+                            .padding(horizontal = KiSpace.xl, vertical = KiSpace.lg),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .size(48.dp)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(
-                                    if (file.isDirectory) {
-                                        MiuixTheme.colorScheme.primary.copy(alpha = 0.15f)
-                                    } else if (isShFile) {
-                                        if (isDark) Color(0xFF1A5A96) else Color(0xFF3F8DD6)
-                                    } else {
-                                        if (isDark) Color(0xFF3A3A3A) else Color(0xFFEEEEEE)
-                                    }
-                                ),
-                            contentAlignment = Alignment.Center
+                        KiTintBox(
+                            color = if (file.isDirectory) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            shape = RoundedCornerShape(KiRadius.inner),
+                            modifier = Modifier.size(48.dp),
                         ) {
                             Icon(
                                 painter = painterResource(if (file.isDirectory) R.drawable.ic_folder else R.drawable.ic_file),
                                 contentDescription = null,
                                 modifier = Modifier.size(24.dp),
-                                tint = if (file.isDirectory) MiuixTheme.colorScheme.primary else Color.White
+                                tint = if (file.isDirectory) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurface
                             )
                         }
 
-                        Spacer(Modifier.width(14.dp))
+                        Spacer(Modifier.width(KiSpace.lg))
 
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
                                 text = file.name,
-                                fontSize = 16.sp,
+                                fontSize = KiType.title,
                                 fontWeight = FontWeight.Bold,
                                 color = dialogTextColor,
                                 lineHeight = 22.sp
@@ -756,7 +737,7 @@ fun FileManagerScreen(
                                 } else {
                                     "${getFileTypeDescription(file)} · ${android.text.format.Formatter.formatFileSize(context, file.length())}"
                                 },
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = dialogSubtextColor,
                                 lineHeight = 18.sp
                             )
@@ -772,29 +753,29 @@ fun FileManagerScreen(
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.xl)
                     ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(if (isDark) Color(0xFF252525) else Color(0xFFF5F5F5))
-                                .padding(vertical = 4.dp)
+                                .background(MiuixTheme.colorScheme.surfaceVariant)
+                                .padding(vertical = KiSpace.xs)
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "路径",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
                                 Text(
                                     text = file.absolutePath,
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp,
                                     maxLines = 1,
@@ -806,18 +787,18 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "扩展名",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
                                 Text(
                                     text = getCanonicalExtension(file),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp
                                 )
@@ -826,18 +807,18 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "类型",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
                                 Text(
                                     text = if (file.isDirectory) "文件夹" else getFileTypeDescription(file),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp
                                 )
@@ -845,12 +826,12 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = if (file.isDirectory) "项" else "大小",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
@@ -861,7 +842,7 @@ fun FileManagerScreen(
                                     } else {
                                         android.text.format.Formatter.formatFileSize(context, file.length())
                                     },
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp
                                 )
@@ -869,18 +850,18 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "权限",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
                                 Text(
                                     text = getPermissionsDesc(file),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp
                                 )
@@ -888,18 +869,18 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 14.dp, vertical = 10.dp),
+                                    .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = "修改时间",
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogSubtextColor,
                                     modifier = Modifier.width(70.dp)
                                 )
                                 Text(
                                     text = formatDate(file),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp
                                 )
@@ -908,37 +889,36 @@ fun FileManagerScreen(
                     }
 
                     if (isShFile) {
-                        Spacer(Modifier.height(10.dp))
-                        Card(
+                        Spacer(Modifier.height(KiSpace.md))
+                        KiTintBox(
+                            color = kiStatusColor(KiStatus.Warning),
+                            shape = RoundedCornerShape(KiRadius.card),
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 16.dp)
+                                .padding(horizontal = KiSpace.xl),
                         ) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .background(if (isDark) Color(0xFF3D3514) else Color(0xFFFFF9C4))
-                                    .padding(14.dp),
+                                    .padding(KiSpace.lg),
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                             ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(32.dp)
-                                        .clip(RoundedCornerShape(16.dp))
-                                        .background(if (isDark) Color(0xFFB88600).copy(alpha = 0.2f) else Color(0xFFFFA000).copy(alpha = 0.2f)),
-                                    contentAlignment = Alignment.Center
+                                KiTintBox(
+                                    color = kiStatusColor(KiStatus.Warning),
+                                    shape = RoundedCornerShape(KiRadius.inner),
+                                    modifier = Modifier.size(32.dp),
                                 ) {
                                     Icon(
                                         painter = painterResource(R.drawable.ic_info),
                                         contentDescription = null,
                                         modifier = Modifier.size(18.dp),
-                                        tint = if (isDark) Color(0xFFFFB300) else Color(0xFFFF8F00)
+                                        tint = kiStatusColor(KiStatus.Warning)
                                     )
                                 }
                                 Text(
                                     text = "请谨慎运行脚本，先查看脚本内是否存在针对设备的危险操作，特别是以 ROOT 权限执行脚本，执行危险脚本有可能导致内核 Panic 或设备无法启动。请记住：能力越大，责任越大。Termux 原作者或 Termux Ultra 开发人员不对用户执行未知脚本造成的软硬件损坏或数据丢失负责。",
-                                    fontSize = 12.sp,
+                                    fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp,
                                     modifier = Modifier.weight(1f)
@@ -947,27 +927,27 @@ fun FileManagerScreen(
                         }
                     }
 
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(KiSpace.md))
 
                     HorizontalDivider(
-                        modifier = Modifier.padding(horizontal = 16.dp),
-                        color = if (isDark) Color(0xFF3A3A3A) else Color(0xFFE0E0E0)
+                        modifier = Modifier.padding(horizontal = KiSpace.xl),
+                        color = MiuixTheme.colorScheme.dividerLine
                     )
 
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(KiSpace.xs))
 
                     if (file.isDirectory) {
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(RoundedCornerShape(KiRadius.xs))
                                 .clickable {
                                     forwardHistory = emptyList()
                                     currentPath = file
                                     showOpenWithDialog = false
                                     fileToOpen = null
                                 }
-                                .padding(vertical = 12.dp, horizontal = 16.dp),
+                                .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             Icon(
@@ -976,11 +956,11 @@ fun FileManagerScreen(
                                 modifier = Modifier.size(22.dp),
                                 tint = MiuixTheme.colorScheme.primary
                             )
-                            Spacer(modifier = Modifier.width(16.dp))
+                            Spacer(modifier = Modifier.width(KiSpace.xl))
                             Text(
                                 text = "打开目录",
                                 color = dialogTextColor,
-                                fontSize = 14.sp
+                                fontSize = KiType.body
                             )
                             Spacer(modifier = Modifier.weight(1f))
                             Icon(
@@ -994,13 +974,13 @@ fun FileManagerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(KiRadius.xs))
                             .clickable {
                                 onOpenFile(file.absolutePath, "cat \"${file.absolutePath}\"; echo; read -p \"按回车继续...\"")
                                 showOpenWithDialog = false
                                 fileToOpen = null
                             }
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                            .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1009,11 +989,11 @@ fun FileManagerScreen(
                             modifier = Modifier.size(22.dp),
                             tint = dialogTextColor
                         )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text(
                             text = "查看内容 (cat)",
                             color = dialogTextColor,
-                            fontSize = 14.sp
+                            fontSize = KiType.body
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(
@@ -1027,7 +1007,7 @@ fun FileManagerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(KiRadius.xs))
                             .clickable {
                                 val act = context as? android.app.Activity
                                 val tool = context.getSharedPreferences("termux_preferences", 0).getString("editor_tool", "internal") ?: "internal"
@@ -1041,7 +1021,7 @@ fun FileManagerScreen(
                                 showOpenWithDialog = false
                                 fileToOpen = null
                             }
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                            .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1050,11 +1030,11 @@ fun FileManagerScreen(
                             modifier = Modifier.size(22.dp),
                             tint = dialogTextColor
                         )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text(
                             text = "编辑 (vi)",
                             color = dialogTextColor,
-                            fontSize = 14.sp
+                            fontSize = KiType.body
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(
@@ -1068,7 +1048,7 @@ fun FileManagerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(KiRadius.xs))
                             .clickable {
                                 val uri = android.net.Uri.parse("content://com.termux.files" + file.absolutePath)
                                 val intent = android.content.Intent(android.content.Intent.ACTION_VIEW)
@@ -1079,7 +1059,7 @@ fun FileManagerScreen(
                                 showOpenWithDialog = false
                                 fileToOpen = null
                             }
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                            .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1088,11 +1068,11 @@ fun FileManagerScreen(
                             modifier = Modifier.size(22.dp),
                             tint = dialogTextColor
                         )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text(
                             text = "用其他方式打开",
                             color = dialogTextColor,
-                            fontSize = 14.sp
+                            fontSize = KiType.body
                         )
                         Spacer(modifier = Modifier.weight(1f))
                         Icon(
@@ -1105,19 +1085,19 @@ fun FileManagerScreen(
                     } // ── 文件操作 else 结束 ──
                     } // ── 可滚动内容区域结束 ──
 
-                    Spacer(Modifier.height(16.dp))
+                    Spacer(Modifier.height(KiSpace.xl))
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            .padding(horizontal = KiSpace.xl),
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.lg)
                     ) {
                         Row(
                             modifier = Modifier
                                 .weight(1f)
-                                .clip(RoundedCornerShape(12.dp))
-                                .background(if (isDark) Color(0xFF3A3A3A) else Color(0xFFE8E8E8))
+                                .clip(RoundedCornerShape(KiRadius.sm))
+                                .background(MiuixTheme.colorScheme.surfaceVariant)
                                 .clickable {
                                     val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
                                     val clip = android.content.ClipData.newPlainText("path", file.absolutePath)
@@ -1125,7 +1105,7 @@ fun FileManagerScreen(
                                     showOpenWithDialog = false
                                     fileToOpen = null
                                 }
-                                .padding(vertical = 14.dp),
+                                .padding(vertical = KiSpace.lg),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center
                         ) {
@@ -1135,11 +1115,11 @@ fun FileManagerScreen(
                                 modifier = Modifier.size(18.dp),
                                 tint = dialogTextColor
                             )
-                            Spacer(Modifier.width(8.dp))
+                            Spacer(Modifier.width(KiSpace.md))
                             Text(
                                 text = "复制路径",
                                 color = dialogTextColor,
-                                fontSize = 14.sp,
+                                fontSize = KiType.body,
                                 fontWeight = FontWeight.Medium
                             )
                         }
@@ -1148,7 +1128,7 @@ fun FileManagerScreen(
                             Row(
                                 modifier = Modifier
                                     .weight(1f)
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .clip(RoundedCornerShape(KiRadius.sm))
                                     .background(MiuixTheme.colorScheme.primary)
                                     .clickable {
                                         // 先检测脚本内容中是否包含危险命令
@@ -1172,7 +1152,7 @@ fun FileManagerScreen(
                                             fileToOpen = null
                                         }
                                     }
-                                    .padding(vertical = 14.dp),
+                                    .padding(vertical = KiSpace.lg),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.Center
                             ) {
@@ -1182,11 +1162,11 @@ fun FileManagerScreen(
                                     modifier = Modifier.size(18.dp),
                                     tint = Color.White
                                 )
-                                Spacer(Modifier.width(8.dp))
+                                Spacer(Modifier.width(KiSpace.md))
                                 Text(
                                     text = "执行脚本",
                                     color = Color.White,
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1198,7 +1178,7 @@ fun FileManagerScreen(
                             WindowInsets.navigationBars
                                 .only(WindowInsetsSides.Bottom)
                                 .asPaddingValues()
-                                .calculateBottomPadding() + 16.dp
+                                .calculateBottomPadding() + KiContentBottomGap
                         )
                     )
                 }
@@ -1222,7 +1202,7 @@ fun FileManagerScreen(
                         onClick = { showDeleteDialog = false },
                         modifier = Modifier.weight(1f)
                     )
-                    Spacer(Modifier.width(20.dp))
+                    Spacer(Modifier.width(KiSpace.xxl))
                     TextButton(
                         text = "删除",
                         onClick = {
@@ -1266,7 +1246,7 @@ fun FileManagerScreen(
                         label = "文件名"
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
 
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1277,7 +1257,7 @@ fun FileManagerScreen(
                             onClick = { showRenameDialog = false },
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.width(20.dp))
+                        Spacer(Modifier.width(KiSpace.xxl))
                         TextButton(
                             text = "确定",
                             onClick = {
@@ -1321,7 +1301,7 @@ fun FileManagerScreen(
                         label = "文件名"
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
 
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1332,7 +1312,7 @@ fun FileManagerScreen(
                             onClick = { showNewFolderDialog = false },
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.width(20.dp))
+                        Spacer(Modifier.width(KiSpace.xxl))
                         TextButton(
                             text = "确定",
                             onClick = {
@@ -1379,7 +1359,7 @@ fun FileManagerScreen(
                         label = "文件名"
                     )
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
 
                     Row(
                         horizontalArrangement = Arrangement.SpaceBetween,
@@ -1390,7 +1370,7 @@ fun FileManagerScreen(
                             onClick = { showNewFileDialog = false },
                             modifier = Modifier.weight(1f)
                         )
-                        Spacer(Modifier.width(20.dp))
+                        Spacer(Modifier.width(KiSpace.xxl))
                         TextButton(
                             text = "确定",
                             onClick = {
@@ -1438,13 +1418,13 @@ fun FileManagerScreen(
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(KiRadius.xs))
                             .clickable {
                                 newFolderName = ""
                                 showNewTypeDialog = false
                                 showNewFolderDialog = true
                             }
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                            .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1453,20 +1433,20 @@ fun FileManagerScreen(
                             modifier = Modifier.size(24.dp),
                             tint = rowTextColor
                         )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text("文件夹", color = rowTextColor)
                     }
 
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(RoundedCornerShape(KiRadius.xs))
                             .clickable {
                                 newFileInputName = ""
                                 showNewTypeDialog = false
                                 showNewFileDialog = true
                             }
-                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                            .padding(vertical = KiSpace.lg, horizontal = KiSpace.xl),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         Icon(
@@ -1475,11 +1455,11 @@ fun FileManagerScreen(
                             modifier = Modifier.size(24.dp),
                             tint = rowTextColor
                         )
-                        Spacer(modifier = Modifier.width(16.dp))
+                        Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text("文件", color = rowTextColor)
                     }
 
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
 
                     TextButton(
                         text = "取消",
@@ -1510,7 +1490,7 @@ fun FileManagerScreen(
                     Spacer(Modifier.height(16.dp))
                     Text(
                         text = "${(operationProgress * 100).toInt()}%",
-                        fontSize = 14.sp,
+                        fontSize = KiType.body,
                         color = MiuixTheme.colorScheme.onSurface
                     )
                 }

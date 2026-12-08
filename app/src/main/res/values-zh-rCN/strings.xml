@@ -8,7 +8,7 @@
     <string name="oobe_title">欢迎使用 Termux Ultra</string>
     <string name="oobe_description">要使用 Termux Ultra，您需要授予必要的权限。\n这将允许应用访问文件并正常运行。</string>
     <string name="oobe_permission_progress">权限进度：</string>
-    <string name="oobe_permission_all_granted">所有权限已授予！</string>
+    <string name="oobe_permission_all_granted">所有权限已授予</string>
     <string name="oobe_permission_status_unavailable">无法读取权限状态</string>
     <string name="oobe_grant_permissions">授予权限</string>
     <string name="oobe_manage_storage">管理外部存储</string>
@@ -22,7 +22,8 @@
 
     <string name="terminal_list_title">终端会话</string>
     <string name="new_terminal">新建终端</string>
-    <string name="no_terminal">没有运行中的终端</string>
+    <string name="no_terminal">无终端会话</string>
+    <string name="terminal_empty_hint">新建的会话会列在此处，可随时切换。</string>
 
     <string name="close_terminal">关闭终端</string>
     <string name="search">搜索</string>
@@ -36,7 +37,7 @@
     <string name="backup_description">备份 Termux 数据到外部存储</string>
     <string name="restore">恢复</string>
     <string name="restore_description">从备份文件恢复</string>
-    <string name="backup_success">备份成功！文件已保存到：%1$s</string>
+    <string name="backup_success">备份完成，文件已保存至 %1$s</string>
     <string name="backup_failed">备份失败</string>
     <string name="restore_success">恢复成功</string>
     <string name="restore_failed">恢复失败</string>
@@ -504,8 +505,8 @@
     <string name="refresh_successful">刷新成功</string>
 
     <!-- Search -->
-    <string name="search_hint_input">输入相关标题来搜索</string>
-    <string name="search_no_result">未找到</string>
+    <string name="search_hint_input">输入会话名称搜索</string>
+    <string name="search_no_result">无匹配结果</string>
 
     <!-- SSH connection UI -->
     <string name="ssh_action_edit">编辑</string>
@@ -636,7 +637,7 @@
     <string name="added_resource_toast">已添加 %1$s</string>
     <string name="copy_resource">复制</string>
     <string name="copy_to_clipboard_toast">指令已复制到剪贴板</string>
-    <string name="need_container_first">请先安装 Ubuntu 容器！</string>
+    <string name="need_container_first">需先安装 Ubuntu 容器</string>
     <string name="view_reference">说明</string>
     <string name="advanced_options">高级选项</string>
     <string name="option_need_container">需要 Linux 容器</string>
@@ -856,7 +857,7 @@
     <string name="risk_command_env_ssh_disk_windows_warning">此磁盘级命令将在通过 SSH 连接的远程 Windows 系统上执行。format、diskpart、bcdedit 等操作可格式化分区、擦除磁盘分区表、修改或删除系统启动配置。diskpart 的 clean / clean all 指令会清除磁盘全部分区信息，clean-all 将覆写磁盘全部扇区，数据几乎无法恢复。错误指定磁盘号、盘符会造成整块磁盘数据丢失；即使系统正在运行，管理员权限仍可摧毁非系统卷数据。如果远程系统为生产环境，执行此命令将造成大规模数据丢失、业务中断甚至系统无法启动，并可能带来法律风险。请在执行前仔细核对磁盘编号、盘符，评估执行必要性。</string>
     <!-- SSH 电源操作弹窗 -->
     <string name="risk_command_ssh_power_title">远程电源操作确认</string>
-    <string name="risk_command_ssh_power_warning">您即将对通过 SSH 连接的远程系统执行关机或重新启动。\n\n您确认后，远程主机将终止全部正在运行的程序与服务并断开 SSH 会话。如您选择关机，如果没有相关人员物理接触此远程设备或此设备不具备网络开机能力，系统将要持续离线，您无法通过远程方式恢复运行。\n\n若此环境为生产环境，此操作会造成服务中断与可能的业务损失。\n\n请确认您确实需要执行电源操作再继续！</string>
+    <string name="risk_command_ssh_power_warning">您即将对通过 SSH 连接的远程系统执行关机或重新启动。\n\n您确认后，远程主机将终止全部正在运行的程序与服务并断开 SSH 会话。如您选择关机，如果没有相关人员物理接触此远程设备或此设备不具备网络开机能力，系统将要持续离线，您无法通过远程方式恢复运行。\n\n若此环境为生产环境，此操作会造成服务中断与可能的业务损失。\n\n请确认确实需要执行电源操作后再继续。</string>
     <string name="risk_command_ssh_power_confirm_yes">是，关机/重启</string>
     <string name="risk_command_ssh_power_confirm_no">否</string>
     <string name="risk_command_disable_title">调整 VorteX 防护引擎模式？</string>
@@ -870,9 +871,9 @@
     <string name="risk_confirm_toggle_title">高危命令二次确认</string>
     <string name="risk_confirm_toggle_summary">执行高危命令（dd、su/sudo、mkfs、rm -rf / 等）前弹出确认弹窗，防止意外数据丢失</string>
 
-    <string name="authorization_required_title">操作需要你的授权以继续</string>
+    <string name="authorization_required_title">此操作需要授权</string>
     <string name="authorization_title">授权</string>
-    <string name="authorization_subtitle">敏感操作需要得到你的授权来继续</string>
+    <string name="authorization_subtitle">敏感操作需经确认后执行</string>
     <string name="accessibility_guard_blocked_toast">请手动点击按钮完成操作，第三方无障碍服务无法执行此操作</string>
 
     <!-- VorteX 防护引擎模式 -->
@@ -977,6 +978,7 @@
     <string name="overview_title">总览</string>
     <string name="overview_edit_mode">编辑模式</string>
     <string name="overview_done">完成</string>
+    <string name="overview_strip_temperature">温度</string>
     <string name="overview_card_tips">提示与 Agent</string>
     <string name="overview_card_sessions">会话</string>
     <string name="overview_card_cpu">Termux CPU 占用</string>
@@ -1202,7 +1204,7 @@
     <string name="impl_example_prefix">示例：%1$s</string>
     <string name="api_base_url_hint">API Base URL（例如 https://api.deepseek.com/v1）</string>
     <string name="restore_official_prompt_confirm">确定要切换回官方默认 System Prompt 吗？\n您的自定义文件将不再被使用。</string>
-    <string name="whitelist_warning">⚠️ 仅勾选你完全信任的技能。自动执行意味着 AI 可以直接触发操作，跳过人工确认。</string>
+    <string name="whitelist_warning">仅勾选完全信任的技能。自动执行表示 AI 可跳过人工确认直接触发操作。</string>
     <string name="custom_skill_manage_desc">管理用户自定义的技能卡。官方技能不可修改，仅支持添加、编辑和删除您自己创建的技能。</string>
     <string name="fallback_enabled_desc">已开启：放开全部限制，允许任意命令和 SSH 连接，ROOT 设备自动提权</string>
     <string name="skill_impl_detail_hint">详细说明该技能如何实现，会注入到 System Prompt 中指导 AI</string>
@@ -1396,7 +1398,7 @@
     <string name="disable_launcher_icon_message">Termux:Widget 应用无需启动器图标即可正常运行。确定要禁用它吗？之后可以在应用设置中重新启用。</string>
     <string name="disable_launcher_icon_title">禁用启动器图标？</string>
     <string name="launcher_icon_disabled">启动器图标已禁用</string>
-    <string name="msg_disable_launcher_icon_details">Termux:Widget 应用无需启动器图标/Activity 即可正常运行。你可以选择禁用它，之后可通过重新安装应用或在 Termux 应用设置中重新启用。</string>
+    <string name="msg_disable_launcher_icon_details">Termux:Widget 无需启动器图标与 Activity 即可正常运行，可选择禁用；禁用后可通过重新安装应用或在 Termux 应用设置中重新启用。</string>
     <string name="msg_disabling_launcher_icon">正在为 %1$s 禁用启动器图标</string>
     <string name="plugin_info">Termux:Widget 是 Termux 应用的插件应用。更多信息请查看 Termux 应用 GitHub %1$s 和 Termux:Widget 应用 GitHub %2$s。</string>
     <string name="report_copied">报告已复制到剪贴板</string>
@@ -1490,10 +1492,10 @@
     <string name="vnc_enter_password">请输入 VNC 密码:</string>
     <string name="vnc_enter_text">发送文本</string>
     <string name="vnc_enter_text_title">输入要发送的文本</string>
-    <string name="vnc_error_authentication_failed">VNC 身份验证失败！</string>
-    <string name="vnc_error_connection_aborted">VNC 连接被中止！</string>
-    <string name="vnc_error_connection_failed">VNC 连接失败！</string>
-    <string name="vnc_error_title">错误！</string>
+    <string name="vnc_error_authentication_failed">VNC 身份验证失败</string>
+    <string name="vnc_error_connection_aborted">VNC 连接已中止</string>
+    <string name="vnc_error_connection_failed">VNC 连接失败</string>
+    <string name="vnc_error_title">错误</string>
     <string name="vnc_fit_to_screen">适应屏幕</string>
     <string name="vnc_force_full_check">强制全屏位图</string>
     <string name="vnc_info">信息</string>
@@ -1559,6 +1561,9 @@
     <string name="common_empty">空</string>
     <string name="quick_entry">快捷入口</string>
     <string name="quick_entry_qemu">QEMU</string>
+    <string name="quick_entry_pkg_manager">软件包管理</string>
+    <string name="quick_entry_appearance">外观主题</string>
+    <string name="quick_entry_text_editor">文本编辑器</string>
     <string name="migration_complete">迁移完成</string>
     <string name="one_click_migration">一键迁移</string>
     <string name="script_detection">脚本安全检测</string>
@@ -1643,7 +1648,7 @@
     <string name="github_account_title">GitHub</string>
     <string name="github_login_dialog_title">使用 GitHub 登录</string>
     <string name="github_login_preparing">正在申请设备码…</string>
-    <string name="github_login_waiting_device">等待你在 GitHub 完成授权…</string>
+    <string name="github_login_waiting_device">等待在 GitHub 完成授权…</string>
     <string name="github_login_finalizing">正在完成登录…</string>
     <string name="github_login_failed_unexpected">登录失败，请重试</string>
     <string name="github_login_expired">设备码已过期，请重试</string>
@@ -1656,7 +1661,7 @@
     <string name="github_logout_confirm_summary">确认注销登录并返回设置页？</string>
     <string name="github_logged_out">已注销登录</string>
     <string name="github_feedback_entry">反馈问题</string>
-    <string name="github_feedback_entry_summary">向 Termux Ultra 仓库提交你遇到的问题</string>
+    <string name="github_feedback_entry_summary">向 Termux Ultra 仓库提交问题</string>
     <string name="github_topics_entry">查看所有话题</string>
     <string name="github_topics_entry_summary">列举仓库的全部话题及当前状态</string>
     <string name="github_my_feedback_group">我的反馈</string>
@@ -1728,7 +1733,7 @@
     <string name="github_action_success_issue_closed">话题已关闭</string>
     <string name="github_action_success_issue_reopened">话题已重新打开</string>
     <string name="github_action_failed">操作失败：%1$s</string>
-    <string name="github_comment_placeholder">写下你的评论…</string>
+    <string name="github_comment_placeholder">输入评论…</string>
     <string name="github_comment_submit">发表评论</string>
     <string name="github_comment_submitting">发送中…</string>
     <string name="github_comment_empty_warn">评论内容不能为空</string>
@@ -1775,7 +1780,7 @@
     <string name="agent_online_config_saved">在线模型配置已保存</string>
     <string name="agent_memory_cleared">长期记忆已清空</string>
     <string name="agent_memory_saved">长期记忆已保存</string>
-    <string name="agent_memory_empty">还没有长期记忆，Agent 会把你的偏好记录在这里。</string>
+    <string name="agent_memory_empty">暂无记忆条目。确认过的偏好会记录在此。</string>
 
 
     <!-- 插件中心：翻新 UI、分享与 AI 生成 -->
@@ -1794,10 +1799,10 @@
     <string name="plugin_share_title">分享插件</string>
     <string name="plugin_export_failed">导出失败：%1$s</string>
     <string name="plugin_dream">随心插件</string>
-    <string name="plugin_dream_desc">说出你的需求，让 Agent 直接写出来并装好</string>
+    <string name="plugin_dream_desc">描述需求，由 Agent 生成插件并完成安装</string>
     <string name="plugin_dream_input_hint">这个插件要做什么？</string>
     <string name="plugin_dream_generate">生成</string>
-    <string name="plugin_dream_generating">Agent 正在编写你的插件…</string>
+    <string name="plugin_dream_generating">正在生成插件…</string>
     <string name="plugin_dream_preview">生成结果</string>
     <string name="plugin_dream_install">安装</string>
     <string name="plugin_dream_retry">重新生成</string>

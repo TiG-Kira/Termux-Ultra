@@ -30,6 +30,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
@@ -60,6 +61,7 @@ import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Rocket
 import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
@@ -361,7 +363,7 @@ fun ComposeTerminalListScreen(
             }
 
             SearchBar(
-                modifier = Modifier.padding(horizontal = 12.dp, vertical = if (searchExpanded) 8.dp else 0.dp),
+                modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = if (searchExpanded) KiSpace.md else 0.dp),
                 inputField = {
                     InputField(
                         query = searchQuery,
@@ -511,37 +513,19 @@ fun ComposeTerminalListScreen(
                         columns = if (isWideScreenLayout()) GridCells.Fixed(4) else GridCells.Fixed(2),
                         modifier = Modifier
                             .fillMaxSize()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.screen)
                             .nestedScroll(scrollBehavior.nestedScrollConnection),
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter),
+                        verticalArrangement = Arrangement.spacedBy(KiSpace.gutter),
                         // 顶部让位已由承载搜索栏的那行 padding 吃掉，这里不能再加一次顶栏高度。
-                        contentPadding = androidx.compose.foundation.layout.PaddingValues(top = 8.dp, bottom = navBarBottomPadding + 16.dp)
+                        contentPadding = androidx.compose.foundation.layout.PaddingValues(
+                            top = KiSpace.md,
+                            bottom = navBarBottomPadding + KiContentBottomGap,
+                        )
                     ) {
                         if (allSessions.isEmpty()) {
                             item(span = { GridItemSpan(maxLineSpan) }) {
-                                Column(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .padding(vertical = 100.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally,
-                                    verticalArrangement = Arrangement.Center
-                                ) {
-                                    Icon(
-                                        painter = painterResource(R.drawable.ic_terminal),
-                                        contentDescription = null,
-                                        modifier = Modifier.size(56.dp),
-                                        tint = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                    )
-                                    Spacer(modifier = Modifier.height(12.dp))
-                                    Text(
-                                        text = stringResource(R.string.no_terminal),
-                                        fontSize = 15.sp,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                                        lineHeight = 22.sp
-                                    )
-                                }
+                                TerminalEmptyState(onNewTerminal = onNewTerminal)
                             }
                         } else {
                             // 展示顺序按用户选定的排序模式（历史打开顺序 / 按字母 / 按是否初始化）
@@ -705,6 +689,25 @@ fun ComposeTerminalListScreen(
 }
 
 /**
+ * 终端页空状态。
+ *
+ * 空状态不是「把列表留白」，而是把下一步动作直接摆在用户面前：
+ * 一句现状、一句下一步、一个可点的按钮。原先只有一个灰图标和一行文字，
+ * 用户点不到任何东西。
+ */
+@Composable
+private fun TerminalEmptyState(onNewTerminal: () -> Unit) {
+    KiEmptyState(
+        title = stringResource(R.string.no_terminal),
+        description = stringResource(R.string.terminal_empty_hint),
+        iconPainter = painterResource(R.drawable.ic_terminal),
+        actionLabel = stringResource(R.string.action_new_session),
+        onAction = onNewTerminal,
+        topPadding = 96.dp,
+    )
+}
+
+/**
  * 终端卡片，1:1 复刻 Java 版 TerminalCard。
  *
  * 方形 aspectRatio(1f)，圆角 20dp，左上角终端图标+名称+状态，右下角重命名+停止按钮。
@@ -735,9 +738,9 @@ private fun ComposeTerminalCard(
         else -> context.getString(R.string.session_display_number, sessionNumber)
     }
 
-    val titleColor = if (isDead) Color(0xFFFF5252) else MiuixTheme.colorScheme.onSurface
-    // 当前会话高亮底色：暗色模式深灰，亮色模式亮灰白（图标等颜色不变）
-    val currentHighlightColor = if (isSystemInDarkTheme()) Color(0xFF424242) else Color(0xFFE0E0E0)
+    val titleColor = if (isDead) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurface
+    // 当前会话高亮：主题主色的低浓度叠层，亮暗两套自动跟随，不再写死灰值。
+    val currentHighlightColor = MiuixTheme.colorScheme.primary.copy(alpha = 0.12f)
     val statusText: String? = when {
         isDead && session.exitStatus > 0 -> context.getString(R.string.exit_code_session, session.exitStatus)
         isDead -> context.getString(R.string.ended)
@@ -754,27 +757,28 @@ private fun ComposeTerminalCard(
         modifier = Modifier
             .fillMaxWidth()
             .aspectRatio(1f)
-            .clip(RoundedCornerShape(20.dp))
-            .clickable(enabled = !isDead, onClick = onClick)
+            .clip(RoundedCornerShape(KiRadius.card))
+            .clickable(enabled = !isDead, onClick = onClick),
+        cornerRadius = KiRadius.card,
     ) {
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
+                .padding(KiSpace.screen)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 val iconBgColor = when {
-                    isDead -> Color(0xFFFFEBEE)
+                    isDead -> MiuixTheme.colorScheme.error.copy(alpha = KiTintAlpha)
                     isCurrent -> currentHighlightColor
                     else -> MiuixTheme.colorScheme.surfaceVariant
                 }
                 Box(
                     modifier = Modifier
-                        .size(44.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .size(46.dp)
+                        .clip(RoundedCornerShape(KiRadius.sm))
                         .background(iconBgColor),
                     contentAlignment = Alignment.Center
                 ) {
@@ -782,16 +786,15 @@ private fun ComposeTerminalCard(
                         painter = painterResource(R.drawable.ic_terminal),
                         contentDescription = null,
                         modifier = Modifier.size(24.dp),
-                        tint = if (isDead) Color(0xFFFF5252)
-                        else if (isCurrent) MiuixTheme.colorScheme.primary
+                        tint = if (isDead) MiuixTheme.colorScheme.error
                         else MiuixTheme.colorScheme.primary
                     )
                 }
-                Spacer(modifier = Modifier.width(12.dp))
+                Spacer(modifier = Modifier.width(KiSpace.lg))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = displayName,
-                        fontSize = 16.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = titleColor,
                         lineHeight = 22.sp,
@@ -801,9 +804,9 @@ private fun ComposeTerminalCard(
                     if (statusText != null) {
                         Text(
                             text = statusText,
-                            fontSize = 12.sp,
+                            fontSize = KiType.label,
                             fontWeight = FontWeight.Normal,
-                            color = if (isDead) Color(0xFFD32F2F) else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            color = if (isDead) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             lineHeight = 16.sp,
                             modifier = Modifier.padding(top = 2.dp),
                             maxLines = 1,
@@ -813,7 +816,7 @@ private fun ComposeTerminalCard(
                     if (lastCommandText != null) {
                         Text(
                             text = lastCommandText,
-                            fontSize = 12.sp,
+                            fontSize = KiType.label,
                             fontWeight = FontWeight.Normal,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             lineHeight = 16.sp,
@@ -825,22 +828,26 @@ private fun ComposeTerminalCard(
                 }
             }
             Spacer(modifier = Modifier.weight(1f))
+            // 操作区：停止是危险动作、重命名是次要动作，两者不再同为实心主色块。
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                horizontalArrangement = Arrangement.spacedBy(KiSpace.md, Alignment.End)
             ) {
                 if (isDead) {
                     IconButton(
                         onClick = onStop,
                         modifier = Modifier
                             .size(36.dp)
-                            .background(Color(0xFFFF5252), RoundedCornerShape(10.dp))
+                            .background(
+                                MiuixTheme.colorScheme.error.copy(alpha = KiTintAlpha),
+                                RoundedCornerShape(KiRadius.xs)
+                            )
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_close),
                             contentDescription = context.getString(R.string.dismiss),
                             modifier = Modifier.size(20.dp),
-                            tint = Color.White
+                            tint = MiuixTheme.colorScheme.error
                         )
                     }
                 } else {
@@ -848,26 +855,32 @@ private fun ComposeTerminalCard(
                         onClick = onRename,
                         modifier = Modifier
                             .size(36.dp)
-                            .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                            .background(
+                                MiuixTheme.colorScheme.surfaceVariant,
+                                RoundedCornerShape(KiRadius.xs)
+                            )
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_edit),
                             contentDescription = stringResource(R.string.rename),
                             modifier = Modifier.size(20.dp),
-                            tint = Color.White
+                            tint = MiuixTheme.colorScheme.onSurface
                         )
                     }
                     IconButton(
                         onClick = onStop,
                         modifier = Modifier
                             .size(36.dp)
-                            .background(MiuixTheme.colorScheme.primary, RoundedCornerShape(10.dp))
+                            .background(
+                                MiuixTheme.colorScheme.error.copy(alpha = KiTintAlpha),
+                                RoundedCornerShape(KiRadius.xs)
+                            )
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_delete),
                             contentDescription = stringResource(R.string.stop),
                             modifier = Modifier.size(20.dp),
-                            tint = Color.White
+                            tint = MiuixTheme.colorScheme.error
                         )
                     }
                 }

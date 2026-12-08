@@ -16,7 +16,6 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -89,9 +88,6 @@ import top.yukonga.miuix.kmp.preference.ArrowPreference
 import java.io.File
 import com.termux.app.compose.pagePaddingWithoutTop
 
-private val AccentBlue = Color(0xFF2563EB)
-private val GrayColor = Color(0xFF6B7280)
-private val UpgradeOrange = Color(0xFFEA580C)
 
 /**
  * 软件包管理页路由：列表 / 详情 / 升级页。
@@ -1041,7 +1037,6 @@ fun PackageManagerScreen(
     // 本页在 MainScreen 取景层之外，自建一层供玻璃顶栏折射页面内容
     val glassPage = rememberGlassPageBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
-    val isDark = isSystemInDarkTheme()
     val scope = rememberCoroutineScope()
 
     var selectedTab by remember { mutableStateOf(0) }
@@ -1379,7 +1374,7 @@ fun PackageManagerScreen(
                     val searchFocusRequester = remember { androidx.compose.ui.focus.FocusRequester() }
                     var searchBarActivated by remember { mutableStateOf(false) }
                     SearchBar(
-                        modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp),
+                        modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = KiSpace.md),
                         inputField = {
                             InputField(
                                 query = searchQuery,
@@ -1399,7 +1394,7 @@ fun PackageManagerScreen(
                             tabs = listOf("已安装 (${installedList.size})", "未安装"),
                             selectedTabIndex = selectedTab,
                             onTabSelected = { selectedTab = it },
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp)
+                            modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
                         )
                     }
 
@@ -1412,10 +1407,10 @@ fun PackageManagerScreen(
                             LazyColumn(
                                 state = listState,
                                 modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
-                                verticalArrangement = Arrangement.spacedBy(8.dp),
+                                verticalArrangement = Arrangement.spacedBy(KiSpace.gutter),
                                 contentPadding = androidx.compose.foundation.layout.PaddingValues(
-                                    start = 16.dp, end = 16.dp,
-                                    top = 4.dp, bottom = 16.dp
+                                    start = KiSpace.screen, end = KiSpace.screen,
+                                    top = KiSpace.xs, bottom = KiContentBottomGap
                                 )
                             ) {
                                 // 已安装 tab 根级（分类/列表视图）置顶「可升级」入口，无可用升级包时自动隐藏
@@ -1505,7 +1500,7 @@ fun PackageManagerScreen(
         onDismissRequest = { if (aptRecoveryStep == 2) onBackPressed() },
         content = {
             Column(
-                modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
+                modifier = Modifier.fillMaxWidth().padding(top = KiSpace.lg),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
                 if (aptRecoveryStep == 0 || aptRecoveryStep == 1) {
@@ -1518,24 +1513,24 @@ fun PackageManagerScreen(
                             size = 24.dp,
                             strokeWidth = 3.dp
                         )
-                        Spacer(Modifier.width(12.dp))
+                        Spacer(Modifier.width(KiSpace.lg))
                         Text(
                             text = "正在处理 ...",
-                            fontSize = 14.sp,
+                            fontSize = KiType.body,
                             color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
                 }
 
                 if (aptRecoveryStep == 2) {
                     Text(
                         text = "软件包管理功能无法正常运行",
-                        fontSize = 15.sp,
+                        fontSize = KiType.body,
                         fontWeight = FontWeight.SemiBold,
-                        color = Color(0xFFDC2626)
+                        color = kiStatusColor(KiStatus.Danger)
                     )
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
                 }
 
                 if (aptRecoveryLog.isNotBlank()) {
@@ -1543,20 +1538,20 @@ fun PackageManagerScreen(
                         modifier = Modifier.fillMaxWidth()
                             .height(240.dp)
                             .background(
-                                color = if (isDark) Color(0xFF1A1A1A) else Color(0xFFF5F5F5),
-                                shape = RoundedCornerShape(8.dp)
+                                color = MiuixTheme.colorScheme.surfaceVariant,
+                                shape = RoundedCornerShape(KiRadius.xs)
                             )
-                            .padding(12.dp)
+                            .padding(KiSpace.lg)
                     ) {
                         Text(
                             text = aptRecoveryLog,
-                            fontSize = 11.sp,
-                            color = if (isDark) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.6f),
+                            fontSize = KiType.eyebrow,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                             lineHeight = 15.sp,
                             modifier = Modifier.verticalScroll(rememberScrollState())
                         )
                     }
-                    Spacer(Modifier.height(12.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
                 }
 
                 if (aptRecoveryStep == 2) {
@@ -1579,7 +1574,8 @@ private fun PackageCard(
     onClick: () -> Unit
 ) {
     MiuixCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = KiRadius.card
     ) {
         ArrowPreference(
             title = pkg.name,
@@ -1588,35 +1584,30 @@ private fun PackageCard(
             endActions = {
                 // 已安装且有可用升级：在「已安装」标签前追加「可升级」标签
                 if (pkg.isUpgradable) {
-                    Box(
-                        modifier = Modifier
-                            .background(
-                                color = UpgradeOrange.copy(alpha = 0.12f),
-                                shape = RoundedCornerShape(12.dp)
-                            )
-                            .padding(horizontal = 10.dp, vertical = 4.dp)
+                    KiTintBox(
+                        color = kiStatusColor(KiStatus.Warning),
+                        shape = RoundedCornerShape(KiRadius.sm)
                     ) {
                         Text(
                             text = "可升级",
-                            fontSize = 12.sp,
-                            color = UpgradeOrange
+                            fontSize = KiType.label,
+                            color = kiStatusColor(KiStatus.Warning),
+                            modifier = Modifier.padding(horizontal = KiSpace.md, vertical = KiSpace.xs)
                         )
                     }
-                    Spacer(Modifier.width(6.dp))
+                    Spacer(Modifier.width(KiSpace.sm))
                 }
-                Box(
-                    modifier = Modifier
-                        .background(
-                            color = if (pkg.isInstalled) AccentBlue.copy(alpha = 0.12f)
-                                   else GrayColor.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(12.dp)
-                        )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                val badgeColor =
+                    if (pkg.isInstalled) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary
+                KiTintBox(
+                    color = badgeColor,
+                    shape = RoundedCornerShape(KiRadius.sm)
                 ) {
                     Text(
                         text = if (pkg.isInstalled) "已安装" else "可安装",
-                        fontSize = 12.sp,
-                        color = if (pkg.isInstalled) AccentBlue else GrayColor
+                        fontSize = KiType.label,
+                        color = badgeColor,
+                        modifier = Modifier.padding(horizontal = KiSpace.md, vertical = KiSpace.xs)
                     )
                 }
             }
@@ -1633,7 +1624,8 @@ private fun UpgradableEntry(
     onClick: () -> Unit
 ) {
     MiuixCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = KiRadius.card
     ) {
         ArrowPreference(
             title = "可升级",
@@ -1643,7 +1635,7 @@ private fun UpgradableEntry(
                 Icon(
                     imageVector = MiuixIcons.Glass.Download,
                     contentDescription = null,
-                    tint = UpgradeOrange,
+                    tint = kiStatusColor(KiStatus.Warning),
                     modifier = Modifier.size(22.dp)
                 )
             }
@@ -1653,29 +1645,11 @@ private fun UpgradableEntry(
 
 @Composable
 internal fun EmptyStateView(message: String) {
-    Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(top = 60.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Icon(
-                painter = painterResource(R.drawable.ic_package),
-                contentDescription = null,
-                tint = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.4f)
-                       else Color.Black.copy(alpha = 0.4f),
-                modifier = Modifier.size(48.dp)
-            )
-            Spacer(Modifier.height(12.dp))
-            Text(
-                text = message,
-                color = if (isSystemInDarkTheme()) Color.White.copy(alpha = 0.5f)
-                        else Color.Black.copy(alpha = 0.5f),
-                fontSize = 14.sp
-            )
-        }
-    }
+    // 升级页也走这个入口，保留函数签名只替换视觉，避免两页各写一套空状态。
+    KiEmptyState(
+        title = message,
+        iconPainter = painterResource(R.drawable.ic_package),
+    )
 }
 
 @Composable
@@ -1685,7 +1659,8 @@ private fun CategoryEntry(
     onClick: () -> Unit
 ) {
     MiuixCard(
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = KiRadius.card
     ) {
         ArrowPreference(
             title = label,
@@ -1695,7 +1670,7 @@ private fun CategoryEntry(
                 Icon(
                     painter = painterResource(R.drawable.ic_folder),
                     contentDescription = null,
-                    tint = AccentBlue,
+                    tint = MiuixTheme.colorScheme.primary,
                     modifier = Modifier.size(22.dp)
                 )
             }

@@ -4,7 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.rememberScrollState
@@ -61,7 +60,6 @@ fun TextEditorScreen(
     onSave: (path: String, content: String) -> Boolean,
     onClose: () -> Unit
 ) {
-    val isDark = isSystemInDarkTheme()
     // 本页在 MainScreen 取景层之外，自建一层供玻璃顶栏折射页面内容
     val glassPage = rememberGlassPageBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
@@ -169,22 +167,20 @@ fun TextEditorScreen(
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .background(
-                                    if (isDark) Color(0xFF1C1C1E) else Color(0xFFF2F2F7)
-                                )
-                                .padding(horizontal = 16.dp, vertical = 10.dp),
-                            verticalArrangement = Arrangement.spacedBy(2.dp)
+                                .background(MiuixTheme.colorScheme.surfaceVariant)
+                                .padding(horizontal = KiSpace.xl, vertical = KiSpace.md),
+                            verticalArrangement = Arrangement.spacedBy(KiSpace.xxs)
                         ) {
                             val infoParts = fileInfo.split(" · ")
                             // 第一行：语言 · 扩展名 · 大小 · 权限 + 保存状态
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(6.dp),
+                                horizontalArrangement = Arrangement.spacedBy(KiSpace.sm),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
                                     text = lang.uppercase(),
-                                    fontSize = 12.sp,
+                                    fontSize = KiType.label,
                                     fontWeight = FontWeight.Medium,
                                     color = MiuixTheme.colorScheme.primary,
                                     fontFamily = FontFamily.Monospace
@@ -192,7 +188,7 @@ fun TextEditorScreen(
                                 infoParts.getOrNull(0)?.let { ext ->
                                     Text(
                                         text = "· $ext",
-                                        fontSize = 12.sp,
+                                        fontSize = KiType.label,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         fontFamily = FontFamily.Monospace
                                     )
@@ -200,7 +196,7 @@ fun TextEditorScreen(
                                 infoParts.getOrNull(1)?.let { size ->
                                     Text(
                                         text = "· $size",
-                                        fontSize = 12.sp,
+                                        fontSize = KiType.label,
                                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         fontFamily = FontFamily.Monospace
                                     )
@@ -208,32 +204,32 @@ fun TextEditorScreen(
                                 if (perms.isNotBlank()) {
                                     Text(
                                         text = "· [$perms]",
-                                        fontSize = 12.sp,
-                                        color = if (perms.contains('w')) Color(0xFFFF9F0A) else MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        fontSize = KiType.label,
+                                        color = if (perms.contains('w')) kiStatusColor(KiStatus.Warning) else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                         fontFamily = FontFamily.Monospace
                                     )
                                 }
                                 Text(
                                     text = if (wordWrap) "· [自动换行]" else "· [单行不折行]",
-                                    fontSize = 12.sp,
+                                    fontSize = KiType.label,
                                     color = if (wordWrap) MiuixTheme.colorScheme.primary else MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                     fontFamily = FontFamily.Monospace,
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(4.dp))
+                                        .clip(RoundedCornerShape(KiRadius.xs))
                                         .clickable { wordWrap = !wordWrap }
                                 )
                                 Spacer(modifier = Modifier.weight(1f))
                                 Text(
                                     text = if (modified) "● 未保存" else "✓ 已保存",
-                                    fontSize = 11.sp,
-                                    color = if (modified) Color(0xFFFF9F0A) else MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    fontSize = KiType.micro,
+                                    color = if (modified) kiStatusColor(KiStatus.Warning) else MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             }
                             // 第二行：修改时间
                             infoParts.getOrNull(2)?.let { date ->
                                 Text(
                                     text = "修改时间 $date",
-                                    fontSize = 11.sp,
+                                    fontSize = KiType.micro,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f)
                                 )
                             }
@@ -252,10 +248,9 @@ fun TextEditorScreen(
                         modifier = Modifier
                             .fillMaxWidth()
                             .wrapContentHeight()
-                            .background(
-                                if (isDark) Color(0xFF0A0A0C) else Color(0xFFFFFFFF)
-                            )
-                            .padding(8.dp)
+                            // 编辑区用比页面底更浅一档的主题容器色当"纸面"，亮暗两套都不写死色号
+                            .background(MiuixTheme.colorScheme.surfaceContainer)
+                            .padding(KiSpace.md)
                     ) {
                         val textFieldState = rememberTextFieldState(content)
                         LaunchedEffect(textFieldState) {
@@ -273,14 +268,14 @@ fun TextEditorScreen(
                         ) {
                             Text(
                                 text = (1..lineCount).joinToString("\n"),
-                                fontSize = 14.sp,
+                                fontSize = KiType.body,
                                 lineHeight = 20.sp,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.45f),
                                 fontFamily = FontFamily.Monospace,
                                 textAlign = TextAlign.End,
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(end = 8.dp)
+                                    .padding(end = KiSpace.md)
                             )
                         }
                         Box(
@@ -293,7 +288,7 @@ fun TextEditorScreen(
                             if (textFieldState.text.isEmpty()) {
                                 Text(
                                     text = "在此输入...",
-                                    fontSize = 14.sp,
+                                    fontSize = KiType.body,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
                                     fontFamily = FontFamily.Monospace,
                                     modifier = Modifier.fillMaxWidth()
@@ -304,8 +299,8 @@ fun TextEditorScreen(
                                 readOnly = readOnly,
                                 textStyle = TextStyle(
                                     fontFamily = FontFamily.Monospace,
-                                    fontSize = 14.sp,
-                                    color = if (isDark) Color(0xFFE5E5EA) else Color(0xFF1C1C1E),
+                                    fontSize = KiType.body,
+                                    color = MiuixTheme.colorScheme.onSurface,
                                     lineHeight = 20.sp
                                 ),
                                 modifier = if (wordWrap) {
@@ -333,11 +328,11 @@ fun TextEditorScreen(
                 content = {
                     Column(
                         modifier = Modifier.fillMaxWidth(),
-                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                        verticalArrangement = Arrangement.spacedBy(KiSpace.md)
                     ) {
                         Row(
                             modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                         ) {
                             TextButton(
                                 text = stringResource(R.string.cancel),
@@ -417,10 +412,10 @@ fun TextEditorScreen(
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth()
                     )
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.xl))
                     Row(
                         modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                     ) {
                         TextButton(
                             text = stringResource(R.string.cancel),
@@ -471,15 +466,15 @@ private fun FilePermissionDialog(file: File, onDismiss: () -> Unit) {
         title = "文件权限",
         summary = file.absolutePath,
         content = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(KiSpace.xs)) {
                 PermissionRow("可读 (r)", readable) { readable = it }
                 PermissionRow("可写 (w)", writable) { writable = it }
                 PermissionRow("可执行 (x)", executable) { executable = it }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .padding(top = 8.dp),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        .padding(top = KiSpace.md),
+                    horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                 ) {
                     TextButton(
                         text = stringResource(R.string.cancel),
@@ -509,14 +504,14 @@ private fun PermissionRow(label: String, checked: Boolean, onToggle: (Boolean) -
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(8.dp))
+            .clip(RoundedCornerShape(KiRadius.xs))
             .clickable { onToggle(!checked) }
-            .padding(horizontal = 12.dp, vertical = 10.dp),
+            .padding(horizontal = KiSpace.lg, vertical = KiSpace.md),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(
             text = label,
-            fontSize = 14.sp,
+            fontSize = KiType.body,
             color = MiuixTheme.colorScheme.onSurface,
             modifier = Modifier.weight(1f)
         )

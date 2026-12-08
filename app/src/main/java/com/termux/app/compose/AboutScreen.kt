@@ -18,10 +18,9 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.navigationBars
 import coil.compose.AsyncImage
@@ -172,7 +171,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = standaloneContentPadding(padding, bottom = systemNavBarsHeight + 26.dp),
+                contentPadding = standaloneContentPadding(padding, bottom = systemNavBarsHeight + KiContentBottomGap),
                 verticalArrangement = Arrangement.Top
             ) {
                 item {
@@ -205,7 +204,7 @@ fun AboutScreen(onBack: () -> Unit) {
                                 tint = headerFg
                             )
                         }
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(KiSpace.gutter))
                         // 文字特效：文字本身当蒙版灌渐变 + 扫光
                         GradientWordmark(
                             text = "Termux Ultra",
@@ -214,18 +213,16 @@ fun AboutScreen(onBack: () -> Unit) {
                             fontSize = 36,
                             modifier = Modifier.heroEnter(enterTitle)
                         )
-                        Spacer(modifier = Modifier.height(10.dp))
+                        Spacer(modifier = Modifier.height(KiSpace.gutter))
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            horizontalArrangement = Arrangement.spacedBy(KiSpace.md),
                             modifier = Modifier.heroEnter(enterVersion)
                         ) {
                             Text(
                                 text = currentVersion,
-                                style = TextStyle(
-                                    fontSize = 16.sp,
-                                    color = headerFg
-                                )
+                                fontSize = KiType.title,
+                                color = headerFg
                             )
                             if (isWorkflowCliBuild) {
                                 WorkflowTag()
@@ -239,18 +236,18 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
 
                 item {
-                     Spacer(modifier = Modifier.height(12.dp))
+                     Spacer(modifier = Modifier.height(KiSpace.gutter))
                  }
 
                 item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.screen)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(KiSpace.xl),
+                            verticalArrangement = Arrangement.spacedBy(KiSpace.md)
                         ) {
                             InfoRow(
                                 title = context.getString(R.string.device_model),
@@ -269,14 +266,14 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
 
                 item {
-                     Spacer(modifier = Modifier.height(12.dp))
+                     Spacer(modifier = Modifier.height(KiSpace.gutter))
                  }
 
                 item {
                      Card(
                          modifier = Modifier
                              .fillMaxWidth()
-                             .padding(horizontal = 16.dp)
+                             .padding(horizontal = KiSpace.screen)
                      ) {
                          ArrowPreference(
                              title = context.getString(R.string.developer_name),
@@ -308,14 +305,14 @@ fun AboutScreen(onBack: () -> Unit) {
                  }
 
                  item {
-                     Spacer(modifier = Modifier.height(12.dp))
+                     Spacer(modifier = Modifier.height(KiSpace.gutter))
                  }
 
                  item {
                      Card(
                          modifier = Modifier
                              .fillMaxWidth()
-                             .padding(horizontal = 16.dp)
+                             .padding(horizontal = KiSpace.screen)
                      ) {
                          ArrowPreference(
                              title = context.getString(R.string.contributor_yhlfurry_name),
@@ -349,24 +346,14 @@ fun AboutScreen(onBack: () -> Unit) {
                  }
 
                 item {
-                    Text(
-                        text = context.getString(R.string.about_contributors_section),
-                        style = TextStyle(
-                            fontSize = 13.sp,
-                            fontWeight = FontWeight.Medium,
-                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                        ),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, top = 12.dp, bottom = 4.dp)
-                    )
+                    KiSectionTitle(text = context.getString(R.string.about_contributors_section))
                 }
 
                  item {
                      Card(
                          modifier = Modifier
                              .fillMaxWidth()
-                             .padding(horizontal = 16.dp)
+                             .padding(horizontal = KiSpace.screen)
                      ) {
                          ArrowPreference(
                              title = context.getString(R.string.contributor_awkoo_name),
@@ -398,7 +385,7 @@ fun AboutScreen(onBack: () -> Unit) {
                  }
 
                 item {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.gutter))
                 }
 
                  item {
@@ -415,7 +402,7 @@ fun AboutScreen(onBack: () -> Unit) {
                      Card(
                          modifier = Modifier
                              .fillMaxWidth()
-                             .padding(horizontal = 16.dp)
+                             .padding(horizontal = KiSpace.screen)
                      ) {
                          ArrowPreference(
                              title = context.getString(R.string.check_updates),
@@ -439,14 +426,14 @@ fun AboutScreen(onBack: () -> Unit) {
                  }
 
                 item {
-                    Spacer(modifier = Modifier.height(12.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.gutter))
                 }
 
                 item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.screen)
                     ) {
                         SwitchPreference(
                             title = context.getString(R.string.enable_beta_update),
@@ -466,43 +453,33 @@ fun AboutScreen(onBack: () -> Unit) {
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.xl))
                 }
 
                 item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.screen)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                            modifier = Modifier.padding(KiSpace.xl),
+                            verticalArrangement = Arrangement.spacedBy(KiSpace.lg),
                             horizontalAlignment = Alignment.Start
                         ) {
+                            KiEyebrow(text = context.getString(R.string.termux_ultra_version))
+                            // 版本号是「值」不是「标题」：与开发者/贡献者人名分层，且长度可预知，单行不折
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                Text(
-                                    text = context.getString(R.string.termux_ultra_version),
-                                    style = TextStyle(
-                                        fontSize = 14.sp,
-                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                    )
-                                )
-                            }
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
                             ) {
                                 Text(
                                     text = currentVersion,
-                                    style = TextStyle(
-                                        fontSize = 24.sp,
-                                        fontWeight = FontWeight.Bold,
-                                        color = MiuixTheme.colorScheme.onSurface
-                                    )
+                                    fontSize = KiType.body,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MiuixTheme.colorScheme.onSurface,
+                                    maxLines = 1,
+                                    softWrap = false
                                 )
                                 if (isWorkflowCliBuild) WorkflowTag()
                             }
@@ -510,42 +487,37 @@ fun AboutScreen(onBack: () -> Unit) {
                                 text = context.getString(R.string.based_on_termux_version) + " " + termuxCoreVersion + "\n" +
                                     context.getString(R.string.libterminal_core_info, BuildConfig.LIBTERMINAL_VERSION) + "\n" +
                                     context.getString(R.string.rustdesk_core_version_info, BuildConfig.RUSTDESK_CORE_VERSION),
-                                style = TextStyle(
-                                    fontSize = 12.sp,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                )
+                                fontSize = KiType.label,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
                     }
                 }
 
                 item {
-                    Spacer(modifier = Modifier.height(16.dp))
+                    Spacer(modifier = Modifier.height(KiSpace.xl))
                 }
 
                 item {
                     Card(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(horizontal = 16.dp)
+                            .padding(horizontal = KiSpace.screen)
                     ) {
                         Column(
-                            modifier = Modifier.padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(8.dp)
+                            modifier = Modifier.padding(KiSpace.xl),
+                            verticalArrangement = Arrangement.spacedBy(KiSpace.md)
                         ) {
                             Text(
                                 text = context.getString(R.string.about_license),
-                                style = TextStyle(
-                                    fontSize = 13.sp,
-                                    color = MiuixTheme.colorScheme.onSurface
-                                )
+                                fontSize = KiType.label,
+                                fontWeight = FontWeight.Medium,
+                                color = MiuixTheme.colorScheme.onSurface
                             )
                             Text(
                                 text = context.getString(R.string.about_upstream_copyright),
-                                style = TextStyle(
-                                    fontSize = 12.sp,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                )
+                                fontSize = KiType.label,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
                     }
@@ -595,7 +567,7 @@ fun AboutScreen(onBack: () -> Unit) {
             },
             onDismissRequest = { showUpdateDialog = false },
             content = {
-                Column(modifier = Modifier.padding(top = 8.dp)) {
+                Column(modifier = Modifier.padding(top = KiSpace.md)) {
                 // 有新版本时展示新版本的 Release Notes；
                 // 已是最新版时，若当前版本自身有 Release Notes 也照样展示。
                 val notesToShow = when (result) {
@@ -606,17 +578,15 @@ fun AboutScreen(onBack: () -> Unit) {
                 if (notesToShow.isNotBlank()) {
                     Text(
                         text = context.getString(R.string.update_log),
-                        style = TextStyle(
-                            fontSize = 14.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MiuixTheme.colorScheme.onSurface
-                        ),
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        fontSize = KiType.body,
+                        fontWeight = FontWeight.Bold,
+                        color = MiuixTheme.colorScheme.onSurface,
+                        modifier = Modifier.padding(bottom = KiSpace.xs)
                     )
                     MarkdownContent(
                         text = notesToShow,
                         modifier = Modifier
-                            .padding(bottom = 16.dp)
+                            .padding(bottom = KiSpace.xl)
                             .heightIn(max = 200.dp)
                             .verticalScroll(androidx.compose.foundation.rememberScrollState())
                     )
@@ -625,7 +595,7 @@ fun AboutScreen(onBack: () -> Unit) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(vertical = 12.dp),
+                            .padding(vertical = KiSpace.lg),
                         horizontalAlignment = Alignment.CenterHorizontally
                     ) {
                         Row(
@@ -635,21 +605,17 @@ fun AboutScreen(onBack: () -> Unit) {
                         ) {
                             Text(
                                 text = context.getString(R.string.downloading),
-                                style = TextStyle(
-                                    fontSize = 14.sp,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                )
+                                fontSize = KiType.body,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                             Text(
                                 text = "$downloadProgress%",
-                                style = TextStyle(
-                                    fontSize = 14.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MiuixTheme.colorScheme.primary
-                                )
+                                fontSize = KiType.body,
+                                fontWeight = FontWeight.Bold,
+                                color = MiuixTheme.colorScheme.primary
                             )
                         }
-                        Spacer(modifier = Modifier.height(8.dp))
+                        Spacer(modifier = Modifier.height(KiSpace.md))
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -665,20 +631,18 @@ fun AboutScreen(onBack: () -> Unit) {
                             )
                         }
                         if (totalBytes > 0) {
-                            Spacer(modifier = Modifier.height(4.dp))
+                            Spacer(modifier = Modifier.height(KiSpace.xs))
                             Text(
                                 text = "${formatUpdateFileSize(downloadedBytes)} / ${formatUpdateFileSize(totalBytes)}",
-                                style = TextStyle(
-                                    fontSize = 12.sp,
-                                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                                )
+                                fontSize = KiType.label,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
                     }
                 }
                 Row(
                     modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = if (result is UpdateResult.UpdateAvailable) Arrangement.spacedBy(8.dp) else Arrangement.Center
+                    horizontalArrangement = if (result is UpdateResult.UpdateAvailable) Arrangement.spacedBy(KiSpace.md) else Arrangement.Center
                 ) {
                     if (result is UpdateResult.UpdateAvailable) {
                         TextButton(
@@ -771,8 +735,8 @@ fun AboutScreen(onBack: () -> Unit) {
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(top = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    .padding(top = KiSpace.lg),
+                horizontalArrangement = Arrangement.spacedBy(KiSpace.md)
             ) {
                 TextButton(
                     text = context.getString(R.string.beta_warning_cancel),
@@ -809,55 +773,51 @@ fun AboutScreen(onBack: () -> Unit) {
 private fun BetaTag() {
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(MiuixTheme.colorScheme.error.copy(alpha = 0.15f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(KiRadius.xs))
+            .background(MiuixTheme.colorScheme.error.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.sm, vertical = KiSpace.xxs)
     ) {
         Text(
             text = "Beta",
-            style = TextStyle(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.error
-            )
+            fontSize = KiType.micro,
+            fontWeight = FontWeight.Bold,
+            color = MiuixTheme.colorScheme.error
         )
     }
 }
 
 @Composable
 private fun InternalBuildTag() {
+    val color = kiStatusColor(KiStatus.Warning)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFFF9800).copy(alpha = 0.15f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(KiRadius.xs))
+            .background(color.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.sm, vertical = KiSpace.xxs)
     ) {
         Text(
             text = "Internal",
-            style = TextStyle(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFFF9800)
-            )
+            fontSize = KiType.micro,
+            fontWeight = FontWeight.Bold,
+            color = color
         )
     }
 }
 
 @Composable
 private fun WorkflowTag() {
+    val color = kiStatusColor(KiStatus.Warning)
     Box(
         modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(Color(0xFFFF9800).copy(alpha = 0.15f))
-            .padding(horizontal = 6.dp, vertical = 2.dp)
+            .clip(RoundedCornerShape(KiRadius.xs))
+            .background(color.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.sm, vertical = KiSpace.xxs)
     ) {
         Text(
             text = "Internal",
-            style = TextStyle(
-                fontSize = 10.sp,
-                fontWeight = FontWeight.Bold,
-                color = Color(0xFFFF9800)
-            )
+            fontSize = KiType.micro,
+            fontWeight = FontWeight.Bold,
+            color = color
         )
     }
 }
@@ -869,19 +829,17 @@ private fun InfoRow(title: String, value: String) {
     ) {
         Text(
             text = value,
-            style = TextStyle(
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Bold,
-                color = MiuixTheme.colorScheme.onSurface
-            )
+            fontSize = KiType.body,
+            fontWeight = FontWeight.Medium,
+            color = MiuixTheme.colorScheme.onSurface,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
         Text(
             text = title,
-            style = TextStyle(
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-            ),
-            modifier = Modifier.padding(top = 2.dp)
+            fontSize = KiType.label,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            modifier = Modifier.padding(top = KiSpace.xxs)
         )
     }
 }

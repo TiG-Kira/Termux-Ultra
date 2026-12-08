@@ -37,7 +37,6 @@ import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,7 +50,6 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.TextField
@@ -60,6 +58,7 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.preference.RadioButtonPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
+import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 自动保存防抖窗口：输入停止这么久后才写盘，避免每敲一个字符就落盘一次。 */
@@ -232,7 +231,7 @@ fun AgentPawSettingsScreen(onBack: () -> Unit) {
                 modifier = Modifier
                     .fillMaxSize()
                     .nestedScroll(scrollBehavior.nestedScrollConnection),
-                contentPadding = standaloneContentPadding(padding, bottom = 16.dp)
+                contentPadding = standaloneContentPadding(padding, bottom = KiContentBottomGap)
             ) {
                 when (page) {
                     AgentPawPage.HOME -> homeContent(
@@ -394,7 +393,7 @@ private fun LazyListScope.homeContent(
         }
     }
 
-    item(key = "home_spacer") { Spacer(Modifier.height(16.dp)) }
+    item(key = "home_spacer") { Spacer(Modifier.height(KiSpace.xl)) }
 }
 /** 生成参数子页：采样参数 + 请求超时 + 系统提示词。 */
 private fun LazyListScope.generationContent(
@@ -414,8 +413,8 @@ private fun LazyListScope.generationContent(
     }
     item(key = "card_sampling") {
         SettingCard {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
-                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
+                Row(horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)) {
                     Column(modifier = Modifier.weight(1f)) {
                         TextField(
                             value = temperature,
@@ -443,7 +442,7 @@ private fun LazyListScope.generationContent(
                         )
                     }
                 }
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(KiSpace.lg))
                 TextField(
                     value = maxTokens,
                     onValueChange = onMaxTokensChange,
@@ -455,7 +454,7 @@ private fun LazyListScope.generationContent(
                     text = stringResource(R.string.agentpaw_max_tokens_desc),
                     isError = parseMaxTokens(maxTokens) == null
                 )
-                Spacer(Modifier.height(10.dp))
+                Spacer(Modifier.height(KiSpace.lg))
                 // v0.3.1：LlmConfig 新增请求超时，客户端按它设置连接/读/写超时
                 TextField(
                     value = timeoutSeconds,
@@ -477,7 +476,7 @@ private fun LazyListScope.generationContent(
     }
     item(key = "card_prompt") {
         SettingCard {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
                 TextField(
                     value = systemPrompt,
                     onValueChange = onSystemPromptChange,
@@ -492,7 +491,7 @@ private fun LazyListScope.generationContent(
         }
     }
 
-    item(key = "generation_spacer") { Spacer(Modifier.height(16.dp)) }
+    item(key = "generation_spacer") { Spacer(Modifier.height(KiSpace.xl)) }
 }
 
 /**
@@ -525,7 +524,7 @@ private fun LazyListScope.controlContent(
     }
     item(key = "card_tool_rounds") {
         SettingCard {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
                 SwitchPreference(
                     title = stringResource(R.string.agentpaw_relaxed_tool_rounds_title),
                     summary = stringResource(R.string.agentpaw_relaxed_tool_rounds_desc),
@@ -534,7 +533,7 @@ private fun LazyListScope.controlContent(
                 )
                 // 开启时步数顶到库的安全上限，隐藏执行步数输入框；关闭时恢复输入框并沿用自定义上限。
                 if (!relaxedToolRounds) {
-                    Spacer(Modifier.height(10.dp))
+                    Spacer(Modifier.height(KiSpace.lg))
                     TextField(
                         value = maxToolRounds,
                         onValueChange = onMaxToolRoundsChange,
@@ -558,10 +557,10 @@ private fun LazyListScope.controlContent(
     item(key = "card_control_mode") {
         SettingCard {
             Column {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
                     Text(
                         text = stringResource(R.string.agentpaw_control_mode_title),
-                        fontSize = 14.sp,
+                        fontSize = KiType.body,
                         color = MiuixTheme.colorScheme.onSurface
                     )
                     FieldHint(text = stringResource(R.string.agentpaw_control_mode_desc))
@@ -582,7 +581,7 @@ private fun LazyListScope.controlContent(
     // v0.2.0 AI 智能步间节奏
     item(key = "card_adaptive_pacing") {
         SettingCard {
-            Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+            Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
                 SwitchPreference(
                     title = stringResource(R.string.agentpaw_adaptive_pacing_title),
                     summary = stringResource(R.string.agentpaw_adaptive_pacing_desc),
@@ -599,10 +598,10 @@ private fun LazyListScope.controlContent(
     item(key = "card_vision_mode") {
         SettingCard {
             Column {
-                Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
+                Column(modifier = Modifier.padding(horizontal = KiSpace.xl, vertical = KiSpace.lg)) {
                     Text(
                         text = stringResource(R.string.agentpaw_vision_mode_title),
-                        fontSize = 14.sp,
+                        fontSize = KiType.body,
                         color = MiuixTheme.colorScheme.onSurface
                     )
                     FieldHint(text = stringResource(R.string.agentpaw_vision_mode_desc))
@@ -727,7 +726,7 @@ private fun LazyListScope.controlContent(
         }
     }
 
-    item(key = "control_spacer") { Spacer(Modifier.height(16.dp)) }
+    item(key = "control_spacer") { Spacer(Modifier.height(KiSpace.xl)) }
 }
 
 /**
@@ -790,7 +789,7 @@ private fun LazyListScope.advancedContent(
         }
     }
 
-    item(key = "advanced_spacer") { Spacer(Modifier.height(16.dp)) }
+    item(key = "advanced_spacer") { Spacer(Modifier.height(KiSpace.xl)) }
 }
 
 /** PhoneControlMode 各自的标题与描述，集中在这里方便 strings.xml 管理。 */
@@ -878,9 +877,8 @@ private fun writeDraft(context: Context, draft: AgentPawDraft, sync: Boolean): B
 private fun FieldHint(text: String, isError: Boolean = false) {
     Text(
         text = if (isError) stringResource(R.string.agentpaw_field_not_saved) else text,
-        modifier = Modifier.padding(horizontal = 2.dp, vertical = 4.dp),
-        fontSize = 11.sp,
-        lineHeight = 15.sp,
+        modifier = Modifier.padding(horizontal = KiSpace.xxs, vertical = KiSpace.xs),
+        fontSize = KiType.label,
         color = if (isError) MiuixTheme.colorScheme.error
         else MiuixTheme.colorScheme.onSurfaceVariantSummary
     )
@@ -897,21 +895,21 @@ private fun StatusPreference(
     onAction: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = KiSpace.xl, vertical = KiSpace.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+            Text(title, fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurface)
             Text(
                 summary,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
         Text(
             text = statusText,
-            fontSize = 12.sp,
-            color = if (ok) MiuixTheme.colorScheme.primary
+            fontSize = KiType.label,
+            color = if (ok) kiStatusColor(KiStatus.Success)
             else MiuixTheme.colorScheme.onSurfaceVariantSummary
         )
         if (actionText != null) {
@@ -929,14 +927,14 @@ private fun ActionPreference(
     onAction: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = KiSpace.xl, vertical = KiSpace.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
-            Text(title, fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurface)
+            Text(title, fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurface)
             Text(
                 summary,
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
@@ -956,26 +954,26 @@ private fun ShizukuPreference(
     onOpenShizuku: () -> Unit,
 ) {
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = KiSpace.xl, vertical = KiSpace.lg),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = stringResource(R.string.agentpaw_shizuku_title),
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurface
             )
             Text(
                 text = stringResource(R.string.agentpaw_shizuku_desc),
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         }
         when (status) {
             ShizukuStatus.GRANTED -> Text(
                 text = stringResource(R.string.agentpaw_shizuku_granted),
-                fontSize = 12.sp,
-                color = MiuixTheme.colorScheme.primary
+                fontSize = KiType.label,
+                color = kiStatusColor(KiStatus.Success)
             )
             ShizukuStatus.RUNNING_NO_PERMISSION ->
                 TextButton(text = stringResource(R.string.agentpaw_shizuku_authorize), onClick = onAuthorize)

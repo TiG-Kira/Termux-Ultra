@@ -48,9 +48,6 @@ import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
-private val AccentBlue = Color(0xFF2563EB)
-private val UpgradeOrange = Color(0xFFEA580C)
-
 /**
  * 软件包升级页：列出所有可升级的已安装包，承接从软件包管理页迁移而来的「升级所有包」。
  *
@@ -141,12 +138,12 @@ fun PackageUpgradeScreen(
                 modifier = Modifier.fillMaxSize().nestedScroll(scrollBehavior.nestedScrollConnection),
                 contentPadding = standaloneContentPadding(
                     innerPadding,
-                    start = 12.dp,
-                    end = 12.dp,
-                    top = 6.dp,
-                    bottom = navBarBottomPadding + if (upgradableList.isEmpty()) 16.dp else 92.dp
+                    start = KiSpace.lg,
+                    end = KiSpace.lg,
+                    top = KiSpace.sm,
+                    bottom = navBarBottomPadding + if (upgradableList.isEmpty()) KiContentBottomGap else 92.dp
                 ),
-                verticalArrangement = Arrangement.spacedBy(8.dp)
+                verticalArrangement = Arrangement.spacedBy(KiSpace.gutter)
             ) {
                 if (upgradableList.isEmpty()) {
                     item {
@@ -182,10 +179,10 @@ fun PackageUpgradeScreen(
                         .fillMaxWidth()
                         .background(colorScheme.surfaceContainer)
                         .padding(
-                            start = 16.dp,
-                            end = 16.dp,
-                            top = 12.dp,
-                            bottom = 12.dp + navBarBottomPadding
+                            start = KiSpace.xl,
+                            end = KiSpace.xl,
+                            top = KiSpace.lg,
+                            bottom = KiSpace.lg + navBarBottomPadding
                         )
                 ) {
                     Button(
@@ -199,11 +196,11 @@ fun PackageUpgradeScreen(
                             )
                         },
                         modifier = Modifier.fillMaxWidth(),
-                        colors = ButtonDefaults.buttonColors(color = AccentBlue)
+                        colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary)
                     ) {
                         Text(
                             text = "${stringResource(R.string.upgrade_all_packages)}（${upgradableList.size}）",
-                            fontSize = 15.sp,
+                            fontSize = KiType.body,
                             fontWeight = FontWeight.Medium,
                             color = Color.White
                         )
@@ -233,7 +230,7 @@ private fun UpgradablePackageCard(
                 Icon(
                     imageVector = MiuixIcons.Glass.Download,
                     contentDescription = null,
-                    tint = UpgradeOrange,
+                    tint = kiStatusColor(KiStatus.Warning),
                     modifier = Modifier.size(22.dp)
                 )
             },
@@ -241,15 +238,15 @@ private fun UpgradablePackageCard(
                 Box(
                     modifier = Modifier
                         .background(
-                            color = UpgradeOrange.copy(alpha = 0.12f),
-                            shape = RoundedCornerShape(12.dp)
+                            color = kiStatusColor(KiStatus.Warning).copy(alpha = KiTintAlpha),
+                            shape = RoundedCornerShape(KiRadius.sm)
                         )
-                        .padding(horizontal = 10.dp, vertical = 4.dp)
+                        .padding(horizontal = KiSpace.md, vertical = KiSpace.xs)
                 ) {
                     Text(
                         text = "可升级",
-                        fontSize = 12.sp,
-                        color = UpgradeOrange
+                        fontSize = KiType.label,
+                        color = kiStatusColor(KiStatus.Warning)
                     )
                 }
             }

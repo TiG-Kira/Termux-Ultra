@@ -951,10 +951,27 @@ fun OverviewScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .nestedScroll(scrollBehavior.nestedScrollConnection),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp),
-            contentPadding = PaddingValues(top = LocalTopBarClearance.current + 8.dp, bottom = navBarBottomPadding + 16.dp, start = 16.dp, end = 16.dp)
+            horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter),
+            verticalArrangement = Arrangement.spacedBy(KiSpace.gutter),
+            contentPadding = PaddingValues(
+                top = LocalTopBarClearance.current + KiSpace.md,
+                bottom = navBarBottomPadding + KiContentBottomGap,
+                start = KiSpace.screen,
+                end = KiSpace.screen,
+            )
         ) {
+            // 摘要条：一瞥看全四项总线指标，详细拆解仍由下方仪表卡承担。
+            // 编辑模式下隐藏——此时用户关心的是卡片顺序，多一行只添乱。
+            if (!isEditMode && orderedCards.isNotEmpty()) {
+                item(key = "overview_status_strip", span = { GridItemSpan(maxLineSpan) }) {
+                    OverviewStatusStrip(
+                        runningSessions = unifiedRunningCount,
+                        cpuUsage = cpuUsage,
+                        memUsage = memUsage,
+                        cpuTemperature = cpuTemperature,
+                    )
+                }
+            }
 
             items(
                 items = orderedCards,
@@ -1079,7 +1096,8 @@ private fun TipsAgentCard(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(KiRadius.card)),
+        cornerRadius = KiRadius.card,
     ) {
         Column(
             modifier = Modifier
@@ -1103,16 +1121,16 @@ private fun TipsAgentCard(
                     )
                 } else when {
                     serviceStatus == ServiceStatus.WAKE_LOCK_ACTIVE -> Triple(
-                        Color(0xFF36D167), Icons.Rounded.Lock, "唤醒锁开启"
+                        kiStatusColor(KiStatus.Success), Icons.Rounded.Lock, "唤醒锁开启"
                     )
                     serviceStatus == ServiceStatus.SERVICE_STOPPED -> Triple(
-                        Color(0xFFFF5252), Icons.Rounded.ErrorOutline, "未运行"
+                        kiStatusColor(KiStatus.Danger), Icons.Rounded.ErrorOutline, "未运行"
                     )
                     serviceStatus == ServiceStatus.NORMAL || runningSessionsCount > 0 -> Triple(
-                        Color(0xFF36D167), Icons.Rounded.CheckCircleOutline, stringResource(R.string.overview_running)
+                        kiStatusColor(KiStatus.Success), Icons.Rounded.CheckCircleOutline, stringResource(R.string.overview_running)
                     )
                     else -> Triple(
-                        Color(0xFFF59E0B), Icons.Rounded.Warning, "待启动"
+                        kiStatusColor(KiStatus.Warning), Icons.Rounded.Warning, "待启动"
                     )
                 }
 
@@ -1277,7 +1295,7 @@ private fun TipsAgentCard(
                     icon = Icons.Rounded.Archive,
                     iconColor = quickEntryAccent,
                     iconBgColor = quickEntryAccent.copy(alpha = 0.12f),
-                    label = "软件包管理",
+                    label = stringResource(R.string.quick_entry_pkg_manager),
                     onClick = {
                         val intent = Intent(context, com.termux.app.activities.PackageManagerActivity::class.java)
                         context.startActivity(intent)
@@ -1287,7 +1305,7 @@ private fun TipsAgentCard(
                     icon = Icons.Rounded.Palette,
                     iconColor = quickEntryAccent,
                     iconBgColor = quickEntryAccent.copy(alpha = 0.12f),
-                    label = "主题外观",
+                    label = stringResource(R.string.quick_entry_appearance),
                     onClick = {
                         if (IntegratedTools.requireEnabled(context, IntegratedTools.Tool.TERMUX_STYLING)) {
                             val intent = Intent(context, com.termux.app.activities.TermuxStylingActivity::class.java)
@@ -1299,7 +1317,7 @@ private fun TipsAgentCard(
                     icon = Icons.Rounded.Edit,
                     iconColor = quickEntryAccent,
                     iconBgColor = quickEntryAccent.copy(alpha = 0.12f),
-                    label = "编辑文本",
+                    label = stringResource(R.string.quick_entry_text_editor),
                     onClick = { val intent = Intent(context, com.termux.app.activities.TextEditorHomeActivity::class.java); context.startActivity(intent) }
                 ),
                 QuickEntryData(
@@ -1366,18 +1384,18 @@ private fun QuickEntryButton(
 ) {
     Column(
         modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(KiRadius.lg))
             .background(MiuixTheme.colorScheme.surfaceContainer)
             .clickable(onClick = onClick)
-            .height(100.dp)
-            .padding(vertical = 14.dp, horizontal = 6.dp),
+            .height(88.dp)
+            .padding(vertical = KiSpace.lg, horizontal = KiSpace.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)
+        verticalArrangement = Arrangement.spacedBy(KiSpace.md, Alignment.CenterVertically)
     ) {
         Box(
             modifier = Modifier
-                .size(46.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .size(42.dp)
+                .clip(RoundedCornerShape(KiRadius.sm))
                 .background(iconBgColor),
             contentAlignment = Alignment.Center
         ) {
@@ -1385,14 +1403,16 @@ private fun QuickEntryButton(
                 imageVector = icon,
                 contentDescription = null,
                 tint = iconColor,
-                modifier = Modifier.size(24.dp)
+                modifier = Modifier.size(22.dp)
             )
         }
         Text(
             text = label,
-            fontSize = 12.sp,
+            fontSize = KiType.label,
             fontWeight = FontWeight.Medium,
-            color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
         )
     }
 }
@@ -1769,7 +1789,7 @@ fun OverviewHorizontalTipCard(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(20.dp))
+                .clip(RoundedCornerShape(KiRadius.card))
                 .background(brush = gradient ?: Brush.verticalGradient(listOf(backgroundColor, backgroundColor)))
         ) {
             if (onClose != null) {
@@ -1913,12 +1933,106 @@ private fun determineServiceStatus(
 }
 
 // ============================================================
-
-// ============================================================
 // Unified Card Container (Wide / Square)
 // ============================================================
 
-private val WIDE_CARD_HEIGHT = 200.dp
+/**
+ * 主页摘要条：把「一眼要看」的四项总线指标并成一行。
+ *
+ * 详细拆解仍由下方仪表卡承担——这里只回答「现在整体什么状况」，
+ * 不重复卡片的进度条与趋势。数值固定宽度排版，每秒刷新时行宽不跳。
+ */
+@Composable
+private fun OverviewStatusStrip(
+    runningSessions: Int,
+    cpuUsage: Float,
+    memUsage: Float,
+    cpuTemperature: Float,
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(KiRadius.md))
+            .background(MiuixTheme.colorScheme.surfaceContainer)
+            .padding(horizontal = KiSpace.lg, vertical = KiSpace.lg),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        StripCell(
+            label = stringResource(R.string.overview_card_sessions),
+            value = runningSessions.toString(),
+            unit = "",
+            color = kiStatusColor(KiStatus.Success),
+            modifier = Modifier.weight(1f),
+        )
+        StripCell(
+            label = stringResource(R.string.overview_cpu_label),
+            value = cpuUsage.toInt().toString(),
+            unit = "%",
+            color = getUsageColor(cpuUsage, getCpuMaxCapacity()),
+            modifier = Modifier.weight(1f),
+        )
+        StripCell(
+            label = stringResource(R.string.overview_card_memory),
+            value = memUsage.toInt().toString(),
+            unit = "%",
+            color = getUsageColor(memUsage),
+            modifier = Modifier.weight(1f),
+        )
+        StripCell(
+            label = stringResource(R.string.overview_strip_temperature),
+            value = if (cpuTemperature > 0f) cpuTemperature.toInt().toString() else "--",
+            unit = if (cpuTemperature > 0f) "°C" else "",
+            color = when {
+                cpuTemperature <= 0f -> MiuixTheme.colorScheme.onSurfaceVariantSummary
+                cpuTemperature < 45f -> kiStatusColor(KiStatus.Success)
+                cpuTemperature < 60f -> kiStatusColor(KiStatus.Warning)
+                else -> kiStatusColor(KiStatus.Danger)
+            },
+            modifier = Modifier.weight(1f),
+        )
+    }
+}
+
+@Composable
+private fun StripCell(
+    label: String,
+    value: String,
+    unit: String,
+    color: Color,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier = modifier.padding(start = KiSpace.xs)) {
+        Text(
+            text = label,
+            fontSize = KiType.micro,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.4.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+        Spacer(modifier = Modifier.height(KiSpace.xxs))
+        Row(verticalAlignment = Alignment.Bottom) {
+            Text(
+                text = value,
+                fontSize = KiType.title,
+                fontWeight = FontWeight.Bold,
+                color = color,
+                maxLines = 1,
+            )
+            if (unit.isNotEmpty()) {
+                Text(
+                    text = unit,
+                    fontSize = KiType.micro,
+                    fontWeight = FontWeight.Medium,
+                    color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                    modifier = Modifier.padding(start = 1.dp, bottom = 2.dp),
+                    maxLines = 1,
+                )
+            }
+        }
+    }
+}
 
 @Composable
 private fun OverviewCardContainer(
@@ -1936,16 +2050,17 @@ private fun OverviewCardContainer(
     Card(
         modifier = Modifier
             .fillMaxWidth()
-            .then(if (isWide) Modifier.height(WIDE_CARD_HEIGHT) else Modifier.aspectRatio(1f))
-            .clip(RoundedCornerShape(20.dp))
-            .then(if (onClick != null && clickEnabled && !isEditMode) Modifier.clickable { onClick() } else Modifier)
+            .then(if (isWide) Modifier.height(KiWideCardHeight) else Modifier.aspectRatio(1f))
+            .clip(RoundedCornerShape(KiRadius.card))
+            .then(if (onClick != null && clickEnabled && !isEditMode) Modifier.clickable { onClick() } else Modifier),
+        cornerRadius = KiRadius.card,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
             Column(
                 modifier = Modifier
                     .fillMaxSize()
                     .background(surfaceColor)
-                    .padding(16.dp),
+                    .padding(KiSpace.screen),
                 verticalArrangement = Arrangement.SpaceBetween
             ) {
                 content()
@@ -2002,11 +2117,10 @@ private fun CardIconBox(
     modifier: Modifier = Modifier,
     iconSize: androidx.compose.ui.unit.Dp = 22.dp
 ) {
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(tint.copy(alpha = 0.12f)),
-        contentAlignment = Alignment.Center
+    KiTintBox(
+        color = tint,
+        modifier = modifier,
+        shape = RoundedCornerShape(KiRadius.inner),
     ) {
         Icon(
             imageVector = icon,
@@ -2026,13 +2140,14 @@ private fun CardStatusBadge(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.12f))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
+            .background(color.copy(alpha = KiTintAlpha))
+            .padding(horizontal = KiSpace.md, vertical = KiSpace.xs)
     ) {
         Text(
             text = text,
-            fontSize = 10.sp,
+            fontSize = KiType.micro,
             fontWeight = FontWeight.SemiBold,
+            letterSpacing = 0.2.sp,
             color = color
         )
     }
@@ -2047,8 +2162,8 @@ private fun CardProgressBar(
     Box(
         modifier = modifier
             .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.12f))
-            .height(6.dp)
+            .background(color.copy(alpha = 0.11f))
+            .height(7.dp)
     ) {
         Box(
             modifier = Modifier
@@ -2073,8 +2188,8 @@ private fun SessionsCard(
     isEditMode: Boolean,
     onEditClick: () -> Unit
 ) {
-    val runningColor = Color(0xFF34C759)
-    val stoppedColor = Color(0xFFFF3B30)
+    val runningColor = kiStatusColor(KiStatus.Success)
+    val stoppedColor = kiStatusColor(KiStatus.Danger)
     OverviewCardContainer(
         card = card,
         onEditClick = onEditClick,
@@ -2091,20 +2206,18 @@ private fun SessionsCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text(
-                        text = stringResource(R.string.overview_card_sessions).uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "$runningCount ${stringResource(R.string.overview_running)}",
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
+                    KiEyebrow(text = stringResource(R.string.overview_card_sessions))
+                    Spacer(modifier = Modifier.height(KiSpace.xs))
+                    Row(verticalAlignment = Alignment.Bottom) {
+                        KiMetric(text = runningCount.toString())
+                        Text(
+                            text = stringResource(R.string.overview_running),
+                            fontSize = KiType.label,
+                            fontWeight = FontWeight.Medium,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            modifier = Modifier.padding(start = KiSpace.xs, bottom = 5.dp)
+                        )
+                    }
                 }
                 CardIconBox(
                     icon = Icons.Rounded.Memory,
@@ -2124,7 +2237,7 @@ private fun SessionsCard(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(KiRadius.inner))
                         .background(runningColor.copy(alpha = 0.08f))
                         .clickable(enabled = !isEditMode && !isComposeRuntime && sessions.isNotEmpty()) {
                             val running = sessions.filter { it.getTerminalSession().isRunning }
@@ -2134,15 +2247,14 @@ private fun SessionsCard(
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
+                        KiMetric(
                             text = runningCount.toString(),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
+                            size = KiType.readout,
                             color = runningColor
                         )
                         Text(
                             text = stringResource(R.string.overview_running),
-                            fontSize = 11.sp,
+                            fontSize = KiType.eyebrow,
                             fontWeight = FontWeight.Medium,
                             color = runningColor.copy(alpha = 0.85f)
                         )
@@ -2152,21 +2264,20 @@ private fun SessionsCard(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(14.dp))
+                        .clip(RoundedCornerShape(KiRadius.inner))
                         .background(stoppedColor.copy(alpha = 0.08f))
                         .padding(10.dp),
                     contentAlignment = Alignment.Center
                 ) {
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(
+                        KiMetric(
                             text = stoppedCount.toString(),
-                            fontSize = 22.sp,
-                            fontWeight = FontWeight.Bold,
+                            size = KiType.readout,
                             color = stoppedColor
                         )
                         Text(
                             text = stringResource(R.string.overview_stopped),
-                            fontSize = 11.sp,
+                            fontSize = KiType.eyebrow,
                             fontWeight = FontWeight.Medium,
                             color = stoppedColor.copy(alpha = 0.85f)
                         )
@@ -2216,20 +2327,9 @@ private fun CpuMonitorCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text(
-                        text = stringResource(R.string.overview_cpu_label),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = "${usage.toInt()}%",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
+                    KiEyebrow(text = stringResource(R.string.overview_cpu_label))
+                    Spacer(modifier = Modifier.height(KiSpace.xs))
+                    KiMetric(text = "${usage.toInt()}%")
                 }
                 CardIconBox(
                     icon = Icons.Rounded.Monitor,
@@ -2314,20 +2414,12 @@ private fun GpuMonitorCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text(
-                        text = stringResource(R.string.overview_gpu_label),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
+                    KiEyebrow(text = stringResource(R.string.overview_gpu_label))
+                    Spacer(modifier = Modifier.height(KiSpace.xs))
+                    KiMetric(
                         text = if (isGpuAvailable) "${usage.toInt()}%"
                                else if (hasHistoricalData) "${peakUsage.toInt()}%"
                                else "N/A",
-                        fontSize = 26.sp,
-                        fontWeight = FontWeight.Bold,
                         color = if (isGpuAvailable || hasHistoricalData)
                                     MiuixTheme.colorScheme.onSurface
                                 else MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.6f)
@@ -2429,20 +2521,9 @@ fun MemoryMonitorCard(
                 verticalAlignment = Alignment.Top
             ) {
                 Column {
-                    Text(
-                        text = stringResource(R.string.overview_card_memory).uppercase(),
-                        fontSize = 11.sp,
-                        fontWeight = FontWeight.SemiBold,
-                        letterSpacing = 0.8.sp,
-                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = memText,
-                        fontSize = 22.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = MiuixTheme.colorScheme.onSurface
-                    )
+                    KiEyebrow(text = stringResource(R.string.overview_card_memory))
+                    Spacer(modifier = Modifier.height(KiSpace.xs))
+                    KiMetric(text = memText)
                 }
                 CardIconBox(
                     icon = Icons.Rounded.Memory,

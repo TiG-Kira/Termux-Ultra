@@ -461,7 +461,7 @@ private fun OobeWelcomePage(
     animationTime: State<Float>,
     onButtonPositioned: (Offset) -> Unit = {}
 ) {
-    val headerFg = if (darkTheme) Color.White else Color(0xFF333333)
+    val headerFg = if (darkTheme) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary
     // Logo 蒙版：单色 `>_` 图形（透明底、只有描线），渐变灌进形状
     val logoMask = rememberGradientLogoMask(R.drawable.ic_foreground_mono)
 
@@ -567,7 +567,7 @@ private fun OobeWelcomePage(
                 Spacer(modifier = Modifier.height(16.dp))
                 Text(
                     text = stringResource(R.string.upgrade_complete),
-                    style = TextStyle(fontSize = 16.sp, color = headerFg.copy(alpha = 0.7f)),
+                    style = TextStyle(fontSize = KiType.title, color = headerFg.copy(alpha = 0.7f)),
                     modifier = Modifier.graphicsLayer {
                         alpha = upgradeAlpha
                     }
@@ -664,7 +664,7 @@ private fun OobeEulaPage(
         Text(
             text = stringResource(R.string.license_agreement),
             style = TextStyle(
-                fontSize = 28.sp,
+                fontSize = KiType.metric,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             ),
@@ -675,7 +675,7 @@ private fun OobeEulaPage(
         Text(
             text = "请仔细阅读以下条款，继续使用即表示您同意受其约束。",
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -704,7 +704,7 @@ private fun OobeEulaPage(
                         Text(
                             text = "在使用 Termux Ultra 前，您必须阅读并同意我们的用户协议和隐私政策。我们将依法保护您的个人信息。",
                             style = TextStyle(
-                                fontSize = 14.sp,
+                                fontSize = KiType.body,
                                 color = MiuixTheme.colorScheme.onSurface
                             ),
                             modifier = Modifier.weight(1f)
@@ -717,7 +717,7 @@ private fun OobeEulaPage(
             Text(
                 text = "Termux Ultra 用户许可条款",
                 style = TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = KiType.heading,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface
                 )
@@ -726,7 +726,7 @@ private fun OobeEulaPage(
             Text(
                 text = "最后修改: $eulaLastModified",
                 style = TextStyle(
-                    fontSize = 12.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             )
@@ -737,7 +737,7 @@ private fun OobeEulaPage(
             Text(
                 text = "GNU General Public License v3.0",
                 style = TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = KiType.heading,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface
                 )
@@ -839,7 +839,7 @@ private fun EulaContent() {
                 Text(
                     text = line,
                     style = TextStyle(
-                        fontSize = 14.sp,
+                        fontSize = KiType.body,
                         fontWeight = FontWeight.Bold,
                         color = MiuixTheme.colorScheme.onSurface
                     ),
@@ -849,7 +849,7 @@ private fun EulaContent() {
                 Text(
                     text = line,
                     style = TextStyle(
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         color = MiuixTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier.padding(bottom = 2.dp)
@@ -885,14 +885,14 @@ private fun Gpl3Summary() {
                     Text(
                         text = line.take(2),
                         style = TextStyle(
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     )
                     Text(
                         text = line.drop(2),
                         style = TextStyle(
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurface
                         )
                     )
@@ -901,7 +901,7 @@ private fun Gpl3Summary() {
                 Text(
                     text = line,
                     style = TextStyle(
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         color = MiuixTheme.colorScheme.onSurface
                     ),
                     modifier = Modifier.padding(bottom = 2.dp)
@@ -970,7 +970,7 @@ private fun OobePermissionPage(
         Text(
             text = stringResource(R.string.file_info_permissions),
             style = TextStyle(
-                fontSize = 28.sp,
+                fontSize = KiType.metric,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             ),
@@ -981,7 +981,7 @@ private fun OobePermissionPage(
         Text(
             text = "授予所需权限以确保 Termux Ultra 正常运行",
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -1008,7 +1008,7 @@ private fun OobePermissionPage(
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
                             text = "正在读取权限状态...",
-                            style = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
@@ -1026,19 +1026,19 @@ private fun OobePermissionPage(
                         Spacer(modifier = Modifier.height(12.dp))
                         Text(
                             text = "无法读取权限状态",
-                            style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.error)
+                            style = TextStyle(fontSize = KiType.body, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.error)
                         )
                         Spacer(modifier = Modifier.height(6.dp))
                         Text(
                             text = "请重新授予权限后再试",
-                            style = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
                 items.isEmpty() -> {
                     Text(
                         text = "暂无可校验的权限项",
-                        style = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                        style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                     )
                 }
                 else -> {
@@ -1075,7 +1075,7 @@ private fun OobePermissionPage(
             Text(
                 text = permissionStatus,
                 style = TextStyle(
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = if (isPermissionGranted) MiuixTheme.colorScheme.primary
                     else MiuixTheme.colorScheme.onSurfaceVariantSummary
                 ),
@@ -1140,7 +1140,7 @@ private fun PermissionItemCard(
                 Text(
                     text = title,
                     style = TextStyle(
-                        fontSize = 15.sp,
+                        fontSize = KiType.body,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurface
                     )
@@ -1148,7 +1148,7 @@ private fun PermissionItemCard(
                 Text(
                     text = desc,
                     style = TextStyle(
-                        fontSize = 12.sp,
+                        fontSize = KiType.label,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 )
@@ -1175,7 +1175,7 @@ private fun PermissionItem(name: String, desc: String) {
         Text(
             text = name,
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             )
@@ -1183,7 +1183,7 @@ private fun PermissionItem(name: String, desc: String) {
         Text(
             text = desc,
             style = TextStyle(
-                fontSize = 12.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
         )
@@ -1272,7 +1272,7 @@ private fun OobeInstallPage(
         Text(
             text = stringResource(R.string.action_styling_install),
             style = TextStyle(
-                fontSize = 28.sp,
+                fontSize = KiType.metric,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             ),
@@ -1283,7 +1283,7 @@ private fun OobeInstallPage(
         Text(
             text = "首次安装需要配置终端环境，可选择在线下载或使用本地 bootstrap 包",
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -1333,15 +1333,15 @@ private fun OobeInstallPage(
                             MaterialIcon(imageVector = Icons.Default.Error, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
                         }
                         Spacer(modifier = Modifier.height(24.dp))
-                        Text(text = stringResource(R.string.install_failed), style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.error))
+                        Text(text = stringResource(R.string.install_failed), style = TextStyle(fontSize = KiType.readout, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.error))
                         Spacer(modifier = Modifier.height(16.dp))
                         Card(modifier = Modifier.fillMaxWidth()) {
                             Column(modifier = Modifier.padding(16.dp)) {
                                 // bootstrapError 是完整堆栈 markdown，截断以免撑爆页面；关键信息在前几行。
-                                Text(text = bootstrapError, style = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface),
+                                Text(text = bootstrapError, style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurface),
                                     maxLines = 6, overflow = TextOverflow.Ellipsis)
                                 Spacer(modifier = Modifier.height(8.dp))
-                                Text(text = "可能原因：网络连接不稳定 / 存储空间不足 / 设备不支持", style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
+                                Text(text = "可能原因：网络连接不稳定 / 存储空间不足 / 设备不支持", style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
                                 // 在线安装失败（尤其超时）的引导：给出下载页，改用本地安装绕过网络。
                                 if (isOnline) {
                                     Spacer(modifier = Modifier.height(12.dp))
@@ -1355,7 +1355,7 @@ private fun OobeInstallPage(
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
                                             text = "若多次超时，可在浏览器打开下方下载页手动下载对应架构的 bootstrap，再选择「从本地安装」。",
-                                            style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                         )
                                     }
                                 }
@@ -1371,12 +1371,12 @@ private fun OobeInstallPage(
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = "正在下载终端运行环境...",
-                            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
+                            style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "首次启动需下载基础运行环境（约 30MB），请保持网络畅通",
-                            style = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
@@ -1388,12 +1388,12 @@ private fun OobeInstallPage(
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = "正在安装终端运行环境...",
-                            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
+                            style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "正在解压并配置文件，请稍候",
-                            style = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
@@ -1405,12 +1405,12 @@ private fun OobeInstallPage(
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = "正在配置终端环境...",
-                            style = TextStyle(fontSize = 18.sp, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
+                            style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = "请稍候，首次安装需要下载基础环境",
-                            style = TextStyle(fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
@@ -1425,9 +1425,9 @@ private fun OobeInstallPage(
                             MaterialIcon(imageVector = Icons.Default.CheckCircle, contentDescription = null, tint = Color.White, modifier = Modifier.size(40.dp))
                         }
                         Spacer(modifier = Modifier.height(24.dp))
-                        Text(text = "配置完成", style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface))
+                        Text(text = "配置完成", style = TextStyle(fontSize = KiType.readout, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface))
                         Spacer(modifier = Modifier.height(8.dp))
-                        Text(text = "终端环境已成功初始化", style = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
+                        Text(text = "终端环境已成功初始化", style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
                     }
                 }
                 else -> {
@@ -1444,13 +1444,13 @@ private fun OobeInstallPage(
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
                             text = if (isOnline) "准备安装" else "选择本地 Bootstrap",
-                            style = TextStyle(fontSize = 22.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
+                            style = TextStyle(fontSize = KiType.readout, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
                         Text(
                             text = if (isOnline) "点击下方按钮开始下载并配置终端环境"
                                    else "选择设备上已下载的 bootstrap zip 文件进行安装",
-                            style = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
+                            style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
                             textAlign = TextAlign.Center
                         )
                         if (!isOnline) {
@@ -1621,7 +1621,7 @@ private fun InstallModeOption(
             Text(
                 text = title,
                 style = TextStyle(
-                    fontSize = 15.sp,
+                    fontSize = KiType.body,
                     fontWeight = FontWeight.Bold,
                     color = if (selected) accent else MiuixTheme.colorScheme.onSurface
                 )
@@ -1629,7 +1629,7 @@ private fun InstallModeOption(
             Spacer(modifier = Modifier.height(4.dp))
             Text(
                 text = desc,
-                style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
+                style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary),
                 textAlign = TextAlign.Center
             )
         }
@@ -1651,18 +1651,18 @@ private fun DownloadPageHint(url: String, onOpen: () -> Unit) {
                 Spacer(modifier = Modifier.width(8.dp))
                 Text(
                     text = "Bootstrap 下载页",
-                    style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
+                    style = TextStyle(fontSize = KiType.label, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
                 )
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
                 text = "在线安装超时？可在此手动下载对应架构的 bootstrap，再用「从本地安装」。",
-                style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             )
             Spacer(modifier = Modifier.height(8.dp))
             Text(
                 text = url,
-                style = TextStyle(fontSize = 11.sp, color = MiuixTheme.colorScheme.primary),
+                style = TextStyle(fontSize = KiType.eyebrow, color = MiuixTheme.colorScheme.primary),
                 modifier = Modifier.fillMaxWidth()
             )
             Spacer(modifier = Modifier.height(10.dp))
@@ -1702,7 +1702,7 @@ private fun LocalBootstrapPicker(
                     Text(
                         text = fileName ?: "未选择文件",
                         style = TextStyle(
-                            fontSize = 14.sp,
+                            fontSize = KiType.body,
                             fontWeight = FontWeight.Medium,
                             color = if (fileName != null) MiuixTheme.colorScheme.onSurface
                                     else MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -1714,7 +1714,7 @@ private fun LocalBootstrapPicker(
                         Spacer(modifier = Modifier.height(2.dp))
                         Text(
                             text = stateText,
-                            style = TextStyle(fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                            style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
                 }
@@ -1789,7 +1789,7 @@ private fun OobeReleaseNotesPage(
         Text(
             text = "版本更新日志",
             style = TextStyle(
-                fontSize = 28.sp,
+                fontSize = KiType.metric,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             ),
@@ -1800,7 +1800,7 @@ private fun OobeReleaseNotesPage(
         Text(
             text = "Termux Ultra $currentVersionName",
             style = TextStyle(
-                fontSize = 14.sp,
+                fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             ),
             modifier = Modifier.fillMaxWidth(),
@@ -1825,7 +1825,7 @@ private fun OobeReleaseNotesPage(
                     Column(modifier = Modifier.fillMaxWidth().padding(32.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                         MaterialIcon(imageVector = Icons.Default.Info, contentDescription = null, tint = MiuixTheme.colorScheme.onSurfaceVariantSummary, modifier = Modifier.size(32.dp))
                         Spacer(modifier = Modifier.height(12.dp))
-                        Text(text = "暂无更新日志", style = TextStyle(fontSize = 14.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
+                        Text(text = "暂无更新日志", style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary))
                     }
                 }
             }
@@ -1856,7 +1856,7 @@ private fun OobeCompletePage(
     animationTime: State<Float>,
     onButtonPositioned: (Offset) -> Unit = {}
 ) {
-    val headerFg = if (darkTheme) Color.White else Color(0xFF333333)
+    val headerFg = if (darkTheme) Color.White else MiuixTheme.colorScheme.onSurfaceVariantSummary
     // 与欢迎页同一套 Logo 蒙版（渐变灌进 `>_` 图形）
     val logoMask = rememberGradientLogoMask(R.drawable.ic_foreground_mono)
 
@@ -1906,7 +1906,7 @@ private fun OobeCompletePage(
             Text(
                 text = "配置完成",
                 style = TextStyle(
-                    fontSize = 18.sp,
+                    fontSize = KiType.heading,
                     fontWeight = FontWeight.Medium,
                     color = headerFg.copy(alpha = 0.85f)
                 ),
@@ -1935,7 +1935,7 @@ private fun OobeCompletePage(
             Text(
                 text = stringResource(R.string.overview_done),
                 style = TextStyle(
-                    fontSize = 16.sp,
+                    fontSize = KiType.title,
                     fontWeight = FontWeight.Bold,
                     color = if (darkTheme) Color.White else Color.Black
                 )
