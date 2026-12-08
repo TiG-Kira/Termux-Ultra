@@ -72,6 +72,7 @@ import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.ui.platform.LocalContext
 import com.termux.app.compose.LocalTopBarClearance
+import com.termux.app.compose.GlassMenuDismissal
 import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
@@ -646,6 +647,11 @@ fun ComposeTerminalListScreen(
                     // backdrop 显式传 null：按钮自绘柔光 pill（不发布官方 anchor surface），
                     // 弹层走官方 null-anchor 路径——GlassPopupBackground 实色兜底 +
                     // iconMaterial 淡入，观感与 vendored「强制浮起」一致。
+                    GlassMenuDismissal(
+                        show = showMoreMenu,
+                        onDismissRequest = { showMoreMenu = false },
+                        modifier = Modifier.fillMaxSize(),
+                    )
                     GlassTransformPopup(
                         show = showMoreMenu,
                         onDismissRequest = { showMoreMenu = false },

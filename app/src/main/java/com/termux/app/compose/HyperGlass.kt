@@ -4,6 +4,8 @@ import android.os.Build
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -18,9 +20,13 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToUp
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Box
@@ -54,8 +60,11 @@ object UiStylePrefs {
     private const val PREFS_NAME = "app_settings"
     private const val KEY_UI_STYLE = "ui_appearance_style"
 
+    // 旧 "default" 是老默认样式的落盘值；新默认改为柔光后它随缺省一并迁到柔光，
+    // 显式选「经典」用新 key 落盘，避免旧数据被误读。
     const val VALUE_DEFAULT = "default"
     const val VALUE_SOFT = "soft"
+    const val VALUE_CLASSIC = "classic"
     // 历史值 "liquid" 已被 styleOf 迁到柔光，新样式必须换一个 key 值，否则旧数据会被误读。
     const val VALUE_LIQUID = "liquid_appearance"
 
@@ -91,17 +100,20 @@ object UiStylePrefs {
                 when (resolved) {
                     is HyperGlassStyle.Soft -> VALUE_SOFT
                     HyperGlassStyle.Liquid -> VALUE_LIQUID
-                    HyperGlassStyle.Default -> VALUE_DEFAULT
+                    HyperGlassStyle.Default -> VALUE_CLASSIC
                 }
             )
             .apply()
     }
 
-    /** 历史值 "liquid" 一并迁到柔光，避免升级后落回默认。 */
+    /**
+     * 新默认 = 柔光玻璃+：缺省（从未设置）与旧 "default" 落盘值一并落柔光；
+     * 显式选「经典」的新值（[VALUE_CLASSIC]）才落经典。历史值 "liquid" 同迁柔光。
+     */
     fun styleOf(raw: String?): HyperGlassStyle = when (raw) {
-        VALUE_SOFT, "liquid" -> HyperGlassStyle.Soft()
+        VALUE_CLASSIC -> HyperGlassStyle.Default
         VALUE_LIQUID -> HyperGlassStyle.Liquid
-        else -> HyperGlassStyle.Default
+        else -> HyperGlassStyle.Soft()
     }
 
     /**
@@ -125,13 +137,13 @@ object UiStylePrefs {
 }
 
 /**
- * UI 外观样式：默认（现有 UI）/ 柔光玻璃+ / 液态玻璃。
+ * UI 外观样式：默认 (柔光玻璃+) / 液态玻璃 / 经典（旧默认 UI）。
  *
  * @param cornerRadius 分组卡片圆角：柔光样式用连续曲率的大圆角
  */
 sealed interface HyperGlassStyle {
 
-    /** 默认：完全沿用现有 UI。 */
+    /** 经典：完全沿用旧默认 UI（新命名，样式本体不变）。 */
     data object Default : HyperGlassStyle
 
     /** 柔光玻璃+：分组卡大圆角 + miuix 玻璃弹层。 */
@@ -214,6 +226,47 @@ fun applyUiStyleTokens(context: android.content.Context) {
 fun miuixDialogCornerRadius(): Dp =
     (getRoundedCorner() - DialogDefaults.outsideMargin.width)
         .coerceIn(DialogDefaults.CornerRadius, 48.dp)
+
+/**
+ * 玻璃「更多」菜单的外点 / 返回关闭层。
+ *
+ * 官方 `GlassTransformPopup` 本体没有 scrim 与外点关闭（关闭完全靠宿主，见
+ * 反汇编确认），菜单开着时点面板以外的任何位置都会落到底下的页面内容，
+ * 菜单不缩回。对齐官方 `GlassPopupSurface` 的关闭模式：全屏透明拦截层 +
+ * 按下即消费 + Initial pass 等抬起触发 onDismissRequest；面板在拦截层之后
+ * 组合（上层），点面板仍由菜单项自己响应。同时挂 BackHandler，菜单展开时
+ * 返回手势收敛菜单而非退出页面。
+ */
+@Composable
+fun GlassMenuDismissal(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    BackHandler(enabled = show) { onDismissRequest() }
+    if (!show) return
+    val currentOnDismiss by rememberUpdatedState(onDismissRequest)
+    Box(
+        modifier = modifier
+            .pointerInput(Unit) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    down.consume()
+                    while (true) {
+                        val event = awaitPointerEvent(PointerEventPass.Initial)
+                        val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                        // 系统取消是已消费的抬起，不算外点（对齐官方注释口径）。
+                        val released = change.changedToUp()
+                        change.consume()
+                        if (!change.pressed) {
+                            if (released) currentOnDismiss()
+                            break
+                        }
+                    }
+                }
+            },
+    )
+}
 
 /**
  * 弹层统一入口（主页转发层 OverlayDialog 调用）。

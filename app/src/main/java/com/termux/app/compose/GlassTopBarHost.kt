@@ -1,8 +1,10 @@
 package com.termux.app.compose
 
 import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.updateTransition
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
@@ -15,26 +17,44 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.blur.Backdrop
-import top.yukonga.miuix.kmp.glass.GlassTopAppBar as MiuixGlassTopAppBar
+import top.yukonga.miuix.kmp.blur.BlendColorEntry
+import top.yukonga.miuix.kmp.blur.BlurDefaults
+import top.yukonga.miuix.kmp.blur.LayerBackdrop
+import top.yukonga.miuix.kmp.blur.ProgressiveBlur
+import top.yukonga.miuix.kmp.blur.drawBackdrop
+import top.yukonga.miuix.kmp.blur.layerBackdrop
+import top.yukonga.miuix.kmp.blur.progressiveTextureBlur
+import top.yukonga.miuix.kmp.blur.rememberLayerBackdrop
+import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
+import top.yukonga.miuix.kmp.glass.GlassTopAppBar as MiuixGlassTopAppBar
+import top.yukonga.miuix.kmp.glass.glass
 import top.yukonga.miuix.kmp.glass.glassShadow
 import top.yukonga.miuix.kmp.material.EdgeStroke
 import top.yukonga.miuix.kmp.material.GlassDefaults
 import top.yukonga.miuix.kmp.material.GlassMaterial
+import top.yukonga.miuix.kmp.material.GlassMaterials
 import top.yukonga.miuix.kmp.material.GlassShadow
 import top.yukonga.miuix.kmp.material.GlassShape
 import top.yukonga.miuix.kmp.material.GlassStyle
@@ -42,6 +62,7 @@ import top.yukonga.miuix.kmp.material.GlassShadows
 import top.yukonga.miuix.kmp.material.drawEdgeStroke
 import top.yukonga.miuix.kmp.material.drawGlassMask
 import top.yukonga.miuix.kmp.material.isRuntimeShaderSupported
+import top.yukonga.miuix.kmp.material.withUnderlayBlur
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixIndication
 import com.termux.app.compose.liquid.LiquidIconButton
@@ -77,6 +98,14 @@ val LocalGlassTopBarHosted = staticCompositionLocalOf { false }
  */
 val LocalGlassTopBarFill = staticCompositionLocalOf<Color?> { null }
 val LocalGlassTopBarStroke = staticCompositionLocalOf<EdgeStroke?> { null }
+
+/**
+ * 顶栏骨架内按钮的玻璃取样源：柔光玻璃+ 下是「band 渲染后的场景」取景层
+ * （Kiba `buttonBackdropOverride` 同语义——按钮玻璃折射的是渐进模糊 + scrim +
+ * 渐隐叠加之后的画面，而非原始页面），无 band 时回落调用点传入的页面 backdrop。
+ * 骨架外取值为 null，按钮回落 [LocalHyperGlassBackdrop]（页面取景层）。
+ */
+val LocalGlassTopBarButtonBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
 /**
  * 玻璃按钮的水平外边距（vendored miuix `GlassTopAppBarDefaults.ButtonPadding` 同款 6dp）。
@@ -147,6 +176,36 @@ fun GlassTopAppBar(
             derivedStateOf {
                 scrollBehavior?.state?.let { it.contentOffset < -1f || it.overscrollOffset < -1f } ?: true
             }
+        }
+        if (progressiveBlur && backdrop != null && isRuntimeShaderSupported()) {
+            SoftBandGlassTopBar(
+                title = title,
+                isContentScrolled = hostedFloating,
+                modifier = modifier,
+                contentModifier = contentModifier,
+                expandable = expandable,
+                backdrop = backdrop,
+                largeTitle = largeTitle,
+                subtitle = subtitle,
+                scrollBehavior = scrollBehavior,
+                bandOverhang = bandOverhang,
+                titleBlurRadius = titleBlurRadius,
+                style = style,
+                material = material,
+                alpha = alpha,
+                buttonSize = buttonSize,
+                buttonShape = buttonShape,
+                fill = fill,
+                stroke = stroke,
+                buttonShadow = buttonShadow,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                titleAlpha = titleAlpha,
+                centerObstructionStart = centerObstructionStart,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                bottomContent = bottomContent,
+            )
+            return
         }
         CompositionLocalProvider(
             LocalGlassTopBarHosted provides true,
@@ -262,6 +321,36 @@ fun GlassTopAppBar(
     bottomContent: @Composable () -> Unit = {},
 ) {
     if (!LocalLiquidTopBarEnabled.current) {
+        if (progressiveBlur && backdrop != null && isRuntimeShaderSupported()) {
+            SoftBandGlassTopBar(
+                title = title,
+                isContentScrolled = isContentScrolled,
+                modifier = modifier,
+                contentModifier = contentModifier,
+                expandable = expandable,
+                backdrop = backdrop,
+                largeTitle = largeTitle,
+                subtitle = subtitle,
+                scrollBehavior = scrollBehavior,
+                bandOverhang = bandOverhang,
+                titleBlurRadius = titleBlurRadius,
+                style = style,
+                material = material,
+                alpha = alpha,
+                buttonSize = buttonSize,
+                buttonShape = buttonShape,
+                fill = fill,
+                stroke = stroke,
+                buttonShadow = buttonShadow,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                titleAlpha = titleAlpha,
+                centerObstructionStart = centerObstructionStart,
+                navigationIcon = navigationIcon,
+                actions = actions,
+                bottomContent = bottomContent,
+            )
+            return
+        }
         CompositionLocalProvider(
             LocalGlassTopBarHosted provides true,
             // 官方第二重载同口径：显式折叠态即为骨架内按钮的 floating 信号。
@@ -339,6 +428,177 @@ fun GlassTopAppBar(
         actions = actions,
         bottomContent = bottomContent,
     )
+}
+
+/**
+ * 柔光玻璃+ 的顶栏骨架：band 由包装层自绘（Kiba 柔光玻璃+ 完全对齐口径），官方骨架
+ * 只负责布局与按钮槽（band 关闭防双绘）。
+ *
+ * 与官方 0.9.5 内置渐进 band 的差异（即 Kiba 调过的三处）：
+ * - 渐进模糊曲线 `curve = 0.3f`（与底栏 BottomBarEdgeMask 同值），半径 80dp（官方 32dp）；
+ * - band 之上多一层「屏幕上缘渐隐蒙版」，stops 为底栏渐隐的完全镜像（官方没有此层）；
+ * - band 各层与按钮底板同一时机（`GlassMotion.topBarButtonFloat` 过渡），不同 mask tween。
+ */
+@Composable
+private fun SoftBandGlassTopBar(
+    title: String,
+    isContentScrolled: Boolean,
+    modifier: Modifier,
+    contentModifier: Modifier,
+    expandable: Boolean,
+    backdrop: Backdrop,
+    largeTitle: String,
+    subtitle: String,
+    scrollBehavior: ScrollBehavior?,
+    bandOverhang: Dp,
+    titleBlurRadius: Dp,
+    style: GlassStyle,
+    material: GlassMaterial,
+    alpha: Float,
+    buttonSize: Dp,
+    buttonShape: GlassShape,
+    fill: Color,
+    stroke: EdgeStroke?,
+    buttonShadow: GlassShadow?,
+    defaultWindowInsetsPadding: Boolean,
+    titleAlpha: () -> Float,
+    centerObstructionStart: Dp,
+    navigationIcon: @Composable () -> Unit,
+    actions: @Composable RowScope.() -> Unit,
+    bottomContent: @Composable () -> Unit,
+) {
+    var bandCoordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    // band 渲染场景的取景层：按钮玻璃从「band 已叠加渐进模糊 / scrim / 渐隐之后的
+    // 画面」取样（Kiba buttonBackdropOverride 同语义），而非原始页面。
+    val progressiveBackdrop = rememberLayerBackdrop {
+        val coordinates = bandCoordinates?.takeIf { it.isAttached }
+        with(backdrop) { drawBackdrop(this@rememberLayerBackdrop, coordinates) }
+        drawContent()
+    }
+    Box {
+        SoftTopBarBand(
+            backdrop = backdrop,
+            contentScrolled = isContentScrolled,
+            progressiveBackdrop = progressiveBackdrop,
+            onBandPositioned = { bandCoordinates = it },
+            modifier = Modifier.matchParentSize(),
+        )
+        CompositionLocalProvider(
+            LocalGlassTopBarHosted provides true,
+            LocalGlassTopBarFloating provides isContentScrolled,
+            LocalGlassTopBarFill provides fill,
+            LocalGlassTopBarStroke provides stroke,
+            LocalGlassTopBarButtonBackdrop provides progressiveBackdrop,
+        ) {
+            MiuixGlassTopAppBar(
+                title = title,
+                isContentScrolled = isContentScrolled,
+                modifier = modifier,
+                contentModifier = contentModifier,
+                expandable = expandable,
+                // band 由包装层自绘，官方 band 整体关掉（液态骨架同款口子）。
+                progressiveBlur = false,
+                backdrop = backdrop,
+                largeTitle = largeTitle,
+                subtitle = subtitle,
+                scrollBehavior = scrollBehavior,
+                bandOverhang = bandOverhang,
+                titleBlurRadius = titleBlurRadius,
+                style = style,
+                material = material,
+                alpha = alpha,
+                buttonSize = buttonSize,
+                buttonShape = buttonShape,
+                fill = fill,
+                stroke = stroke,
+                buttonShadow = buttonShadow,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                titleAlpha = titleAlpha,
+                backgroundAlpha = { 0f },
+                centerObstructionStart = centerObstructionStart,
+                // vendored 骨架同款：导航槽外包一层按钮边距（见上方 GlassTopAppBar 重载）。
+                navigationIcon = {
+                    Box(Modifier.padding(horizontal = GlassTopBarButtonPadding)) { navigationIcon() }
+                },
+                actions = actions,
+                bottomContent = bottomContent,
+            )
+        }
+    }
+}
+
+/**
+ * 柔光玻璃+ 的 band 三层堆叠（自下而上：渐进纹理模糊 + scrim 渐变、上缘渐隐蒙版），
+ * 全部与按钮底板同一时机淡入。
+ *
+ * @param progressiveBackdrop band Box 自身注册进取景层，供按钮玻璃采样渲染后场景。
+ */
+@Composable
+private fun SoftTopBarBand(
+    backdrop: Backdrop,
+    contentScrolled: Boolean,
+    progressiveBackdrop: LayerBackdrop,
+    onBandPositioned: (LayoutCoordinates) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    // Kiba v3.9.1 口径：band 各层与按钮底板同一时钟（GlassMotion.topBarButtonFloat）。
+    val transition = updateTransition(contentScrolled, label = "softTopBarBand")
+    val materialProgress by transition.animateFloat(
+        transitionSpec = { GlassMotion.topBarButtonFloat() },
+        label = "softTopBarBandProgress",
+    ) { if (it) 1f else 0f }
+    val surfaceColor = MiuixTheme.colorScheme.surface
+    val blurColors = BlurDefaults.blurColors(
+        blendColors = listOf(BlendColorEntry(surfaceColor.copy(alpha = 0.2f))),
+    )
+    // Kiba 对齐：渐进模糊曲线与底栏 BottomBarEdgeMask 同值（curve = 0.3），半径 80dp。
+    val gradient = remember { ProgressiveBlur.Top.copy(curve = 0.3f) }
+    val scrimBrush = remember(surfaceColor) {
+        Brush.verticalGradient(
+            0.00f to surfaceColor.copy(alpha = 0.50f),
+            0.25f to surfaceColor.copy(alpha = 0.44f),
+            0.50f to surfaceColor.copy(alpha = 0.32f),
+            0.75f to surfaceColor.copy(alpha = 0.16f),
+            0.90f to surfaceColor.copy(alpha = 0.05f),
+            1.00f to Color.Transparent,
+        )
+    }
+    // Kiba 对齐：屏幕上缘渐隐蒙版 = 底栏 BottomBarEdgeMask 渐隐 stops 的完全镜像。
+    val fadeBrush = remember(surfaceColor) {
+        Brush.verticalGradient(
+            0.00f to surfaceColor.copy(alpha = 0.92f),
+            0.30f to surfaceColor.copy(alpha = 0.62f),
+            0.65f to surfaceColor.copy(alpha = 0.30f),
+            1.00f to Color.Transparent,
+        )
+    }
+    Box(modifier) {
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .onGloballyPositioned { onBandPositioned(it) }
+                .layerBackdrop(progressiveBackdrop)
+                .graphicsLayer { alpha = materialProgress.coerceIn(0f, 1f) }
+                .progressiveTextureBlur(
+                    backdrop = backdrop,
+                    shape = RectangleShape,
+                    gradient = gradient,
+                    blurRadius = 80f,
+                    colors = blurColors,
+                )
+                .drawWithContent {
+                    drawContent()
+                    drawRect(brush = scrimBrush)
+                },
+        )
+        // 渐隐蒙版独立成层（Kiba advancedGlass 同款），同 materialProgress 时机。
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .graphicsLayer { alpha = materialProgress.coerceIn(0f, 1f) }
+                .drawBehind { drawRect(brush = fadeBrush) },
+        )
+    }
 }
 
 /** 液态外观的顶栏骨架：LiquidTopBarSkin 垫底 + 官方骨架（band 关闭）。 */
@@ -519,19 +779,22 @@ private fun NakedGlassIconButton(
     }
 }
 
+/** band 场景内按钮材质的嵌套模糊半径（Kiba 同值：父 band 模糊 + 自身 20dp 叠加的等效值）。 */
+private val NestedMaterialBlurLight: Dp = 44.72.dp
+private val NestedMaterialBlurDark: Dp = 63.25.dp
+
 /**
  * 柔光玻璃+ pill 按钮：底板常显 + 按压反馈。服务两种场景——顶栏骨架内折叠态
  * （vendored 收缩 pill 同款）与骨架外（vendored `floating = surfaceAlpha > 0.01f`
  * 回落语义，弹层锚定按钮、页面内按钮）。
  *
- * 结构对齐官方 `GlassButtonSurface` 的 null-backdrop 分支（fill 底板 + 边缘描边 +
- * 玻璃高光遮罩 + 阴影），但去掉 floating 进度门控（底板 alpha 恒 1），按压叠层
- * 用官方同款 token（`buttonPressedOverlay` + `MiuixIndication`）。点击区域含 6dp
- * 水平边距（vendored `combinedClickable` 同口径，挂在 padding 之前的整个方块上）。
- *
- * 弹层锚定注意：官方 anchor surface 由 `GlassButtonSurface` 发布，自绘后 anchor
- * 拿不到按钮材质 → `GlassTransformPopup` 回落 null-anchor 路径（实色兜底 +
- * iconMaterial 淡入），与 vendored 的「强制浮起」观感一致。
+ * 底板走 miuix-glass 管线：能拿到取景层时渲染单层 `Modifier.glass`（官方 rc02
+ * 绘制结构，fill 不再叠加不透明底板）——骨架内从 band 渲染场景取样（Kiba
+ * `buttonBackdropOverride` 同语义，材质烘入 actionBar underlay），骨架外从页面
+ * 取景层取样。拿不到取景层（经典样式 / 豁免页 / 低版本）回落 fill 底板 + 边缘
+ * 描边 + 玻璃高光遮罩（官方 null-backdrop 分支同款），按压叠层用官方同款 token
+ * （`buttonPressedOverlay` + `MiuixIndication`）。点击区域含 6dp 水平边距
+ * （vendored `combinedClickable` 同口径，挂在 padding 之前的整个方块上）。
  */
 @Composable
 private fun SoftGlassPillButton(
@@ -542,6 +805,20 @@ private fun SoftGlassPillButton(
     content: @Composable () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
+    // 底板取样源：骨架内 = band 渲染场景（渐进模糊 + scrim + 渐隐之后）；骨架外 = 页面取景层。
+    val barBackdrop = LocalGlassTopBarButtonBackdrop.current
+    val backdrop = barBackdrop
+        ?: LocalHyperGlassBackdrop.current?.takeIf { isRuntimeShaderSupported() }
+    // band 场景 = 顶栏骨架内：按钮材质烘入 actionBar underlay（官方/Kiba 同款嵌套模糊）。
+    val darkTheme = MiuixTheme.colorScheme.background.luminance() < 0.5f
+    val material = if (barBackdrop != null) {
+        GlassTopAppBarDefaults.buttonMaterial().copy(
+            blurRadius = if (darkTheme) NestedMaterialBlurDark else NestedMaterialBlurLight,
+        )
+    } else {
+        GlassTopAppBarDefaults.buttonMaterial()
+    }
+    val underlayMaterial = if (barBackdrop != null) GlassMaterials.actionBarMask(darkTheme) else null
     // 骨架内：消费调用点下发的 fill/stroke（终端栏折叠态追终端亮暗）；骨架外回落官方默认。
     val fill = LocalGlassTopBarFill.current ?: GlassTopAppBarDefaults.buttonFill()
     val stroke = LocalGlassTopBarStroke.current ?: GlassTopAppBarDefaults.buttonStroke()
@@ -564,24 +841,39 @@ private fun SoftGlassPillButton(
             ),
         contentAlignment = Alignment.Center,
     ) {
-        // 底板：fill + 边缘描边 + 玻璃高光遮罩（官方 null-backdrop 分支同款，常显）。
-        Box(
-            modifier = Modifier
-                .matchParentSize()
-                .then(
-                    if (isRuntimeShaderSupported()) {
-                        Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                    } else {
-                        Modifier.clip(shape)
+        if (backdrop != null) {
+            // miuix-glass 管线：单层玻璃，材质遮罩 + 边缘描边（官方 rc02 绘制结构）。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .glass(
+                        backdrop = backdrop,
+                        shape = shape,
+                        material = material.withUnderlayBlur(underlayMaterial),
+                        stroke = stroke,
+                        shading = false,
+                    ),
+            )
+        } else {
+            // 底板：fill + 边缘描边 + 玻璃高光遮罩（官方 null-backdrop 分支同款，常显）。
+            Box(
+                modifier = Modifier
+                    .matchParentSize()
+                    .then(
+                        if (isRuntimeShaderSupported()) {
+                            Modifier.graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
+                        } else {
+                            Modifier.clip(shape)
+                        },
+                    )
+                    .background(fill)
+                    .drawWithContent {
+                        drawContent()
+                        drawEdgeStroke(shape, stroke, 1f)
+                        drawGlassMask(shape)
                     },
-                )
-                .background(fill)
-                .drawWithContent {
-                    drawContent()
-                    drawEdgeStroke(shape, stroke, 1f)
-                    drawGlassMask(shape)
-                },
-        )
+            )
+        }
         // 按压叠层：clip 到 pill 轮廓，不受任何进度门控（官方漏传 interactionSource 的补齐）。
         Box(
             modifier = Modifier
