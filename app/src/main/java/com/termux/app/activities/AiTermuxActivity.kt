@@ -68,6 +68,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
@@ -2910,8 +2911,8 @@ private fun oneLineEllipsized(text: String): String {
     val style = MiuixTheme.textStyles.body2
     val measurer = rememberTextMeasurer()
     // 标题 padding 2×16dp + 导航槽 56dp + 动作槽 2×48dp + 安全余量 12dp
-    val budgetDp = screenWidthDp - 196
-    if (budgetDp <= 0) return text
+    val budgetDp = (screenWidthDp - 196).dp
+    if (budgetDp <= 0.dp) return text
     return remember(text, budgetDp, style) {
         with(density) {
             val constraints = Constraints(maxWidth = budgetDp.roundToPx())
