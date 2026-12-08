@@ -934,6 +934,7 @@ private fun PageContentForTab(
             onOpenFile = onExecuteScript,
             navBarBottomPadding = navBarBottomPadding,
             onTopBarContent = onTopBarContent,
+            onPopupContent = onPopupContent,
             active = active
         )
         3 -> com.termux.app.remote.RemoteScreen(

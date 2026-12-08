@@ -56,7 +56,7 @@ import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.termux.app.compose.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
+import com.termux.app.compose.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.theme.MiuixTheme

@@ -440,3 +440,63 @@ fun HyperGlassCard(
 
 /** 与 miuix Card 默认圆角一致的兜底值。 */
 private val DefaultCardCornerRadius: Dp = KiRadius.group
+
+/**
+ * 下拉设置行的统一样式路由（签名对齐 miuix 同名组件，调用点只需删掉 miuix import）。
+ *
+ * 默认样式原样回落 miuix 下拉，行为不变；柔光玻璃+ 走 miuix 玻璃管线
+ * （真实背景模糊，取景层仅柔光下挂载）；液态玻璃同样换玻璃控件，但 miuix
+ * 取景层在液态下不挂载（挂两条管线会双倍录制），backdrop 传 null 由
+ * GlassDropdownPreference 用容器色不透明兜底——玻璃描边与投影仍在，只是不模糊。
+ */
+@Composable
+fun OverlayDropdownPreference(
+    title: String,
+    items: List<String>,
+    selectedIndex: Int,
+    onSelectedIndexChange: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+    summary: String? = null,
+    startAction: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
+    titleColor: top.yukonga.miuix.kmp.basic.BasicComponentColors =
+        top.yukonga.miuix.kmp.basic.BasicComponentDefaults.titleColor(),
+    summaryColor: top.yukonga.miuix.kmp.basic.BasicComponentColors =
+        top.yukonga.miuix.kmp.basic.BasicComponentDefaults.summaryColor(),
+) {
+    val uiStyle = LocalUiStyle.current
+    val softBackdrop = if (uiStyle is HyperGlassStyle.Soft) {
+        LocalHyperGlassBackdrop.current ?: LocalGlassTopAppBarBackdrop.current
+    } else {
+        null
+    }
+    if (uiStyle == HyperGlassStyle.Default || (uiStyle is HyperGlassStyle.Soft && softBackdrop == null)) {
+        top.yukonga.miuix.kmp.preference.OverlayDropdownPreference(
+            title = title,
+            items = items,
+            selectedIndex = selectedIndex,
+            onSelectedIndexChange = onSelectedIndexChange,
+            modifier = modifier,
+            titleColor = titleColor,
+            summary = summary,
+            summaryColor = summaryColor,
+            enabled = enabled,
+            startAction = startAction,
+        )
+        return
+    }
+    top.yukonga.miuix.kmp.glass.GlassDropdownPreference(
+        onSelectedIndexChange = onSelectedIndexChange,
+        items = items,
+        selectedIndex = selectedIndex,
+        title = title,
+        // 液态玻璃下恒为 null：容器色不透明兜底（描边/投影保留），避免采到空取景层
+        backdrop = softBackdrop,
+        modifier = modifier,
+        enabled = enabled,
+        titleColor = titleColor,
+        summary = summary,
+        summaryColor = summaryColor,
+        startAction = startAction,
+    )
+}
