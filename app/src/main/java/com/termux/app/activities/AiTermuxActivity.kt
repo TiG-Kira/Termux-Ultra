@@ -3537,7 +3537,13 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
             }
         }
 
-        // 玻璃「更多」菜单：挂在根 Box，避免被顶栏裁剪 / 坐标错位
+        // 玻璃「更多」菜单：挂在根 Box，避免被顶栏裁剪 / 坐标错位；
+        // GlassMenuDismissal 提供外点与返回手势关闭（GlassTransformPopup 本体无此逻辑）
+        GlassMenuDismissal(
+            show = showMoreMenu,
+            onDismissRequest = { showMoreMenu = false },
+            modifier = Modifier.fillMaxSize(),
+        )
         GlassTransformPopup(
             show = showMoreMenu,
             onDismissRequest = { showMoreMenu = false },
