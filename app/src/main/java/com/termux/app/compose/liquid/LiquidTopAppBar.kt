@@ -27,6 +27,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
@@ -274,6 +275,9 @@ fun LiquidTopBarSkin(
     val glassHeight = collapsedHeight +
         WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
 
+    // 屏幕最上缘渐隐色 = 主题页面底色（与柔光玻璃+ band、底部下缘蒙版同源）。
+    val fadeColor = MiuixTheme.colorScheme.surface
+
     Box(
         modifier = modifier
             .fillMaxWidth()
@@ -314,7 +318,29 @@ fun LiquidTopBarSkin(
                     Modifier.background(MiuixTheme.colorScheme.surface)
                 },
             ),
-    )
+    ) {
+        // ── 屏幕最上缘渐隐蒙版（仅折叠态显示，与玻璃底板同一时机）──
+        // 内容滚到玻璃下时向屏幕上缘沉进页面底色；展开态顶栏无玻璃 band，蒙版
+        // 随外层的 glassAlpha() 一起归零（外层 alpha 已作用于子树，这里不再叠一次）。
+        // stops 为底栏下缘蒙版（0.00 透明 / 0.35→0.30 / 0.70→0.62 / 1.00→0.92）
+        // 的完全镜像，上下缘沉入强度一致。
+        Box(
+            modifier = Modifier
+                .matchParentSize()
+                .drawBehind {
+                    drawRect(
+                        brush = Brush.verticalGradient(
+                            colorStops = arrayOf(
+                                0.00f to fadeColor.copy(alpha = 0.92f),
+                                0.30f to fadeColor.copy(alpha = 0.62f),
+                                0.65f to fadeColor.copy(alpha = 0.30f),
+                                1.00f to Color.Transparent,
+                            ),
+                        ),
+                    )
+                },
+        )
+    }
 }
 
 /**

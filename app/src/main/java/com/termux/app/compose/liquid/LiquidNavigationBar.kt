@@ -35,11 +35,16 @@ import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.GraphicsLayerScope
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawscope.DrawScope
+import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
@@ -331,15 +336,41 @@ fun LiquidNavigationBar(
     val exportHighlight: () -> Highlight? = remember(dragAnimation) {
         { Highlight.Default.copy(alpha = dragAnimation.pressProgress) }
     }
+    // iOS 26 的玻璃有一条「上缘亮、下缘暗」的镜面描边（specular rim）：玻璃厚度感的
+    // 主要来源，缺了它胶囊就只是一块半透明色板。这里的渐变与设备重力无关，只跟屏幕上下缘走。
+    val rimBrush = remember(isLightTheme) {
+        Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.00f to Color.White.copy(alpha = if (isLightTheme) 0.80f else 0.42f),
+                0.45f to Color.White.copy(alpha = if (isLightTheme) 0.32f else 0.16f),
+                1.00f to Color.White.copy(alpha = if (isLightTheme) 0.10f else 0.05f),
+            ),
+        )
+    }
+    val barRim: DrawScope.() -> Unit = remember(rimBrush) {
+        {
+            val stroke = 1.dp.toPx()
+            drawRoundRect(
+                brush = rimBrush,
+                topLeft = Offset(stroke / 2f, stroke / 2f),
+                size = Size(size.width - stroke, size.height - stroke),
+                cornerRadius = CornerRadius((size.height - stroke) / 2f),
+                style = Stroke(width = stroke),
+            )
+        }
+    }
     val pillLens: BackdropEffectScope.() -> Unit = remember(dragAnimation) {
         {
             val progress = dragAnimation.pressProgress
-            // depthEffect 对齐 HyperIsland：折射带纵深，不再是一层平面色散
+            // depthEffect 对齐 HyperIsland：折射带纵深，不再是一层平面色散。
+            // 静止态保留 35% 的折射——iOS 26 的选中项本身就是一枚微隆的液镜，
+            // 完全归零会退化成一块平贴的灰色标记。
+            val k = 0.35f + 0.65f * progress
             lens(
-                10f.dp.toPx() * progress,
-                14f.dp.toPx() * progress,
+                10f.dp.toPx() * k,
+                14f.dp.toPx() * k,
                 depthEffect = true,
-                chromaticAberration = true,
+                chromaticAberration = progress > 0.05f,
             )
         }
     }
@@ -347,13 +378,19 @@ fun LiquidNavigationBar(
         { Highlight.Default.copy(alpha = dragAnimation.pressProgress) }
     }
     val pillShadow: () -> Shadow? = remember(dragAnimation) {
-        { Shadow(alpha = dragAnimation.pressProgress) }
+        {
+            // 静止态留 0.12：底栏本身已经接近白色，选中镜片靠「提亮」分不开层次
+            // （实测只差 9 级灰），得靠这层极轻的投影把镜片从底栏上抬起来。
+            Shadow(alpha = 0.12f + 0.88f * dragAnimation.pressProgress)
+        }
     }
     val pillInnerShadow: () -> InnerShadow? = remember(dragAnimation) {
         {
+            val progress = dragAnimation.pressProgress
+            // 静止态也留一点内阴影：选中镜片的边缘因此有一圈「玻璃厚度」的收口。
             InnerShadow(
-                radius = 8f.dp * dragAnimation.pressProgress,
-                alpha = dragAnimation.pressProgress,
+                radius = 8f.dp * (0.3f + 0.7f * progress),
+                alpha = 0.25f + 0.75f * progress,
             )
         }
     }
@@ -373,13 +410,14 @@ fun LiquidNavigationBar(
     val pillSurface: DrawScope.() -> Unit = remember(isLightTheme, dragAnimation) {
         {
             val progress = dragAnimation.pressProgress
-            // 静止 = 灰色提示；按住/飞行 = 白玻璃气泡（透镜正对图标时也有清晰液滴）
+            // 静止 = 比底栏再亮一档的选中玻璃（iOS 26 的选中项是一枚提亮的液镜，
+            // 不是压下去的灰块）；按住/飞行 = 白玻璃气泡（透镜正对图标时也有清晰液滴）
             drawRect(
-                if (isLightTheme) Color.Black.copy(0.1f) else Color.White.copy(0.1f),
+                if (isLightTheme) Color.White.copy(0.50f) else Color.White.copy(0.12f),
                 alpha = 1f - progress,
             )
             drawRect(
-                if (isLightTheme) Color.White.copy(0.38f) else Color.White.copy(0.14f),
+                if (isLightTheme) Color.White.copy(0.42f) else Color.White.copy(0.18f),
                 alpha = progress,
             )
         }
@@ -426,6 +464,11 @@ fun LiquidNavigationBar(
                     },
                 )
                 .then(interactiveHighlight.modifier)
+                // 镜面描边画在玻璃与图标之上：只占边缘 1dp，不挡内容命中。
+                .drawWithContent {
+                    drawContent()
+                    barRim()
+                }
                 .clickable(
                     interactionSource = null,
                     indication = null,

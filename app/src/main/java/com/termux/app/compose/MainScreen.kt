@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
@@ -360,142 +361,156 @@ fun MainScreen(
         bottomBar = {
             if (isMainWide) {
                 // 宽屏：底部不渲染导航栏，由内容区 Row 起始端的 NavigationRail 接管
-            } else when (navStyle) {
-                2 -> {
-                    // Kiba 液态玻璃移植版：items 由 availableTabs 直接映射，
-                    // 左右 24dp 内缩成浮动胶囊（与浮动玻璃档一致的占位）。
-                    val liquidTabIcons = mapOf(
-                        0 to Icons.Rounded.Dashboard,
-                        1 to ImageVector.vectorResource(R.drawable.ic_nav_terminal),
-                        2 to Icons.Rounded.Folder,
-                        3 to Icons.Rounded.DesktopWindows,
-                        4 to Icons.Rounded.Settings
-                    )
-                    val liquidTabLabels = mapOf(
-                        0 to stringResource(R.string.overview),
-                        1 to stringResource(R.string.terminal),
-                        2 to stringResource(R.string.files),
-                        3 to stringResource(R.string.remote),
-                        4 to stringResource(R.string.settings)
-                    )
-                    LiquidNavigationBar(
-                        items = availableTabs.map { tab ->
-                            GlassNavigationItem(
-                                icon = liquidTabIcons.getValue(tab),
-                                label = liquidTabLabels.getValue(tab)
-                            )
-                        },
-                        selectedIndex = availableTabs.indexOf(selectedTab).coerceAtLeast(0),
-                        onSelect = { index ->
-                            // 用 rememberUpdatedState 的当前值，而不是按值捕获的 selectedTab：
-                            // 若回调被底栏内部长生命周期协程持有，旧值会让「点回启动页」
-                            // 被误判成已在目标页而不切页，previousTab 也会写入旧值。
-                            val actualTab = availableTabs.getOrElse(index) { currentSelectedTab }
-                            if (actualTab != currentSelectedTab) {
-                                previousTab = currentSelectedTab
-                                onTabChange(actualTab)
-                            }
-                        },
-                        backdrop = liquidGlassBackdrop,
-                        modifier = Modifier
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                bottom = systemNavBarsHeight
-                            )
-                            .mainNavBarSlide(navBarVisible, navBarTravel),
-                        height = LiquidNavHeight,
-                    )
-                }
-                0 -> {
-                    val tabIcons = mapOf(
-                        0 to Icons.Rounded.Dashboard,
-                        1 to ImageVector.vectorResource(R.drawable.ic_nav_terminal),
-                        2 to Icons.Rounded.Folder,
-                        3 to Icons.Rounded.DesktopWindows,
-                        4 to Icons.Rounded.Settings
-                    )
-                    val tabLabels = mapOf(
-                        0 to stringResource(R.string.overview),
-                        1 to stringResource(R.string.terminal),
-                        2 to stringResource(R.string.files),
-                        3 to stringResource(R.string.remote),
-                        4 to stringResource(R.string.settings)
-                    )
-                    GlassNavigationBar(
-                        // 官方默认会把 navigationBars/captionBar 高度整段垫进 bar 底边距，
-                        // 而 app 侧已在 modifier 上自垫 systemNavBarsHeight——关掉默认
-                        // insets，保持 vendored 时代的几何（底栏不整体抬高）。
-                        defaultWindowInsetsPadding = false,
-                        items = availableTabs.map { tab ->
-                            GlassNavigationItem(
-                                icon = tabIcons.getValue(tab),
-                                label = tabLabels.getValue(tab)
-                            )
-                        },
-                        selectedIndex = availableTabs.indexOf(selectedTab).coerceAtLeast(0),
-                        visible = navBarVisible,
-                        onSelect = { index ->
-                            val actualTab = availableTabs.getOrElse(index) { selectedTab }
-                            if (actualTab != selectedTab) {
-                                previousTab = selectedTab
-                                onTabChange(actualTab)
-                            }
-                        },
+            } else Box(Modifier.fillMaxWidth()) {
+                // 浮动底栏（玻璃 / 液态玻璃）统一下缘渐隐 + 渐进模糊，口径对齐 Kiba：
+                // 内容向屏幕下缘渐隐进主题底色，材质档再叠一层越靠底缘越糊的高斯模糊。
+                // 经典底栏贴着屏幕底边、没有内容从它下面穿过，不加这层。
+                if (navStyle == 0 || navStyle == 2) {
+                    BottomBarEdgeMask(
                         backdrop = glassNavBackdrop,
+                        progressive = true,
                         modifier = Modifier
-                            .padding(
-                                start = 24.dp,
-                                end = 24.dp,
-                                bottom = systemNavBarsHeight
-                            )
-                            .mainNavBarSlide(navBarVisible, navBarTravel, fade = false)
+                            .matchParentSize()
+                            .mainNavBarSlide(navBarVisible, navBarTravel, fade = navStyle == 0),
                     )
                 }
-                // 经典底栏：miuix 原生 NavigationBar（原默认样式，现更名为经典）
-                1 -> {
-                    NavigationBar(
-                        modifier = Modifier.mainNavBarSlide(navBarVisible, navBarTravel)
-                    ) {
-                        if (0 in availableTabs) {
-                            NavigationBarItem(
-                                icon = Icons.Rounded.Dashboard,
-                                label = stringResource(R.string.overview),
-                                selected = selectedTab == 0,
-                                onClick = { previousTab = selectedTab; onTabChange(0) }
-                            )
-                        }
-                        if (1 in availableTabs) {
-                            NavigationBarItem(
-                                icon = ImageVector.vectorResource(R.drawable.ic_nav_terminal),
-                                label = stringResource(R.string.terminal),
-                                selected = selectedTab == 1,
-                                onClick = { previousTab = selectedTab; onTabChange(1) }
-                            )
-                        }
-                        if (2 in availableTabs) {
-                            NavigationBarItem(
-                                icon = Icons.Rounded.Folder,
-                                label = stringResource(R.string.files),
-                                selected = selectedTab == 2,
-                                onClick = { previousTab = selectedTab; onTabChange(2) }
-                            )
-                        }
-                        if (3 in availableTabs) {
-                            NavigationBarItem(
-                                icon = Icons.Rounded.DesktopWindows,
-                                label = stringResource(R.string.remote),
-                                selected = selectedTab == 3,
-                                onClick = { previousTab = selectedTab; onTabChange(3) }
-                            )
-                        }
-                        if (4 in availableTabs) {
-                            NavigationBarItem(
-                                icon = Icons.Rounded.Settings,
-                                label = stringResource(R.string.settings),
-                                selected = selectedTab == 4,
-                                onClick = { previousTab = selectedTab; onTabChange(4) }
-                            )
+                when (navStyle) {
+                    2 -> {
+                        // Kiba 液态玻璃移植版：items 由 availableTabs 直接映射，
+                        // 左右 24dp 内缩成浮动胶囊（与浮动玻璃档一致的占位）。
+                        val liquidTabIcons = mapOf(
+                            0 to Icons.Rounded.Dashboard,
+                            1 to ImageVector.vectorResource(R.drawable.ic_nav_terminal),
+                            2 to Icons.Rounded.Folder,
+                            3 to Icons.Rounded.DesktopWindows,
+                            4 to Icons.Rounded.Settings
+                        )
+                        val liquidTabLabels = mapOf(
+                            0 to stringResource(R.string.overview),
+                            1 to stringResource(R.string.terminal),
+                            2 to stringResource(R.string.files),
+                            3 to stringResource(R.string.remote),
+                            4 to stringResource(R.string.settings)
+                        )
+                        LiquidNavigationBar(
+                            items = availableTabs.map { tab ->
+                                GlassNavigationItem(
+                                    icon = liquidTabIcons.getValue(tab),
+                                    label = liquidTabLabels.getValue(tab)
+                                )
+                            },
+                            selectedIndex = availableTabs.indexOf(selectedTab).coerceAtLeast(0),
+                            onSelect = { index ->
+                                // 用 rememberUpdatedState 的当前值，而不是按值捕获的 selectedTab：
+                                // 若回调被底栏内部长生命周期协程持有，旧值会让「点回启动页」
+                                // 被误判成已在目标页而不切页，previousTab 也会写入旧值。
+                                val actualTab = availableTabs.getOrElse(index) { currentSelectedTab }
+                                if (actualTab != currentSelectedTab) {
+                                    previousTab = currentSelectedTab
+                                    onTabChange(actualTab)
+                                }
+                            },
+                            backdrop = liquidGlassBackdrop,
+                            modifier = Modifier
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    bottom = systemNavBarsHeight
+                                )
+                                .mainNavBarSlide(navBarVisible, navBarTravel),
+                            height = LiquidNavHeight,
+                        )
+                    }
+                    0 -> {
+                        val tabIcons = mapOf(
+                            0 to Icons.Rounded.Dashboard,
+                            1 to ImageVector.vectorResource(R.drawable.ic_nav_terminal),
+                            2 to Icons.Rounded.Folder,
+                            3 to Icons.Rounded.DesktopWindows,
+                            4 to Icons.Rounded.Settings
+                        )
+                        val tabLabels = mapOf(
+                            0 to stringResource(R.string.overview),
+                            1 to stringResource(R.string.terminal),
+                            2 to stringResource(R.string.files),
+                            3 to stringResource(R.string.remote),
+                            4 to stringResource(R.string.settings)
+                        )
+                        GlassNavigationBar(
+                            // 官方默认会把 navigationBars/captionBar 高度整段垫进 bar 底边距，
+                            // 而 app 侧已在 modifier 上自垫 systemNavBarsHeight——关掉默认
+                            // insets，保持 vendored 时代的几何（底栏不整体抬高）。
+                            defaultWindowInsetsPadding = false,
+                            items = availableTabs.map { tab ->
+                                GlassNavigationItem(
+                                    icon = tabIcons.getValue(tab),
+                                    label = tabLabels.getValue(tab)
+                                )
+                            },
+                            selectedIndex = availableTabs.indexOf(selectedTab).coerceAtLeast(0),
+                            visible = navBarVisible,
+                            onSelect = { index ->
+                                val actualTab = availableTabs.getOrElse(index) { selectedTab }
+                                if (actualTab != selectedTab) {
+                                    previousTab = selectedTab
+                                    onTabChange(actualTab)
+                                }
+                            },
+                            backdrop = glassNavBackdrop,
+                            modifier = Modifier
+                                .padding(
+                                    start = 24.dp,
+                                    end = 24.dp,
+                                    bottom = systemNavBarsHeight
+                                )
+                                .mainNavBarSlide(navBarVisible, navBarTravel, fade = false)
+                        )
+                    }
+                    // 经典底栏：miuix 原生 NavigationBar（原默认样式，现更名为经典）
+                    1 -> {
+                        NavigationBar(
+                            modifier = Modifier.mainNavBarSlide(navBarVisible, navBarTravel)
+                        ) {
+                            if (0 in availableTabs) {
+                                NavigationBarItem(
+                                    icon = Icons.Rounded.Dashboard,
+                                    label = stringResource(R.string.overview),
+                                    selected = selectedTab == 0,
+                                    onClick = { previousTab = selectedTab; onTabChange(0) }
+                                )
+                            }
+                            if (1 in availableTabs) {
+                                NavigationBarItem(
+                                    icon = ImageVector.vectorResource(R.drawable.ic_nav_terminal),
+                                    label = stringResource(R.string.terminal),
+                                    selected = selectedTab == 1,
+                                    onClick = { previousTab = selectedTab; onTabChange(1) }
+                                )
+                            }
+                            if (2 in availableTabs) {
+                                NavigationBarItem(
+                                    icon = Icons.Rounded.Folder,
+                                    label = stringResource(R.string.files),
+                                    selected = selectedTab == 2,
+                                    onClick = { previousTab = selectedTab; onTabChange(2) }
+                                )
+                            }
+                            if (3 in availableTabs) {
+                                NavigationBarItem(
+                                    icon = Icons.Rounded.DesktopWindows,
+                                    label = stringResource(R.string.remote),
+                                    selected = selectedTab == 3,
+                                    onClick = { previousTab = selectedTab; onTabChange(3) }
+                                )
+                            }
+                            if (4 in availableTabs) {
+                                NavigationBarItem(
+                                    icon = Icons.Rounded.Settings,
+                                    label = stringResource(R.string.settings),
+                                    selected = selectedTab == 4,
+                                    onClick = { previousTab = selectedTab; onTabChange(4) }
+                                )
+                            }
                         }
                     }
                 }
@@ -548,7 +563,13 @@ fun MainScreen(
                 .then(
                     // 弹层取景层（miuix-blur）与导航栏取景层（kyant）是两套，
                     // 各自只在需要时挂；同时开启时两个都挂（两次捕获，代价可接受）。
-                    if (hyperGlassActive || useGlassNav) Modifier.miuixLayerBackdrop(glassNavBackdrop) else Modifier
+                    // 液态玻璃底栏（navStyle 2）也要挂这条：下缘蒙版的渐进模糊走 miuix
+                    // 取景链，与底栏本体（kyant）无关。
+                    if (hyperGlassActive || useGlassNav || navStyle == 2) {
+                        Modifier.miuixLayerBackdrop(glassNavBackdrop)
+                    } else {
+                        Modifier
+                    }
                 )
                 .then(
                     // 底栏选「玻璃」或 UI 外观选「液态玻璃」都要挂这条 kyant 取景链：
