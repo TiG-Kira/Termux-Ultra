@@ -170,18 +170,30 @@ class AiTermuxActivity : FragmentActivity() {
             CompositionLocalProvider(
                 LocalNavigationEventDispatcherOwner provides navDispatcherOwner
             ) {
-                // [Mayday] 柔光玻璃+ 下 Agent 页闪退（液态/经典均正常）：
-                // 本页固定走液态玻璃渲染路径，与实测可进的液态配置完全一致
-                // （含主题层 liquid layer 注册，避免独立采样未注册层）。
-                com.termux.app.compose.KiTerminalTheme(styleOverride = HyperGlassStyle.Liquid) {
-                    AiTermuxRoot(vm) {
-                        // 唯一的"用户主动离开对话页"入口：先决定要不要悬浮窗，再真正 finish
-                        leavingChatPage = true
-                        val ctx = applicationContext
-                        AgentChatBubblePolicy.onLeftChatPage(ctx) {
-                            AgentChatBubblePolicy.launchChatPage(ctx)
+                // [彻底修复] 不再用「整页钉死液态玻璃」临时替代柔光样式。
+                // 根因：柔光玻璃+ 下顶栏走项目自绘的 SoftBandGlassTopBar，其
+                // progressiveTextureBlur 自绘 runtime shader（progressiveBackdrop
+                // 嵌套采样）会在顶栏折叠/重捕获时于 RenderThread abort 进程
+                // （见 GlassPageHost.kt / HyperGlass.kt 的权威说明）。Agent 页是
+                // 独立 Activity + 对话列表自滚动 + 进入即强制折叠顶栏，稳定命中
+                // 该路径；默认/液态走官方 GlassTopAppBar（progressiveBlur=false），
+                // 故实测不崩。
+                // 修复：本页跟随用户选择的柔光样式（材质/圆角/按钮/弹窗全部保留），
+                // 仅把顶栏 band 回落到官方已验证的稳定路径——关闭自绘渐进模糊带，
+                // 从根上避开触发 abort 的 runtime shader，而非整体切换样式。
+                com.termux.app.compose.KiTerminalTheme {
+                    // 顶栏 band 回落到官方稳定路径：关闭自绘 progressiveTextureBlur
+                    // runtime shader（Agent 页强制折叠顶栏时其重捕获会 abort 进程）。
+                    CompositionLocalProvider(LocalGlassProgressiveBlur provides false) {
+                        AiTermuxRoot(vm) {
+                            // 唯一的"用户主动离开对话页"入口：先决定要不要悬浮窗，再真正 finish
+                            leavingChatPage = true
+                            val ctx = applicationContext
+                            AgentChatBubblePolicy.onLeftChatPage(ctx) {
+                                AgentChatBubblePolicy.launchChatPage(ctx)
+                            }
+                            finish()
                         }
-                        finish()
                     }
                 }
             }
