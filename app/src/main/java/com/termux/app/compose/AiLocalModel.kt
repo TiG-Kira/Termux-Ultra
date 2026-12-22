@@ -227,11 +227,15 @@ object AiLocalModel {
     /** 单轮增量读取 server 日志的字节上限：防止超大日志一次性读进内存 */
     private const val MAX_LOG_CHUNK_BYTES = 4L * 1024 * 1024
 
+    /** 启动参数版本：变化时 ensureServerStarted 会停掉旧常驻进程并按新参数重启（例如新增 --jinja）。 */
+    private const val LLAMA_SERVER_ARGS_VERSION = 2
+
     private data class ServerMeta(
         val modelId: String,
         val port: Int,
         val pid: Long,
-        val startedAt: Long
+        val startedAt: Long,
+        val argsVersion: Int = 0
     )
 
     private fun serverMetaFile(): File = File(runtimeDir(), "llama-server-meta.json")
@@ -324,7 +328,8 @@ object AiLocalModel {
         val serverBin = findLlamaServerBinary() ?: return@withContext false
         val existing = readServerMeta()
 
-        if (existing != null && existing.modelId == entry.id && existing.port == llamaServerPort) {
+        if (existing != null && existing.modelId == entry.id && existing.port == llamaServerPort &&
+            existing.argsVersion == LLAMA_SERVER_ARGS_VERSION) {
             if (pingServerPort(existing.port)) {
                 // 端口打开后，验证模型是否真正就绪
                 if (verifyModelReady()) {
@@ -336,7 +341,7 @@ object AiLocalModel {
             clearServerMeta()
         }
 
-        if (existing != null && existing.modelId != entry.id) {
+        if (existing != null && (existing.modelId != entry.id || existing.argsVersion != LLAMA_SERVER_ARGS_VERSION)) {
             stopServer()
         }
 
@@ -358,6 +363,8 @@ object AiLocalModel {
             append(" -m ").append(modelQ)
             append(" -c ").append(entry.maxContext)
             append(" -t 4 --cont-batching")
+            // llama-server 的 OpenAI 兼容 tools / tool_calls 依赖 chat template（--jinja）
+            append(" --jinja")
         }
         android.util.Log.i("AiLocalModel", "Launching llama-server: $serverArgs")
 
@@ -404,7 +411,7 @@ object AiLocalModel {
             }
 
             if (pid > 0L) {
-                writeServerMeta(ServerMeta(entry.id, llamaServerPort, pid, System.currentTimeMillis()))
+                writeServerMeta(ServerMeta(entry.id, llamaServerPort, pid, System.currentTimeMillis(), LLAMA_SERVER_ARGS_VERSION))
             }
 
             // 等待端口就绪 + 模型加载完成
@@ -498,18 +505,32 @@ object AiLocalModel {
         entry: LocalModelEntry,
         messages: List<OpenAiMessage>,
         config: AiProviderConfig,
-        isCancelled: () -> Boolean
+        isCancelled: () -> Boolean,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): Flow<StreamChunk> = flow {
         val url = java.net.URL("http://127.0.0.1:$llamaServerPort/v1/chat/completions")
-        val reqBody = linkedMapOf(
+        val gson = com.google.gson.Gson()
+        val requestMessages = messages.map { m ->
+            val msg = linkedMapOf<String, Any?>("role" to m.role, "content" to m.content)
+            if (!m.tool_calls.isNullOrEmpty()) msg["tool_calls"] = m.tool_calls
+            if (!m.tool_call_id.isNullOrBlank()) msg["tool_call_id"] = m.tool_call_id
+            msg
+        }
+        val reqBody = linkedMapOf<String, Any?>(
             "model" to entry.id,
-            "messages" to messages.map { m -> linkedMapOf("role" to m.role, "content" to m.content) },
+            "messages" to requestMessages,
             "stream" to true,
             "temperature" to config.temperature,
             "max_tokens" to entry.maxTokens
         )
-        val gson = com.google.gson.Gson()
+        if (tools.isNotEmpty()) reqBody["tools"] = tools
         val bodyBytes = gson.toJson(reqBody).toByteArray(Charsets.UTF_8)
+
+        class ToolCallAcc {
+            var id: String = ""
+            val name = StringBuilder()
+            val arguments = StringBuilder()
+        }
 
         var conn: java.net.HttpURLConnection? = null
         try {
@@ -533,6 +554,8 @@ object AiLocalModel {
 
             val reader = BufferedReader(InputStreamReader(conn.inputStream, Charsets.UTF_8))
             val fullText = StringBuilder()
+            val toolCallAcc = sortedMapOf<Int, ToolCallAcc>()
+            var finishReason: String? = null
             var line: String?
             while (true) {
                 if (isCancelled()) {
@@ -549,15 +572,44 @@ object AiLocalModel {
                     val json = gson.fromJson(data, java.util.LinkedHashMap::class.java)
                     val choices = json["choices"] as? List<*>
                     val first = choices?.firstOrNull() as? Map<*, *>
+                    (first?.get("finish_reason") as? String)?.takeIf { it.isNotBlank() && it != "null" }
+                        ?.let { finishReason = it }
                     val delta = first?.get("delta") as? Map<*, *>
                     val content = delta?.get("content") as? String
                     if (!content.isNullOrEmpty()) {
                         fullText.append(content)
                         emit(StreamChunk.Content(content))
                     }
+                    // 原生 function calling：llama-server 的 OpenAI 兼容 SSE 同样按 index 分片返回 tool_calls
+                    val toolCalls = delta?.get("tool_calls") as? List<*>
+                    if (toolCalls != null) {
+                        for (tc in toolCalls) {
+                            val tcMap = tc as? Map<*, *> ?: continue
+                            val idx = (tcMap["index"] as? Number)?.toInt() ?: 0
+                            val acc = toolCallAcc.getOrPut(idx) { ToolCallAcc() }
+                            val idVal = tcMap["id"] as? String
+                            if (!idVal.isNullOrBlank()) acc.id = idVal
+                            val fn = tcMap["function"] as? Map<*, *>
+                            (fn?.get("name") as? String)?.let { acc.name.append(it) }
+                            (fn?.get("arguments") as? String)?.let { acc.arguments.append(it) }
+                        }
+                    }
                 }
             }
-            emit(StreamChunk.Done(fullText = fullText.toString()))
+            emit(StreamChunk.Done(
+                fullText = fullText.toString(),
+                finishReason = finishReason,
+                toolCalls = toolCallAcc.map { (index, acc) ->
+                    OpenAiToolCall(
+                        id = acc.id.ifBlank { "call_${System.currentTimeMillis()}_$index" },
+                        type = "function",
+                        function = OpenAiToolFunction(
+                            name = acc.name.toString(),
+                            arguments = acc.arguments.toString()
+                        )
+                    )
+                }
+            ))
         } catch (e: Exception) {
             android.util.Log.e("AiLocalModel", "server 流式推理失败", e)
             val errorDetail = buildString {
@@ -1216,7 +1268,11 @@ object AiLocalModel {
 
         // 3. 非系统消息只取最后 MAX_NON_SYSTEM_MESSAGES 条
         val nonSystemMessages = processedMessages.drop(nonSystemStart)
-        val recentMessages = nonSystemMessages.takeLast(MAX_NON_SYSTEM_MESSAGES)
+        // 原生 tool 协议：截断窗口不能以 role=tool 开头（会丢失对应的 assistant tool_calls），
+        // 否则本地 chat template 无法配对；把窗口起点向前回退到对应的 assistant 消息。
+        var recentStart = (nonSystemMessages.size - MAX_NON_SYSTEM_MESSAGES).coerceAtLeast(0)
+        while (recentStart > 0 && nonSystemMessages[recentStart].role == "tool") recentStart--
+        val recentMessages = nonSystemMessages.drop(recentStart)
 
         android.util.Log.d("AiLocalModel", "truncateMessages: system=${systemMessages.size}, 非系统 ${nonSystemMessages.size} -> ${recentMessages.size} 条")
 
@@ -1308,7 +1364,8 @@ object AiLocalModel {
     fun chatStreamLocal(
         config: AiProviderConfig,
         messages: List<OpenAiMessage>,
-        isCancelled: () -> Boolean
+        isCancelled: () -> Boolean,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): Flow<StreamChunk> = flow@channelFlow {
         android.util.Log.i("AiLocalModel", "=== chatStreamLocal 入口 ===")
         android.util.Log.i("AiLocalModel", "chatStreamLocal: 输入 messages.size=${messages.size}, 总字符=${messages.sumOf { it.content.length }}")
@@ -1354,7 +1411,7 @@ object AiLocalModel {
                 var serverSucceeded = false
                 try {
                     android.util.Log.i("AiLocalModel", "chatStreamLocal: 调用 chatStreamLocalViaServer, 截断后 size=${truncatedMessages.size}")
-                    chatStreamLocalViaServer(entry, truncatedMessages, config, isCancelled).collect { chunk ->
+                    chatStreamLocalViaServer(entry, truncatedMessages, config, isCancelled, tools).collect { chunk ->
                         when (chunk) {
                             is StreamChunk.Content -> {
                                 serverSucceeded = true
@@ -1386,6 +1443,12 @@ object AiLocalModel {
             }
         }
 
+        // llama-cli 是纯文本子进程，无法接收 tools / 返回原生 tool_calls。
+        // 旧文本技能格式已全部删除，因此需要工具调用时不再回退到这种无法工作的模式。
+        if (tools.isNotEmpty()) {
+            send(StreamChunk.Error("当前本地推理环境不支持原生工具调用（llama-server 不可用）。请安装/更新本地 llama.cpp 的 llama-server，或在 Termux Agent 中切换到在线模型。"))
+            return@channelFlow
+        }
         android.util.Log.i("AiLocalModel", "chatStreamLocal: fallback 到 llama-cli, 使用截断后 messages.size=${truncatedMessages.size}")
         val promptText = buildChatPrompt(truncatedMessages)
         android.util.Log.i("AiLocalModel", "chatStreamLocal: buildChatPrompt 后 prompt 长度=${promptText.length} chars")
@@ -1676,7 +1739,8 @@ object AiLocalModel {
      */
     suspend fun completeLocalViaServer(
         config: AiProviderConfig,
-        messages: List<OpenAiMessage>
+        messages: List<OpenAiMessage>,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): ChatCompletionResponse = withContext(Dispatchers.IO) {
         android.util.Log.i("AiLocalModel", "completeLocalViaServer: 入口 messages.size=${messages.size}, 总字符=${messages.sumOf { it.content.length }}")
         val notReady = requireReady()
@@ -1697,10 +1761,12 @@ object AiLocalModel {
             }
             if (serverReady && pingServerPort(llamaServerPort)) {
                 android.util.Log.i("AiLocalModel", "completeLocalViaServer: 通过 llama-server 非流式调用")
-                val result = completeViaServerHttp(entry, truncatedMessages, config)
+                val result = completeViaServerHttp(entry, truncatedMessages, config, tools)
                 if (result.error == null) {
-                    val content = result.choices?.firstOrNull()?.message?.content?.trim().orEmpty()
-                    if (content.isNotBlank()) {
+                    val message = result.choices?.firstOrNull()?.message
+                    val content = message?.content?.trim().orEmpty()
+                    // 原生 tool_calls 的回复 content 可以为空，只要带了 tool_calls 就是有效结果
+                    if (content.isNotBlank() || !message?.tool_calls.isNullOrEmpty()) {
                         return@withContext result
                     }
                     return@withContext ChatCompletionResponse(
@@ -1748,18 +1814,26 @@ object AiLocalModel {
     private fun completeViaServerHttp(
         entry: LocalModelEntry,
         messages: List<OpenAiMessage>,
-        config: AiProviderConfig
+        config: AiProviderConfig,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): ChatCompletionResponse {
         var conn: java.net.HttpURLConnection? = null
         return try {
             val url = java.net.URL("http://127.0.0.1:$llamaServerPort/v1/chat/completions")
-            val reqBody = linkedMapOf(
+            val requestMessages = messages.map { m ->
+                val msg = linkedMapOf<String, Any?>("role" to m.role, "content" to m.content)
+                if (!m.tool_calls.isNullOrEmpty()) msg["tool_calls"] = m.tool_calls
+                if (!m.tool_call_id.isNullOrBlank()) msg["tool_call_id"] = m.tool_call_id
+                msg
+            }
+            val reqBody = linkedMapOf<String, Any?>(
                 "model" to entry.id,
-                "messages" to messages.map { m -> linkedMapOf("role" to m.role, "content" to m.content) },
+                "messages" to requestMessages,
                 "stream" to false,
                 "temperature" to config.temperature,
                 "max_tokens" to entry.maxTokens
             )
+            if (tools.isNotEmpty()) reqBody["tools"] = tools
             val gson = com.google.gson.Gson()
             val bodyJson = gson.toJson(reqBody)
             val bodyBytes = bodyJson.toByteArray(Charsets.UTF_8)
@@ -1818,6 +1892,7 @@ object AiLocalModel {
 
             // 优先取 message.content（chat completions 格式）
             var content = ""
+            var toolCalls: List<OpenAiToolCall>? = null
             if (firstChoice.has("message") && !firstChoice.get("message").isJsonNull) {
                 val msgObj = firstChoice.getAsJsonObject("message")
                 if (msgObj != null) {
@@ -1825,6 +1900,12 @@ object AiLocalModel {
                     android.util.Log.d("AiLocalModel", "completeViaServerHttp contentElement=${contentElement}, isNull=${contentElement?.isJsonNull}")
                     if (contentElement != null && !contentElement.isJsonNull) {
                         content = contentElement.asString.trim()
+                    }
+                    val toolCallsElement = msgObj.get("tool_calls")
+                    if (toolCallsElement != null && toolCallsElement.isJsonArray) {
+                        toolCalls = runCatching {
+                            gson.fromJson(toolCallsElement, Array<OpenAiToolCall>::class.java).toList()
+                        }.getOrNull()
                     }
                 }
             }
@@ -1842,7 +1923,7 @@ object AiLocalModel {
             val finishReason = if (firstChoice.has("finish_reason")) firstChoice.get("finish_reason")?.asString else null
             android.util.Log.i("AiLocalModel", "completeViaServerHttp content长度=${content.length}, finish_reason=$finishReason")
 
-            if (content.isBlank()) {
+            if (content.isBlank() && toolCalls.isNullOrEmpty()) {
                 android.util.Log.e("AiLocalModel", "completeViaServerHttp 最终 content 为空! resp=${respText.take(500)}")
                 val reason = when (finishReason) {
                     "length" -> "输出被 max_tokens 截断"
@@ -1852,11 +1933,11 @@ object AiLocalModel {
                 }
                 ChatCompletionResponse(error = ChatCompletionResponse.ApiError("本地模型返回为空（$reason）"))
             } else {
-                android.util.Log.i("AiLocalModel", "completeViaServerHttp 成功获取内容: ${content.take(200)}")
+                android.util.Log.i("AiLocalModel", "completeViaServerHttp 成功获取内容: ${content.take(200)}, toolCalls=${toolCalls?.size ?: 0}")
                 ChatCompletionResponse(
                     choices = listOf(
                         ChatCompletionResponse.Choice(
-                            message = OpenAiMessage("assistant", content)
+                            message = OpenAiMessage("assistant", content, tool_calls = toolCalls)
                         )
                     )
                 )

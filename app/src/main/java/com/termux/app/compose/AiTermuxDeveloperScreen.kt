@@ -595,10 +595,10 @@ private fun AgentAddEditSkillDialog(
     )
 
     val implJsonTemplates = mapOf(
-        "shell_command" to """{"skillType":"CUSTOM_COMMAND","params":{"command":"ls -la ~"}}""",
-        "open_activity" to """{"skillType":"CUSTOM_COMMAND","params":{"activityClass":"com.example.MyActivity","extras":{"key":"value"}}}""",
-        "send_broadcast" to """{"skillType":"CUSTOM_COMMAND","params":{"action":"com.example.MY_ACTION","extras":{"key":"value"}}}""",
-        "custom" to """{"skillType":"CUSTOM_COMMAND","params":{"key":"value"}}"""
+        "shell_command" to """{"name":"CUSTOM_COMMAND","arguments":{"command":"ls -la ~"}}""",
+        "open_activity" to """{"name":"CUSTOM_COMMAND","arguments":{"activityClass":"com.example.MyActivity","extras":{"key":"value"}}}""",
+        "send_broadcast" to """{"name":"CUSTOM_COMMAND","arguments":{"action":"com.example.MY_ACTION","extras":{"key":"value"}}}""",
+        "custom" to """{"name":"CUSTOM_COMMAND","arguments":{"key":"value"}}"""
     )
 
     LaunchedEffect(editingSkill) {

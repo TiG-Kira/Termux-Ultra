@@ -1034,7 +1034,6 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
      * 一次 AI 回合：发消息给 AI → 流式显示回复 → 执行技能 → 结果回传 AI → 循环
      */
     private suspend fun processAiTurn(ctx: Context, userText: String) {
-        var currentUserText = userText
         cancelled = false
         // 被幻觉拦截的技能卡片（skillType -> params key），用于重输出时去重
         var hallucinatedSkillKeys: Set<String> = emptySet()
@@ -1060,6 +1059,23 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
         val contextMessages = AiTermuxPrefs.getContextMessages(ctx)
         val maxTokens = AiTermuxPrefs.getMaxTokens(ctx)
 
+        // 原生 tool calling 的本轮协议消息：user → assistant(tool_calls) → tool 结果 → ...
+        // 只在本次 processAiTurn 内维护；历史轮次仍从 UI messages 里的纯文本重建。
+        val historyBeforeTurn: List<OpenAiMessage> = synchronized(messages) {
+            messages.dropLast(1)
+                .filter { (it.role == "user" || it.role == "assistant") && it.content.isNotBlank() }
+                .takeLast(contextMessages)
+                .map {
+                    OpenAiMessage(
+                        role = it.role,
+                        content = it.content,
+                        reasoning_content = if (it.role == "assistant") it.reasoningContent?.takeIf { rc -> rc.isNotBlank() } else null
+                    )
+                }
+        }
+        val turnApiMessages = mutableListOf<OpenAiMessage>()
+        turnApiMessages.add(OpenAiMessage("user", userText))
+
         // 构建一次 System Prompt，后续迭代复用
         val baseSystemPrompt = AiTermuxPrefs.buildFullSystemPrompt(ctx)
         // 备用在线模式专用：不含训练教训记忆块
@@ -1071,9 +1087,9 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
 1. 仔细阅读 [检测到不规范输出] 消息中的问题描述
 2. 只纠正有问题的部分，保持之前正确的回复和技能卡片
 3. 在纠正位置继续输出剩余内容，不要从头开始
-4. 仅输出技能卡片 + 一句自然语言说明
+4. 仅使用原生 skill 工具调用 + 一句自然语言说明
 5. 不要编造执行结果、不要声称操作已完成、不要添加伪造的结果段落
-6. 如果之前被拦截过相同的技能卡片，不要重复输出
+6. 如果之前被拦截过相同的技能调用，不要重复发起
 """.trimIndent()
 
         for (round in 1..maxRounds) {
@@ -1092,14 +1108,8 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
             }
             val apiMsgs = mutableListOf<OpenAiMessage>()
             apiMsgs.add(OpenAiMessage("system", systemPrompt))
-            synchronized(messages) {
-                messages.dropLast(1).takeLast(contextMessages).forEach {
-                    if (it.role == "user" || it.role == "assistant") {
-                        apiMsgs.add(OpenAiMessage(it.role, it.content))
-                    }
-                }
-            }
-            apiMsgs.add(OpenAiMessage("user", currentUserText))
+            apiMsgs.addAll(historyBeforeTurn)
+            apiMsgs.addAll(turnApiMessages)
 
             // 先放一个空的 assistant 消息用于流式填充
             val streamMsgId = "stream_${System.currentTimeMillis()}_${Math.random()}"
@@ -1120,6 +1130,7 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
             var streamError: String? = null
             var wasCancelled = false
             var streamFinishReason: String? = null
+            var replyToolCalls: List<OpenAiToolCall> = emptyList()
 
             val providerConfig: AiProviderConfig = if (config.providerConfig.provider == "local" && !useLocalModel) {
                 val fb = AiTermuxPrefs.getFallbackOnlineConfig(ctx)
@@ -1136,7 +1147,8 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
             }
 
             AiApiClient.chatStream(ctx, providerConfig, apiMsgs, { cancelled }, 
-                forceLocal = forceLocal, forceOnline = forceOnline).collect { chunk ->
+                forceLocal = forceLocal, forceOnline = forceOnline,
+                tools = AiTermuxSkillTool.definitions()).collect { chunk ->
                 when (chunk) {
                     is StreamChunk.Reasoning -> {
                         reasoningText += chunk.delta
@@ -1184,10 +1196,10 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         synchronized(messages) {
                             val idx = messages.indexOfFirst { it.id == streamMsgId }
                             if (idx >= 0) {
-                                // 流式显示时隐藏 [END_TURN] 标记
-                                val displayText = replyText.replace("[END_TURN]", "").trimEnd()
+                                // 原生 tool calling 下正文就是给用户看的纯文本，不再剥离任何旧式标记
+                                val displayText = replyText.trimEnd()
                                 messages[idx] = messages[idx].copy(
-                                    content = SkillExecutor.stripSkillBlocks(displayText).ifBlank { displayText },
+                                    content = displayText,
                                     preparingStatus = null
                                 )
                             }
@@ -1195,6 +1207,12 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     }
                     is StreamChunk.Done -> {
                         replyText = chunk.fullText
+                        // 个别 OpenAI 兼容端点会省略 tool_call id：补齐稳定 id 才能回传 role=tool 结果
+                        replyToolCalls = chunk.toolCalls.mapIndexed { index, call ->
+                            if (call.id.isNullOrBlank()) {
+                                call.copy(id = "call_${round}_${index}_${System.currentTimeMillis()}")
+                            } else call
+                        }
                         rawResponseText = chunk.rawResponse
                         val finishReason = chunk.finishReason
                         streamFinishReason = finishReason
@@ -1260,13 +1278,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 }
                 persistConversations(ctx)
                 // 自动续生：告诉 AI 跳过思考直接输出
-                currentUserText = "[你的深度思考因 token 限制被截断了。请跳过思考过程，直接输出最终回复（包括需要的技能卡片）。]"
+                turnApiMessages.add(OpenAiMessage("user", "[你的深度思考因 token 限制被截断了。请跳过思考过程，直接输出最终回复（包括需要的 skill 工具调用）。]"))
                 streamFinishReason = null
                 continue
             }
 
             // 如果只有思考内容没有回复文本（非截断原因），中断并保存原始响应用于调试
-            if (replyText.isBlank() && reasoningText.isNotBlank()) {
+            if (replyText.isBlank() && replyToolCalls.isEmpty() && reasoningText.isNotBlank()) {
                 android.util.Log.e("AiTermux", "AI 思考完成但未输出文本，保存原始响应用于调试")
                 synchronized(messages) {
                     val idx = messages.indexOfFirst { it.id == streamMsgId }
@@ -1290,10 +1308,8 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 synchronized(messages) {
                     val idx = messages.indexOfFirst { it.id == streamMsgId }
                     if (idx >= 0) {
-                        val cleaned = replyText.replace("[END_TURN]", "").trimEnd()
-                        val hasSkills = SkillExecutor.parseSkillBlocks(cleaned).isNotEmpty()
                         messages[idx] = messages[idx].copy(
-                            content = if (hasSkills) SkillExecutor.stripSkillBlocks(cleaned).ifBlank { cleaned } else cleaned,
+                            content = replyText.trimEnd(),
                             reasoningContent = reasoningText,
                             reasoningDone = reasoningText.isNotBlank(),
                             rawResponse = rawResponseText
@@ -1301,13 +1317,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     }
                 }
                 persistConversations(ctx)
-                currentUserText = "[你的回复因 token 限制被截断了。请从截断处继续完成剩余内容。]"
+                turnApiMessages.add(OpenAiMessage("user", "[你的回复因 token 限制被截断了。请从截断处继续完成剩余内容。]"))
                 streamFinishReason = null
                 continue
             }
 
             // 如果流式返回的是空内容（无思考也无回复），显示诊断信息而非静默删除
-            if (replyText.isBlank()) {
+            if (replyText.isBlank() && replyToolCalls.isEmpty()) {
                 android.util.Log.e("AiTermux", "AI returned empty output with no content and no reasoning")
                 synchronized(messages) {
                     val idx = messages.indexOfFirst { it.id == streamMsgId }
@@ -1322,27 +1338,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 return
             }
 
-            // === 预解析技能块（用于交叉验证，防止正则遗漏导致的误判）===
-            val preParsedSkills = SkillExecutor.parseSkillBlocks(replyText)
-            val preParsedCount = preParsedSkills.size
+            // === 解析 API 原生 tool_calls（系统只识别原生调用，旧文本调用格式已全部删除）===
+            val parsedCalls = SkillExecutor.parseToolCalls(replyToolCalls)
+            val toolCallCount = parsedCalls.size
 
-            // === 假输出检测（传入预解析数量进行交叉验证）===
-            val fakeCheck = SkillExecutor.detectFakeOutput(replyText, preParsedCount, ctx)
-
-            // 二次校验：预解析到技能块时，只保留与「有卡片」场景真正相关的禁令。
-            // 禁令 4/6/7/8 判的是「没卡片却声称做过」，有卡片时天然不成立；
-            // 禁令 1 的「未识别到技能类型」是正则兜底误判，同样放行。
-            val finalViolations = if (preParsedCount > 0 && fakeCheck.isFake) {
-                fakeCheck.violations.filter { v ->
-                    when (violationCode(v)) {
-                        4, 6, 7, 8 -> false
-                        1 -> !v.contains("未识别到技能类型")
-                        else -> true
-                    }
-                }
-            } else {
-                fakeCheck.violations
-            }
+            // === 假输出检测（通过原生 tool_calls 数量确认本轮是否真的发起了技能调用）===
+            val fakeCheck = SkillExecutor.detectFakeOutput(replyText, toolCallCount, ctx)
+            val finalViolations = fakeCheck.violations
 
             if (finalViolations.isNotEmpty()) {
                 android.util.Log.e("AiTermux", "检测到 AI 假输出（第${hallucinationRetryCount + 1}次）: $finalViolations")
@@ -1363,11 +1365,9 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                     // 继续执行下面的技能解析和执行逻辑，跳过幻觉检测
                     // 不设置 continue，让代码走到下面的正常流程
                 } else {
-                    // 保存被拦截的技能卡片 key，用于重输出时去重
-                    hallucinatedSkillKeys = preParsedSkills.map { (st, params) ->
-                        "$st:$params"
-                    }.toSet()
-                    hallucinatedTotalCount = preParsedSkills.size
+                    // 保存被拦截的技能调用 key，用于重输出时去重
+                    hallucinatedSkillKeys = parsedCalls.map { it.dedupeKey }.toSet()
+                    hallucinatedTotalCount = parsedCalls.size
                     hallucinationRetryCount++
 
                     // 替换流式消息为警告
@@ -1384,7 +1384,7 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
                     val shortReason = finalViolations.firstOrNull() ?: "违反输出规范"
                     val originalReplyPreview = replyText.take(300) + if (replyText.length > 300) "..." else ""
-                    currentUserText = buildString {
+                    turnApiMessages.add(OpenAiMessage("user", buildString {
                         appendLine("[检测到不规范输出] $shortReason")
                         appendLine()
                         appendLine("以下是你刚才的回复片段：")
@@ -1395,13 +1395,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         appendLine("请针对以上问题进行纠正：")
                         appendLine("1. 仔细阅读禁令内容，理解哪里违反了规范")
                         appendLine("2. 只纠正有问题的部分，不要推翻全部内容")
-                        appendLine("3. 保持之前正确的回复和技能卡片")
+                        appendLine("3. 保持之前正确的回复和技能调用")
                         appendLine("4. 在纠正位置继续输出剩余内容")
                         if (hallucinatedSkillKeys.isNotEmpty()) {
                             appendLine()
-                            appendLine("注意：之前检测到 ${hallucinatedTotalCount} 个有问题的技能卡片，不要重复输出它们。")
+                            appendLine("注意：之前检测到 ${hallucinatedTotalCount} 个有问题的技能调用，不要重复发起它们。")
                         }
-                    }
+                    }))
                     continue
                 }
             }
@@ -1409,43 +1409,16 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
             // 更新最终消息（可能包含技能卡片）
             // 注意：以下所有处理仅基于 replyText（实际回复内容），
             // reasoningContent（深度思考）不参与任何检测/解析/执行逻辑
-            // 智能完成检测：不依赖 [END_TURN]，无技能调用即视为回复完毕
-            val cleanedReply = replyText.replace("[END_TURN]", "").trimEnd()
-            val plainText = SkillExecutor.stripSkillBlocks(cleanedReply)
-            val skills = SkillExecutor.parseSkillBlocks(cleanedReply)
-            val hasSkills = skills.isNotEmpty()
+            // 智能完成检测：没有任何原生 tool_calls 即视为回复完毕
+            val plainText = replyText.trimEnd()
+            val skills = parsedCalls
 
-
-            // === 检测 AI 创造的新工具（new_tool 标签）===
-            val newToolBlocks = SkillExecutor.parseNewToolBlocks(replyText)
-            for (toolData in newToolBlocks) {
-                try {
-                    val savedSkill = AiTermuxPrefs.saveNewTool(ctx, toolData)
-                    if (savedSkill != null) {
-                        android.util.Log.i("AiTermux", "新技能已保存: ")
-                        synchronized(messages) {
-                            val idx2 = messages.indexOfFirst { it.id == streamMsgId }
-                            if (idx2 >= 0) {
-                                val currentContent = messages[idx2].content
-                                messages[idx2] = messages[idx2].copy(
-                                    content = currentContent + "\n\n🛠️ AI 创造了新技能: **** - ",
-                                    isWarning = false
-                                )
-                            }
-                        }
-                    }
-                } catch (e: Exception) {
-                    android.util.Log.e("AiTermux", "Failed to save new tool", e)
-                }
-            }
-
-            // === 去重检查 1：与之前被幻觉拦截的技能卡片比较 ===
-            val newSkills = mutableListOf<Pair<String, JsonObject>>()
-            val skippedSkills = mutableListOf<Pair<String, JsonObject>>()
+            // === 去重检查 1：与之前被幻觉拦截的技能调用比较 ===
+            val newSkills = mutableListOf<SkillToolCall>()
+            val skippedSkills = mutableListOf<SkillToolCall>()
 
             for (skill in skills) {
-                val key = "${skill.first}:${skill.second}"
-                if (key in hallucinatedSkillKeys) {
+                if (skill.dedupeKey in hallucinatedSkillKeys) {
                     skippedSkills.add(skill)
                 } else {
                     newSkills.add(skill)
@@ -1454,10 +1427,10 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
             // === 去重检查 2：与已执行的历史比较，检测 AI 重复执行同一操作 ===
             // 不再自动跳过：改为在执行前询问用户是否继续（见下方执行循环）。
-            val trulyNewSkills = mutableListOf<Pair<String, JsonObject>>()
+            val trulyNewSkills = mutableListOf<SkillToolCall>()
             val pendingDupKeys = mutableSetOf<String>()
             for (skill in newSkills) {
-                val key = "${skill.first}:${skill.second}"
+                val key = skill.dedupeKey
                 if (key in executedHistory) {
                     // 已执行过的相同操作：保留到执行列表，但先询问用户是否继续
                     pendingDupKeys.add(key)
@@ -1468,7 +1441,7 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
             // 检查连续相同技能，检测 AI 陷入循环
             if (trulyNewSkills.size == 1 && lastSkillKey != null) {
-                if (trulyNewSkills[0].first + ":" + trulyNewSkills[0].second == lastSkillKey) {
+                if (trulyNewSkills[0].dedupeKey == lastSkillKey) {
                     consecutiveSameSkill++
                 } else {
                     consecutiveSameSkill = 1
@@ -1490,7 +1463,7 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 }
                 persistConversations(ctx)
                 // 用简短消息告诉 AI 不要再重复
-                currentUserText = "[系统] 你连续多次输出了相同的技能，请直接回答用户的问题，不要重复执行已完成的操作。"
+                turnApiMessages.add(OpenAiMessage("user", "[系统] 你连续多次发起了相同的技能调用，请直接回答用户的问题，不要重复执行已完成的操作。"))
                 // 重置连续计数，防止立即再次触发
                 consecutiveSameSkill = 0
                 lastSkillKey = null
@@ -1499,6 +1472,7 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
 
             // 用 trulyNewSkills 替换 newSkills 用于后续执行
             val skillsToExecute = trulyNewSkills
+            val toolResultMessages = mutableListOf<OpenAiMessage>()
 
             // 如果有被跳过的卡片，显示提示
             if (skippedSkills.isNotEmpty()) {
@@ -1515,9 +1489,9 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                         )
                     }
                 }
-                // 为每个被跳过的卡片显示"已跳过"卡片
-                for ((skStr, _) in skippedSkills) {
-                    val sk = runCatching { SkillType.valueOf(skStr) }.getOrNull()
+                // 为每个被跳过的卡片显示"已跳过"卡片，并给对应的 tool_call 回传结果
+                for (skippedCall in skippedSkills) {
+                    val sk = runCatching { SkillType.valueOf(skippedCall.skillType) }.getOrNull()
                     val skipCard = SkillCardData(
                         skillType = sk ?: SkillType.RUN_COMMAND,
                         title = "已跳过（重复执行）",
@@ -1535,6 +1509,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                             )
                         )
                     }
+                    toolResultMessages.add(
+                        OpenAiMessage(
+                            role = "tool",
+                            content = "[技能结果] ${skippedCall.skillType} 已跳过：该调用与之前被拦截的技能调用重复，未执行。",
+                            tool_call_id = skippedCall.toolCallId
+                        )
+                    )
                 }
                 persistConversations(ctx)
             }
@@ -1604,14 +1585,39 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 return
             }
             var needsUserInput = false
-            val allResultTexts = mutableListOf<String>()
-            var executedSkillTypes = mutableListOf<SkillType>()
 
-            for ((skillTypeStr, params) in skillsToExecute) {
+            for (skill in skillsToExecute) {
                 // 停止信号在技能之间也要生效：技能执行可能耗时几十秒，不能等它跑完才判定
                 if (cancelled) break
 
-                val key = "$skillTypeStr:$params"
+                val skillTypeStr = skill.skillType
+                val params = skill.params
+                val callId = skill.toolCallId
+
+                // 非法调用（未知工具 / 非法 JSON / 未知技能名）也要回传对应的 tool 结果，避免协议缺项
+                if (!skill.isValid) {
+                    val invalidMsg = skill.error ?: "技能调用参数不合法"
+                    android.util.Log.w("AiTermux", "无效的 skill 工具调用：$invalidMsg")
+                    synchronized(messages) {
+                        messages.add(
+                            ChatMessage(
+                                role = "assistant",
+                                content = "⚠️ 技能调用无效：$invalidMsg"
+                            )
+                        )
+                    }
+                    toolResultMessages.add(
+                        OpenAiMessage(
+                            role = "tool",
+                            content = "[技能结果] 失败：$invalidMsg",
+                            tool_call_id = callId
+                        )
+                    )
+                    persistConversations(ctx)
+                    continue
+                }
+
+                val key = skill.dedupeKey
                 // === 重复操作确认：已执行过的相同操作，执行前先询问用户 ===
                 var confirmId: String? = null
                 var reuseCard = false
@@ -1654,6 +1660,13 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                                 )
                             }
                         }
+                        toolResultMessages.add(
+                            OpenAiMessage(
+                                role = "tool",
+                                content = "[技能结果] ${skillTypeStr} 已跳过：用户选择不执行该重复操作。",
+                                tool_call_id = callId
+                            )
+                        )
                         persistConversations(ctx)
                         continue
                     }
@@ -1730,39 +1743,42 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 }
 
                 val actualSkillType = result.skillCard?.skillType ?: st ?: SkillType.RUN_COMMAND
-                executedSkillTypes.add(actualSkillType)
 
                 // 记录执行的技能 key 到历史，用于检测重复
-                val execKey = "$skillTypeStr:$params"
+                val execKey = skill.dedupeKey
                 executedHistory.add(execKey)
                 if (executedHistory.size > maxHistorySize) {
                     executedHistory.removeAt(0)
                 }
                 lastSkillKey = execKey
 
+                val resultCard = result.skillCard ?: SkillCardData(
+                    skillType = actualSkillType,
+                    title = if (result.success) "执行成功" else "执行失败",
+                    description = result.message,
+                    status = if (result.success) SkillStatus.COMPLETED else SkillStatus.FAILED
+                )
                 synchronized(messages) {
                     val idx = messages.indexOfLast { it.id == tempId }
                     if (idx >= 0) {
-                        val resultCard = result.skillCard ?: SkillCardData(
-                            skillType = actualSkillType,
-                            title = if (result.success) "执行成功" else "执行失败",
-                            description = result.message,
-                            status = if (result.success) SkillStatus.COMPLETED else SkillStatus.FAILED
-                        )
                         messages[idx] = messages[idx].copy(
                             content = if (result.success) "" else "⚠️ 执行出错",
                             skillCard = resultCard
                         )
-
-                        if (resultCard.skillType == SkillType.ASK_USER) {
-                            needsUserInput = true
-                            persistConversations(ctx)
-                            break
-                        }
-
-                        allResultTexts.add(buildSkillResultText(resultCard, result.message))
                     }
                 }
+                if (resultCard.skillType == SkillType.ASK_USER) {
+                    needsUserInput = true
+                    persistConversations(ctx)
+                    break
+                }
+                toolResultMessages.add(
+                    OpenAiMessage(
+                        role = "tool",
+                        content = buildSkillResultText(resultCard, result.message),
+                        tool_call_id = callId
+                    )
+                )
                 persistConversations(ctx)
                 withContext(Dispatchers.IO) { kotlinx.coroutines.delay(150) }
             }
@@ -1771,23 +1787,27 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
                 return
             }
 
-            // 原「所有技能都需点击执行则终止」的判断已移除：技能在 SkillExecutor.executeSkill
-            // 里是真实执行的（不存在等用户点击才跑的卡片），而真正需要用户介入的分支
-            // （危险操作确认 / ASK_USER）已由上面的 needsUserInput 提前结束一轮。
-            // 保留该判断会让默认（非无限制）模式下的多步任务执行完第一条命令就被截断。
-
-            val allResultsText = allResultTexts.joinToString("\n")
-            currentUserText = if (allResultsText.isNotBlank()) {
-                "[技能执行完成，请根据以下执行结果继续回复用户：]\n$allResultsText"
-            } else {
-                ""
+            // 原生 tool calling 协议：assistant(tool_calls) → 每个 tool_call 对应的 role=tool 结果。
+            // 下一次请求把这一组消息原样带上，模型基于真实结果继续推理。
+            turnApiMessages.add(
+                OpenAiMessage(
+                    role = "assistant",
+                    content = plainText,
+                    tool_calls = replyToolCalls.map { it.copy(index = null) },
+                    reasoning_content = reasoningText.takeIf { it.isNotBlank() }
+                )
+            )
+            // tool 结果消息与 assistant.tool_calls 保持同序（部分 OpenAI 兼容端点要求顺序一致）
+            val remainingToolResults = toolResultMessages.toMutableList()
+            val orderedToolResults = replyToolCalls.mapNotNull { call ->
+                val idx = remainingToolResults.indexOfFirst { it.tool_call_id == call.id }
+                if (idx >= 0) remainingToolResults.removeAt(idx) else null
             }
+            turnApiMessages.addAll(
+                if (orderedToolResults.size == replyToolCalls.size) orderedToolResults else toolResultMessages
+            )
         }
     }
-
-    /** 从「【禁令N】…」格式的违规描述中提取禁令编号 */
-    private fun violationCode(violation: String): Int? =
-        Regex("""【禁令(\d+)】""").find(violation)?.groupValues?.getOrNull(1)?.toIntOrNull()
 
     /**
      * 计算两个字符串的相似度（基于最长公共子序列比率）

@@ -644,12 +644,13 @@ object AiOllamaManager {
         result.success
     }
 
-    /** 使用 Ollama 进行流式推理 */
+    /** 使用 Ollama 进行流式推理（支持原生 function calling：tools / tool_calls） */
     fun chatStreamOllama(
         modelName: String,
         messages: List<OpenAiMessage>,
         temperature: Float = 0.7f,
-        isCancelled: () -> Boolean
+        isCancelled: () -> Boolean,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): Flow<StreamChunk> = flow {
         if (!isOllamaRunning()) {
             // 尝试启动服务
@@ -662,12 +663,30 @@ object AiOllamaManager {
         }
 
         val url = java.net.URL("http://127.0.0.1:$OLLAMA_PORT/api/chat")
-        
+        val gson = com.google.gson.Gson()
+
+        // Ollama /api/chat 的 assistant.tool_calls 的 arguments 要求是 JSON 对象而非字符串，
+        // 这里把内部 OpenAI 形态的 OpenAiMessage 适配成 Ollama 请求消息。
         val requestMessages = messages.map { m ->
-            linkedMapOf("role" to m.role, "content" to m.content)
+            val map = linkedMapOf<String, Any?>("role" to m.role, "content" to m.content)
+            if (m.role == "tool") map["tool_name"] = AiTermuxSkillTool.NAME
+            if (!m.tool_calls.isNullOrEmpty()) {
+                map["tool_calls"] = m.tool_calls.map { tc ->
+                    val argsObj = runCatching {
+                        com.google.gson.JsonParser.parseString(tc.function?.arguments.orEmpty()).asJsonObject
+                    }.getOrNull() ?: com.google.gson.JsonObject()
+                    linkedMapOf(
+                        "function" to linkedMapOf(
+                            "name" to (tc.function?.name ?: ""),
+                            "arguments" to argsObj
+                        )
+                    )
+                }
+            }
+            map
         }
-        
-        val reqBody = linkedMapOf(
+
+        val reqBody = linkedMapOf<String, Any?>(
             "model" to modelName,
             "messages" to requestMessages,
             "stream" to true,
@@ -675,8 +694,8 @@ object AiOllamaManager {
                 "temperature" to temperature
             )
         )
-        
-        val gson = com.google.gson.Gson()
+        if (tools.isNotEmpty()) reqBody["tools"] = tools
+
         val bodyBytes = gson.toJson(reqBody).toByteArray(Charsets.UTF_8)
 
         var conn: java.net.HttpURLConnection? = null
@@ -702,8 +721,10 @@ object AiOllamaManager {
 
             val reader = java.io.BufferedReader(java.io.InputStreamReader(conn.inputStream, Charsets.UTF_8))
             val fullText = StringBuilder()
+            val toolCalls = mutableListOf<OpenAiToolCall>()
+            var finishReason: String? = null
             var line: String?
-            
+
             while (true) {
                 if (isCancelled()) {
                     emit(StreamChunk.Cancelled)
@@ -711,23 +732,49 @@ object AiOllamaManager {
                 }
                 line = reader.readLine()
                 if (line == null) break
-                
+
                 runCatching {
                     val json = gson.fromJson(line, java.util.LinkedHashMap::class.java)
                     val message = json["message"] as? Map<*, *>
                     val content = message?.get("content") as? String
                     val done = json["done"] as? Boolean ?: false
-                    
+                    (json["done_reason"] as? String)?.takeIf { it.isNotBlank() }
+                        ?.let { finishReason = it }
+
                     if (!content.isNullOrEmpty()) {
                         fullText.append(content)
                         emit(StreamChunk.Content(content))
                     }
-                    
+
+                    val rawToolCalls = message?.get("tool_calls") as? List<*>
+                    if (rawToolCalls != null) {
+                        for (raw in rawToolCalls) {
+                            val tcMap = raw as? Map<*, *> ?: continue
+                            val fn = tcMap["function"] as? Map<*, *> ?: continue
+                            val fnName = fn["name"] as? String ?: continue
+                            val rawArgs = fn["arguments"]
+                            val argsJson = when (rawArgs) {
+                                is String -> rawArgs
+                                null -> "{}"
+                                else -> gson.toJson(rawArgs)
+                            }
+                            val tcId = (tcMap["id"] as? String)?.takeIf { it.isNotBlank() }
+                                ?: "call_${System.currentTimeMillis()}_${toolCalls.size}"
+                            toolCalls.add(
+                                OpenAiToolCall(
+                                    id = tcId,
+                                    type = "function",
+                                    function = OpenAiToolFunction(name = fnName, arguments = argsJson)
+                                )
+                            )
+                        }
+                    }
+
                     if (done) break
                 }
             }
-            
-            emit(StreamChunk.Done(fullText = fullText.toString()))
+
+            emit(StreamChunk.Done(fullText = fullText.toString(), finishReason = finishReason, toolCalls = toolCalls))
         } catch (e: Exception) {
             Log.e(TAG, "Ollama 流式推理失败", e)
             emit(StreamChunk.Error("Ollama 推理失败: ${e.message ?: e.javaClass.simpleName}"))

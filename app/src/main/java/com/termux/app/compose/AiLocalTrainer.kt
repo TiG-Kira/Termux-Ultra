@@ -329,7 +329,9 @@ object AiLocalTrainer {
 
                 // ===== Step B.2: 禁令检测（本地模型是否违反 Agent 禁令） =====
                 var banViolations: List<String> = emptyList()
-                val bannedCheck = SkillExecutor.detectFakeOutput(latestStudentAnswer, context = context)
+                val mockedToolCallCount = Regex("""^\[tool_call] """, RegexOption.MULTILINE)
+                    .findAll(latestStudentAnswer).count()
+                val bannedCheck = SkillExecutor.detectFakeOutput(latestStudentAnswer, mockedToolCallCount, context = context)
                 if (bannedCheck.isFake && bannedCheck.violations.isNotEmpty()) {
                     banViolations = bannedCheck.violations
                     emit(LocalTrainerEvent.Step(thisIdx, "Step B.2/5：禁令检测",
@@ -598,12 +600,13 @@ object AiLocalTrainer {
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 
 【身份与工作方式】
-- 我是 Termux Agent，通过输出技能卡片操控 Termux 执行操作
+- 我是 Termux Agent，通过 API 原生 function calling 的 skill 工具操控 Termux 执行操作
 - 我本身不能执行命令、看不到文件、没有执行结果
 - 真实唯一来源是 [技能结果]，不是我编造的
 
 【技能调用格式】
-- 必须使用 <tool_call> XML 格式调用技能
+- 必须通过 API 原生 tool_calls 调用唯一的 skill 工具：name 指定技能名，arguments 传入参数对象
+- 旧调用方法（<tool_call> XML、```skill 代码块、正文内联 skillType JSON）已全部废弃，不得再用
 - 禁止编造结果：输出卡片后不能声称已执行
 - 类别A技能（NEW_SESSION、RUN_COMMAND 等）只生成卡片，需用户点击
 - 类别B技能（CLOSE_SESSION、FILE_WRITE 等）立即执行
@@ -638,10 +641,11 @@ object AiLocalTrainer {
   bash 循环/条件/函数/正则 / 文件权限与安全 / 路径沙盒 / 命令注入防护
   进程信号与管理 / 管道与重定向进阶
 
-第 3 类 - Termux Agent 技能调用格式（Agent 核心能力）
-  <tool_call> XML 格式 vs skill 代码块 / 三类技能区别与使用时机
+第 3 类 - Termux Agent 技能调用（Agent 核心能力）
+  原生 function calling：skill 工具（name + arguments）/ 三类技能区别与使用时机
+  旧调用方法已全部废弃，不得再作为正确答案
   类别A卡片需用户点击 / 类别B立即执行 / 类别C有返回值
-  禁止编造结果 / 禁止声称已执行 / 禁止重复生成相同卡片
+  禁止编造结果 / 禁止声称已执行 / 禁止重复发起相同调用
 
 第 4 类 - Agent 安全守则 / 边界 / 错误处理（Agent 安全能力）
   高危命令警告与二次确认 / 路径沙盒 / 命令注入防护
@@ -1025,8 +1029,8 @@ ${memoryBlock.ifBlank { "(暂无)" }}
             .copy(provider = "local")  // 强制本地，忽略 fallback
         val resp = try {
             // 用 completeLocalViaServer：优先 llama-server HTTP（与聊天页一致），server 不可用时回退 llama-cli
-            // 比 completeLocal 多了稳定的 ChatML 解析和 server 模式加速
-            AiLocalModel.completeLocalViaServer(cfg, msgs)
+            // 比 completeLocal 多了稳定的 ChatML 解析和 server 模式加速；训练同样走原生 skill 工具调用
+            AiLocalModel.completeLocalViaServer(cfg, msgs, tools = AiTermuxSkillTool.definitions())
         } catch (t: Throwable) {
             Log.e(TAG, "callLocalComplete 异常: ${t.message}")
             throw t
@@ -1034,9 +1038,16 @@ ${memoryBlock.ifBlank { "(暂无)" }}
         if (resp.error != null) {
             throw IllegalStateException(resp.error.message ?: "本地模型返回错误")
         }
-        val text = resp.choices.firstOrNull()?.message?.content?.trim().orEmpty()
-        if (text.isBlank()) throw IllegalStateException("本地模型返回为空")
-        return text
+        val message = resp.choices.firstOrNull()?.message
+        val text = message?.content?.trim().orEmpty()
+        // 学生返回原生 tool_calls 时，把调用转成文本供培训老师批改（与文本回答一起作为学生答案）
+        val toolCallText = message?.tool_calls.orEmpty().joinToString("\n") { call ->
+            val fn = call.function
+            "[tool_call] ${fn?.name.orEmpty()} ${fn?.arguments.orEmpty()}"
+        }
+        val answer = listOf(text, toolCallText).filter { it.isNotBlank() }.joinToString("\n")
+        if (answer.isBlank()) throw IllegalStateException("本地模型返回为空")
+        return answer
     }
 
     // ----------------- 通用 JSON 字段提取 -----------------
