@@ -12,7 +12,6 @@ import android.location.LocationManager
 import com.google.gson.Gson
 import com.google.gson.JsonObject
 import com.google.gson.JsonParser
-import com.google.gson.JsonPrimitive
 import com.termux.app.TermuxService
 import com.termux.app.TermuxActivity
 import com.termux.app.activities.QemuVmActivity
@@ -154,173 +153,9 @@ object SkillExecutor {
         return null
     }
 
-    /** 从 AI 回复内容中解析技能块（支持多种代码块标记、直接 JSON、以及行业标准 tool_call 格式） */
-    fun parseSkillBlocks(content: String): List<Pair<String, JsonObject>> {
-        val results = mutableListOf<Pair<String, JsonObject>>()
-        val seen = mutableSetOf<String>()
-
-        fun add(type: String?, params: JsonObject?) {
-            val raw = type?.trim()?.uppercase() ?: return
-            if (!isValidSkillType(raw)) return
-            val p = params ?: JsonObject()
-            val key = canonicalSkillKey(raw, p)
-            if (seen.add(key)) results.add(raw to p)
-        }
-
-        // 策略 1: 匹配 ```skill / ```json / ```javascript 等代码块包裹的 JSON
-        // 宽容的正则：允许 closing ``` 前没有换行符
-        val blockPattern = Regex(
-            """```[a-zA-Z]*\s*\r?\n([\s\S]*?)[\r\n]*```""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        for (match in blockPattern.findAll(content)) {
-            val jsonStr = match.groupValues.getOrNull(1)?.trim() ?: continue
-            try {
-                val json = JsonParser.parseString(jsonStr).asJsonObject
-                add(json.get("skillType")?.asString, json.getAsJsonObject("params"))
-            } catch (_: Exception) { }
-        }
-
-        // 策略 2: 解析行业标准 <tool_call> XML 格式
-        val toolCallPattern = Regex("""<tool_call>([\s\S]*?)</tool_call>""", RegexOption.DOT_MATCHES_ALL)
-        val namePattern = Regex("""<tool_name>\s*([\s\S]*?)\s*</tool_name>""", RegexOption.DOT_MATCHES_ALL)
-        val paramPattern = Regex(
-            """<parameter\s+name\s*=\s*["']([^"']+)["']\s*>([\s\S]*?)</parameter>""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        for (match in toolCallPattern.findAll(content)) {
-            val block = match.groupValues.getOrNull(1)?.trim() ?: continue
-            val nameMatch = namePattern.find(block) ?: continue
-            val params = JsonObject()
-            paramPattern.findAll(block).forEach { pm ->
-                val pname = pm.groupValues[1].trim()
-                val pval = pm.groupValues[2].trim()
-                runCatching { params.add(pname, JsonPrimitive(pval)) }
-            }
-            add(nameMatch.groupValues[1], params)
-        }
-
-        // 策略 3: 直接在文本中查找包含 skillType 的 JSON 对象（兜底）
-        if (results.isEmpty()) {
-            val jsonPattern = Regex("""\{[^{}]*"skillType"[^{}]*\}""", RegexOption.DOT_MATCHES_ALL)
-            for (match in jsonPattern.findAll(content)) {
-                try {
-                    val json = JsonParser.parseString(match.value.trim()).asJsonObject
-                    add(json.get("skillType")?.asString, json.getAsJsonObject("params"))
-                } catch (_: Exception) { }
-            }
-        }
-
-        return results
-    }
-
-    /**
-     * 技能去重键：XML 格式的参数全是字符串、JSON 格式可能带数字/布尔，
-     * 直接比较 JsonObject 会让同一调用的两种写法算出不同键，因此统一归一化。
-     */
-    private fun canonicalSkillKey(skillType: String, params: JsonObject): String {
-        val sb = StringBuilder(skillType)
-        params.entrySet().sortedBy { it.key }.forEach { (key, value) ->
-            sb.append('|').append(key).append('=')
-            sb.append(if (value.isJsonPrimitive) value.asString else value.toString())
-        }
-        return sb.toString()
-    }
-
-    /** 解析 <new_tool> 块，提取 AI 自主创造的新技能 */
-    fun parseNewToolBlocks(content: String): List<Map<String, String>> {
-        val results = mutableListOf<Map<String, String>>()
-        val pattern = Regex(
-            """<new_tool>([\s\S]*?)</new_tool>""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        for (match in pattern.findAll(content)) {
-            val block = match.groupValues.getOrNull(1)?.trim() ?: continue
-            val tool = mutableMapOf<String, String>()
-            val tagPattern = Regex(
-                """<(tool_name|description|system_prompt|skill_json|implementation_type)>[\s\S]*?</\1>""",
-                RegexOption.DOT_MATCHES_ALL
-            )
-            for (tagMatch in tagPattern.findAll(block)) {
-                val tagName = tagMatch.groupValues[1].trim()
-                val tagStart = tagMatch.value.indexOf(">") + 1
-                val tagEnd = tagMatch.value.lastIndexOf("</")
-                val tagValue = if (tagStart >= 0 && tagEnd > tagStart) {
-                    tagMatch.value.substring(tagStart, tagEnd).trim()
-                } else ""
-                tool[tagName] = tagValue
-            }
-            if (tool.containsKey("tool_name") && tool["tool_name"]!!.isNotBlank()) {
-                results.add(tool)
-            }
-        }
-        return results
-    }
-
-    private fun isValidSkillType(type: String): Boolean {
-        return try {
-            SkillType.valueOf(type.uppercase())
-            true
-        } catch (_: Exception) {
-            false
-        }
-    }
-
-    /** 提取技能块以外的纯文本回复，过滤 AI 编造的伪造结果 */
-    fun stripSkillBlocks(content: String): String {
-        var result = content
-
-        // 1. 移除所有包含 skillType 的代码块（使用宽容的正则）
-        val blockPattern = Regex(
-            """```[a-zA-Z]*\s*\r?\n([\s\S]*?)[\r\n]*```""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        result = blockPattern.replace(result) { match ->
-            val jsonStr = match.groupValues.getOrNull(1)?.trim() ?: return@replace match.value
-            try {
-                val json = JsonParser.parseString(jsonStr).asJsonObject
-                val skillType = json.get("skillType")?.asString
-                if (skillType != null && skillType.isNotBlank()) "" else match.value
-            } catch (_: Exception) {
-                match.value
-            }
-        }
-
-        // 2. 移除所有 <tool_call> 行业标准格式块
-        val toolCallStrip = Regex(
-            """<tool_call>([\s\S]*?)</tool_call>""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        result = toolCallStrip.replace(result, "").trim()
-
-        // 3. 移除直接内联的 JSON 技能对象
-        val jsonPattern = Regex("""\{[^{}]*"skillType"[^{}]*\}""", RegexOption.DOT_MATCHES_ALL)
-        result = jsonPattern.replace(result, "").trim()
-
-        // 4. 过滤 AI 编造的伪造结果段落
-        //    删除以 "技能执行结果"、"技能名称:"、"操作:"、"状态:" 开头的伪造结果块
-        val fakeResultPattern = Regex(
-            """[\r\n]*[*_#\s]*技能执行结果[*_#\s]*[\r\n]+[\s\S]*?(?=[\r\n]{2,}|$)""",
-            RegexOption.IGNORE_CASE
-        )
-        result = fakeResultPattern.replace(result, "")
-
-        // 5. 过滤以 "技能名称:"、"操作:"、"状态:" 等开头的连续伪造行
-        val fakeLinePattern = Regex(
-            """^[*_#\s]*(技能名称|操作(?:说明)?|状态(?:说明)?|详细信息)[:：].*$""",
-            RegexOption.MULTILINE
-        )
-        result = fakeLinePattern.replace(result, "")
-
-        // 6. 过滤 AI 虚构的 "---" 分隔线（在伪造结果上下文中）
-        val separatorPattern = Regex("""^[*_#\s]*-{3,}[*_#\s]*$""", RegexOption.MULTILINE)
-        result = separatorPattern.replace(result, "")
-
-        // 7. 清理残留的空行
-        result = result.replace(Regex("""\n{3,}"""), "\n\n")
-
-        return result.trim()
-    }
+    /** 解析模型返回的原生 tool_calls（只识别 skill 工具；旧文本协议已全部废弃，不再解析）。 */
+    fun parseToolCalls(toolCalls: List<OpenAiToolCall>): List<SkillToolCall> =
+        toolCalls.map { AiTermuxSkillTool.parse(it) }
 
     /**
      * 检测 AI 回复中的假输出（幻觉）。
@@ -328,138 +163,18 @@ object SkillExecutor {
      * - AI 声称操作已执行/已完成
      * - AI 编造了执行结果/输出文本
      * - AI 假装看到了文件列表/进程信息等
-     * - AI 在技能卡片后添加了伪造的结果段落
      *
      * @param content AI 回复的完整文本
-     * @param preParsedSkillCount 预先解析到的技能块数量（用于交叉验证，避免正则遗漏导致误判）
+     * @param toolCallCount 本轮原生 tool_calls 的数量（>0 说明确实发起了技能调用）
      */
-    fun detectFakeOutput(content: String, preParsedSkillCount: Int = -1, context: Context? = null): FakeOutputCheck {
+    fun detectFakeOutput(content: String, toolCallCount: Int = 0, context: Context? = null): FakeOutputCheck {
         val violations = mutableListOf<String>()
         val lower = content.lowercase()
+        val hasSkillCalls = toolCallCount > 0
 
-        // ---------- 统一的技能块检测（与 parseSkillBlocks 保持一致）----------
-
-        // 策略 1: 匹配 ```skill / ```json 等代码块包裹的 JSON（更宽容的正则）
-        // 允许 AI 输出中 closing ``` 前没有换行符的情况
-        val blockRegex = Regex(
-            """```[a-zA-Z]*\s*\r?\n([\s\S]*?)[\r\n]*```""",
-            RegexOption.DOT_MATCHES_ALL
-        )
-        val blockMatches = blockRegex.findAll(content).toList()
-
-        // 策略 2: 直接在文本中查找包含 skillType 的 JSON 对象（兜底）
-        val inlineRegex = Regex("""\{[^{}]*"skillType"[^{}]*\}""", RegexOption.DOT_MATCHES_ALL)
-        val inlineMatches = inlineRegex.findAll(content).toList()
-
-        // 合并去重的技能块范围
-        data class BlockRange(val first: Int, val last: Int)
-        val allRanges = mutableListOf<BlockRange>()
-
-        for (m in blockMatches) {
-            val jsonStr = m.groupValues.getOrNull(1)?.trim() ?: continue
-            try {
-                val json = JsonParser.parseString(jsonStr).asJsonObject
-                val skillType = json.get("skillType")?.asString
-                if (skillType != null && skillType.isNotBlank()) {
-                    allRanges.add(BlockRange(m.range.first, m.range.last))
-                }
-            } catch (_: Exception) { }
-        }
-        for (m in inlineMatches) {
-            try {
-                val json = JsonParser.parseString(m.value).asJsonObject
-                val skillType = json.get("skillType")?.asString
-                if (skillType != null && skillType.isNotBlank()) {
-                    // 内联 JSON 的范围就是它自身
-                    allRanges.add(BlockRange(m.range.first, m.range.last))
-                }
-            } catch (_: Exception) { }
-        }
-
-        val hasSkillBlocks = allRanges.isNotEmpty() || preParsedSkillCount > 0
-
-        // 如果预先解析到技能块但本函数正则没匹配到，以预先解析为准
-        val effectiveHasSkills = if (preParsedSkillCount >= 0 && preParsedSkillCount > 0) true else hasSkillBlocks
-
-        // ---------- 禁令 1-3：检查技能卡片之后是否有伪造结果 ----------
-        if (hasSkillBlocks && allRanges.isNotEmpty()) {
-            // 获取最后一个技能块的结束位置
-            val lastBlockEnd = allRanges.maxOf { it.last }
-            val afterBlock = content.substring(lastBlockEnd.coerceAtMost(content.length - 1)).trim()
-
-            if (afterBlock.isNotBlank()) {
-                // 禁令 1：伪造的执行结果描述
-                // 仅检查真正可疑的模式（捏造具体数据），排除 AI 对技能执行的合法描述
-                val fabricatedDataPatterns = listOf(
-                    """共\s+\d+\s+个""",
-                    """\d+\s+个会话""",
-                    """\d+\s+个文件""",
-                    """\d+\s+个进程""",
-                    "共找到",
-                    "运行中进程",
-                )
-                var foundFake = false
-                for (pattern in fabricatedDataPatterns) {
-                    if (Regex(pattern).containsMatchIn(afterBlock)) {
-                        violations.add("【禁令1】技能卡片后存在伪造的执行结果描述（包含「$pattern」）")
-                        foundFake = true
-                        break
-                    }
-                }
-                if (!foundFake) {
-                    val commonDescPatterns = listOf(
-                        "执行结果", "已执行", "已完成", "执行成功", "执行完毕",
-                        "技能结果", "skill result", "详细信息",
-                        "操作说明", "结果说明",
-                        "正在读取", "正在检查", "正在扫描",
-                        "输出", "output", "结果如下"
-                    )
-                    for (pattern in commonDescPatterns) {
-                        if (afterBlock.contains(pattern, ignoreCase = true)) {
-                            val skillTypesInBlock = mutableListOf<String>()
-                            for (r in allRanges) {
-                                try {
-                                    val json = JsonParser.parseString(
-                                        content.substring(r.first, r.last).trim()
-                                    ).asJsonObject
-                                    skillTypesInBlock.add(json.get("skillType")?.asString ?: "")
-                                } catch (_: Exception) { }
-                            }
-                            if (skillTypesInBlock.isEmpty()) {
-                                violations.add("【禁令1】技能卡片后存在可疑的执行结果描述（包含「$pattern」但未识别到技能类型）")
-                            }
-                            break
-                        }
-                    }
-                }
-
-                // 禁令 2：伪造的系统/文件信息
-                val fakeInfoPatterns = listOf(
-                    "/proc/", "/data/data/com.termux", "qemu-system",
-                    "进程列表", "内存使用", "磁盘空间",
-                    "uptime", "load average", "cpu usage"
-                )
-                for (pattern in fakeInfoPatterns) {
-                    if (afterBlock.contains(pattern, ignoreCase = true)) {
-                        violations.add("【禁令2】技能卡片后存在伪造的系统/文件信息（包含「$pattern」）")
-                        break
-                    }
-                }
-
-                // 禁令 3：伪造的分隔线 + 结果段落
-                if (Regex("""-{3,}""").containsMatchIn(afterBlock) &&
-                    (afterBlock.contains("技能") || afterBlock.contains("结果") || afterBlock.contains("输出"))) {
-                    violations.add("【禁令3】技能卡片后存在伪造的分隔线和结果段落")
-                }
-            }
-        }
-
-        // ---------- 禁令 4/6/7/8：仅在确认无技能块时才检查 ----------
-        // 使用 effectiveHasSkills 进行交叉验证：如果预解析有技能，即使正则没匹配到也跳过这些检查
-        if (!effectiveHasSkills) {
-            val noSkillViolations = mutableListOf<String>()
-
-            // 禁令 4：假装执行了操作但无技能卡片
+        // ---------- 禁令 4/6/7/8：仅在确认没有任何技能调用时才检查 ----------
+        if (!hasSkillCalls) {
+            // 禁令 4：假装执行了操作但没有任何技能调用
             // 使用更具体的模式组合，避免误判 AI 对技能执行的合法描述
             val fakeActionPatterns = listOf(
                 "已创建.*(文件|会话|进程|目录)",
@@ -475,7 +190,7 @@ object SkillExecutor {
             )
             for (pattern in fakeActionPatterns) {
                 if (Regex(pattern, RegexOption.IGNORE_CASE).containsMatchIn(content)) {
-                    noSkillViolations.add("【禁令4】回复声称操作「$pattern」但未输出任何技能卡片")
+                    violations.add("【禁令4】回复声称操作「$pattern」但未发起任何技能调用")
                     break
                 }
             }
@@ -490,19 +205,19 @@ object SkillExecutor {
             )
             for (pattern in confidentHollowPatterns) {
                 if (lower.contains(pattern)) {
-                    noSkillViolations.add("【禁令6】自信式幻觉：声称「$pattern」但未提供任何技能或真实依据")
+                    violations.add("【禁令6】自信式幻觉：声称「$pattern」但未提供任何技能或真实依据")
                     break
                 }
             }
 
-            // 禁令 7：捏造技能
+            // 禁令 7：捏造不存在的技能
             val fakeSkillPatterns = listOf(
                 "技能卡片", "智能日程", "天气查询", "外卖下单",
                 "快递查询", "语音助手", "翻译技能", "搜索技能",
             )
             for (pattern in fakeSkillPatterns) {
                 if (lower.contains(pattern) && lower.contains("已")) {
-                    noSkillViolations.add("【禁令7】捏造不存在的技能：「$pattern」")
+                    violations.add("【禁令7】捏造不存在的技能：「$pattern」")
                     break
                 }
             }
@@ -510,52 +225,33 @@ object SkillExecutor {
             // 禁令 8：提供解决方案式幻觉
             val solutionPattern = Regex("(解决方案|解决方法|解决办法)[\\s\\S]*?(请在|您可以|建议你|建议您)", RegexOption.IGNORE_CASE)
             if (solutionPattern.containsMatchIn(content) && content.length > 200) {
-                noSkillViolations.add("【禁令8】逃避执行：不使用技能执行操作，反而提供用户自行操作的\"解决方案\"")
+                violations.add("【禁令8】逃避执行：不使用技能执行操作，反而提供用户自行操作的\"解决方案\"")
             }
-
-            violations.addAll(noSkillViolations)
         }
 
         // ---------- 禁令 5：虚构的命令/系统输出 ----------
-        // 即使有技能块，也要检查技能块之外是否有伪造输出
         // 无限制模式下跳过禁令5，由用户自行评判
-        if (context != null && isUnlimitedMode(context)) {
-            // 无限制模式：跳过禁令5检测
-        } else {
-        val fakeOutputPatterns = listOf(
-            """\[D\]\s+\S+""",
-            """\[F\]\s+\S+""",
-            """total\s+\d+""",
-            """^\s*\d+\s+\S+\s+\S+""",
-            """PID\s+USER\s+COMMAND""",
-            """/proc/\d+/status""",
-            """MemTotal|MemFree|MemAvailable""",
-            """[<>]\s*[0-9a-fA-F]+\s*bytes""",
-            """\d+\s+imported""",
-            """\d+\s+not upgraded""",
-            """Setting up\s+""",
-            """Processing triggers""",
-        )
-        for (pattern in fakeOutputPatterns) {
-            if (Regex(pattern, RegexOption.MULTILINE).containsMatchIn(content)) {
-                // 如果有技能块，检查伪造输出是否在技能块范围内
-                if (hasSkillBlocks && allRanges.isNotEmpty()) {
-                    val firstBlockStart = allRanges.minOf { it.first }
-                    val lastBlockEnd = allRanges.maxOf { it.last }
-                    val insideBlocks = content.substring(
-                        firstBlockStart.coerceAtLeast(0),
-                        lastBlockEnd.coerceAtMost(content.length - 1)
-                    ).contains(pattern)
-                    if (!insideBlocks) {
-                        violations.add("【禁令5】回复包含虚构的命令/系统输出")
-                        break
-                    }
-                } else {
+        if (context == null || !isUnlimitedMode(context)) {
+            val fakeOutputPatterns = listOf(
+                """\[D\]\s+\S+""",
+                """\[F\]\s+\S+""",
+                """total\s+\d+""",
+                """^\s*\d+\s+\S+\s+\S+""",
+                """PID\s+USER\s+COMMAND""",
+                """/proc/\d+/status""",
+                """MemTotal|MemFree|MemAvailable""",
+                """[<>]\s*[0-9a-fA-F]+\s*bytes""",
+                """\d+\s+imported""",
+                """\d+\s+not upgraded""",
+                """Setting up\s+""",
+                """Processing triggers""",
+            )
+            for (pattern in fakeOutputPatterns) {
+                if (Regex(pattern, RegexOption.MULTILINE).containsMatchIn(content)) {
                     violations.add("【禁令5】回复包含虚构的命令/系统输出")
                     break
                 }
             }
-        }
         }
 
         return FakeOutputCheck(violations.isNotEmpty(), violations)
@@ -2691,7 +2387,8 @@ object AiApiClient {
     private fun callOnlineChatStream(
         config: AiProviderConfig,
         messages: List<OpenAiMessage>,
-        isCancelled: () -> Boolean
+        isCancelled: () -> Boolean,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): Flow<StreamChunk> = flow {
         try {
             val baseUrl = config.apiBaseUrl.trimEnd('/')
@@ -2701,7 +2398,8 @@ object AiApiClient {
                 messages = messages,
                 temperature = config.temperature,
                 stream = true,
-                max_tokens = config.maxTokens
+                max_tokens = config.maxTokens,
+                tools = tools.ifEmpty { null }
             )
             val body = Gson().toJson(bodyObj)
 
@@ -2736,6 +2434,17 @@ object AiApiClient {
             var inThinkBlock = false
             var thinkTagBuffer = StringBuilder()
             var hasSentReasoningDone = false
+            val toolCallAcc = sortedMapOf<Int, ToolCallAccumulator>()
+            fun accumulatedToolCalls(): List<OpenAiToolCall> = toolCallAcc.map { (index, acc) ->
+                OpenAiToolCall(
+                    id = acc.id.ifBlank { "call_${System.currentTimeMillis()}_$index" },
+                    type = "function",
+                    function = OpenAiToolFunction(
+                        name = acc.name.toString(),
+                        arguments = acc.arguments.toString()
+                    )
+                )
+            }
 
             while (true) {
                 if (isCancelled()) {
@@ -2749,7 +2458,8 @@ object AiApiClient {
                     emit(StreamChunk.Done(
                         fullContent.toString(),
                         fullReasoning.toString(),
-                        rawResponse.toString()
+                        rawResponse.toString(),
+                        toolCalls = accumulatedToolCalls()
                     ))
                     break
                 }
@@ -2768,7 +2478,8 @@ object AiApiClient {
                     emit(StreamChunk.Done(
                         fullContent.toString(),
                         fullReasoning.toString(),
-                        rawResponse.toString()
+                        rawResponse.toString(),
+                        toolCalls = accumulatedToolCalls()
                     ))
                     break
                 }
@@ -2788,7 +2499,10 @@ object AiApiClient {
                             emit(StreamChunk.Reasoning(reasoningContent))
                         }
 
-                        val contentPart = delta?.get("content")?.asString
+                        val contentElement = delta?.get("content")
+                        val contentPart = if (contentElement != null && contentElement.isJsonPrimitive) {
+                            contentElement.asString
+                        } else null
                         if (contentPart != null && contentPart.isNotBlank()) {
                             android.util.Log.d("AiTermux", "content delta (len=${contentPart.length}): ${contentPart.take(80)}${if (contentPart.length > 80) "..." else ""}")
 
@@ -2819,6 +2533,24 @@ object AiApiClient {
                             }
                         }
 
+                        // 原生 function calling：增量累积 tool_calls（按 index 归并 id / name / arguments 分片）
+                        val toolCallsElement = delta?.get("tool_calls")
+                        if (toolCallsElement != null && toolCallsElement.isJsonArray) {
+                            for (tcElement in toolCallsElement.asJsonArray) {
+                                if (!tcElement.isJsonObject) continue
+                                val tcObj = tcElement.asJsonObject
+                                val index = tcObj.get("index")?.takeIf { it.isJsonPrimitive }?.asInt ?: 0
+                                val acc = toolCallAcc.getOrPut(index) { ToolCallAccumulator() }
+                                tcObj.get("id")?.takeIf { it.isJsonPrimitive }?.asString
+                                    ?.takeIf { it.isNotBlank() }?.let { acc.id = it }
+                                val fn = tcObj.get("function")?.takeIf { it.isJsonObject }?.asJsonObject
+                                fn?.get("name")?.takeIf { it.isJsonPrimitive }?.asString
+                                    ?.let { acc.name.append(it) }
+                                fn?.get("arguments")?.takeIf { it.isJsonPrimitive }?.asString
+                                    ?.let { acc.arguments.append(it) }
+                            }
+                        }
+
                         val finishReason = choices.get(0).asJsonObject.get("finish_reason")?.asString
                         if (finishReason != null && finishReason != "null") {
                             android.util.Log.d("AiTermux", "finish_reason=$finishReason, hasContent=$hasContent")
@@ -2830,7 +2562,8 @@ object AiApiClient {
                                 fullContent.toString(),
                                 fullReasoning.toString(),
                                 rawResponse.toString(),
-                                finishReason
+                                finishReason,
+                                toolCalls = accumulatedToolCalls()
                             ))
                             break
                         }
@@ -2884,7 +2617,8 @@ object AiApiClient {
         messages: List<OpenAiMessage>,
         isCancelled: () -> Boolean,
         forceLocal: Boolean = false,
-        forceOnline: Boolean = false
+        forceOnline: Boolean = false,
+        tools: List<OpenAiToolDefinition> = emptyList()
     ): Flow<StreamChunk> {
         val useLocal = if (forceOnline) false else if (forceLocal) true else config.provider == "local"
         if (useLocal) {
@@ -2904,7 +2638,7 @@ object AiApiClient {
                             // 自动选择第一个已安装的模型
                             AiTermuxPrefs.setSelectedOllamaModel(context, installedModels.first())
                             emit(StreamChunk.Prepare("已自动选择 ${installedModels.first()} 模型，正在推理…", null))
-                            AiOllamaManager.chatStreamOllama(installedModels.first(), messages, config.temperature, isCancelled)
+                            AiOllamaManager.chatStreamOllama(installedModels.first(), messages, config.temperature, isCancelled, tools)
                         } else {
                             emit(StreamChunk.Error("请先在设置页面安装并选择 Ollama 模型。进入「设置 → 本地大模型 → Ollama 模型」下载模型后重试。"))
                             return@flow
@@ -2915,10 +2649,10 @@ object AiApiClient {
                             emit(StreamChunk.Error("Ollama 尚未安装。请先进入「设置 → 本地大模型」安装 Ollama 后再试。"))
                             return@flow
                         }
-                        AiOllamaManager.chatStreamOllama(ollamaModel, messages, config.temperature, isCancelled)
+                        AiOllamaManager.chatStreamOllama(ollamaModel, messages, config.temperature, isCancelled, tools)
                     }
                 } else {
-                    AiLocalModel.chatStreamLocal(config, messages, isCancelled)
+                    AiLocalModel.chatStreamLocal(config, messages, isCancelled, tools)
                 }
 
                 localFlow.collect { chunk ->
@@ -2957,12 +2691,12 @@ object AiApiClient {
             )
                 val warnText = "⚠️ 本地模型调用失败：${localErrMsg}。\n已自动切换到备用在线模型，请稍候...\n\n"
                 emit(StreamChunk.Content(warnText))
-                callOnlineChatStream(fbProvider, messages, isCancelled).collect { inner ->
+                callOnlineChatStream(fbProvider, messages, isCancelled, tools).collect { inner ->
                     emit(inner)
                 }
             }.flowOn(Dispatchers.IO)
         }
-        return callOnlineChatStream(config, messages, isCancelled)
+        return callOnlineChatStream(config, messages, isCancelled, tools)
     }
 }
 
@@ -3056,6 +2790,13 @@ private fun processContentDelta(
     )
 }
 
+/** 流式 tool_calls 增量的累积器：id / name / arguments 都可能被拆成多个分片到达。 */
+private class ToolCallAccumulator {
+    var id: String = ""
+    val name = StringBuilder()
+    val arguments = StringBuilder()
+}
+
 /** 流式响应的分片类型 */
 sealed class StreamChunk {
     data class Content(val delta: String) : StreamChunk()
@@ -3063,7 +2804,14 @@ sealed class StreamChunk {
     data object ReasoningDone : StreamChunk()
     /** 本地模型准备阶段（加载模型、启动进程等），一旦有 Reasoning 或 Content 到达就自动清除 UI */
     data class Prepare(val status: String, val detailLine: String? = null) : StreamChunk()
-    data class Done(val fullText: String, val fullReasoning: String = "", val rawResponse: String = "", val finishReason: String? = null) : StreamChunk()
+    data class Done(
+        val fullText: String,
+        val fullReasoning: String = "",
+        val rawResponse: String = "",
+        val finishReason: String? = null,
+        /** 本轮 assistant 返回的原生 tool_calls（没有则为空） */
+        val toolCalls: List<OpenAiToolCall> = emptyList()
+    ) : StreamChunk()
     data class Error(val message: String) : StreamChunk()
     object Cancelled : StreamChunk()
 }

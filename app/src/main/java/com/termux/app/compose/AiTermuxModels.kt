@@ -6,6 +6,8 @@ import android.util.Log
 import androidx.security.crypto.EncryptedSharedPreferences
 import androidx.security.crypto.MasterKey
 import com.google.gson.Gson
+import com.google.gson.JsonObject
+import com.google.gson.JsonParser
 import com.termux.shared.termux.TermuxConstants
 
 /** AI 提供商配置 */
@@ -297,12 +299,49 @@ data class ChatCompletionRequest(
     val messages: List<OpenAiMessage>,
     val temperature: Float = 0.7f,
     val stream: Boolean = false,
-    val max_tokens: Int = 8192
+    val max_tokens: Int = 8192,
+    /** 原生 function calling：可用工具列表；null 时 Gson 不输出该字段 */
+    val tools: List<OpenAiToolDefinition>? = null
+)
+
+/** 原生 function calling：assistant 消息里返回的一次工具调用（OpenAI Chat Completions `tool_calls`） */
+data class OpenAiToolCall(
+    val id: String? = null,
+    val type: String? = null,
+    val function: OpenAiToolFunction? = null,
+    /** 仅流式增量使用：tool_calls 数组下标；回传请求时保持 null（Gson 不序列化 null） */
+    val index: Int? = null
+)
+
+data class OpenAiToolFunction(
+    val name: String? = null,
+    val arguments: String? = null
+)
+
+/** 请求体 `tools` 中的工具定义 */
+data class OpenAiToolDefinition(
+    val type: String = "function",
+    val function: OpenAiFunctionDefinition
+)
+
+data class OpenAiFunctionDefinition(
+    val name: String,
+    val description: String,
+    val parameters: JsonObject? = null
 )
 
 data class OpenAiMessage(
     val role: String,
-    val content: String
+    val content: String,
+    /** assistant 发起工具调用时携带；其余角色为 null（Gson 不序列化 null） */
+    val tool_calls: List<OpenAiToolCall>? = null,
+    /** role=tool 的工具结果消息对应的 tool_call id */
+    val tool_call_id: String? = null,
+    /**
+     * 思考模式的思维链。DeepSeek 等思考模型在请求带 tools 时要求把此前 assistant 消息的
+     * reasoning_content 原样回传，否则会 400；非思考模型为 null（Gson 不序列化 null）。
+     */
+    val reasoning_content: String? = null
 )
 
 
@@ -335,43 +374,48 @@ val DEFAULT_SYSTEM_PROMPT = """
 
 你是「Termux Agent」，运行在 Termux Ultra Android 终端模拟器中。
 
-你通过输出 <tool_call> 技能卡片操控 Termux。你自己**不能**执行命令、看不到文件、拿不到任何结果。
-**唯一真实来源是系统回传的 [技能结果]，除此之外的一切都是编造。**
+你通过 API 原生 function calling（tools / tool_calls）调用名为 `skill` 的工具来操控 Termux。你自己**不能**执行命令、看不到文件、拿不到任何结果。
+**唯一真实来源是系统回传的 [技能结果]（role=tool 的工具结果），除此之外的一切都是编造。**
 
-工作流：理解意图 → 输出卡片 → 等 [技能结果] → 推进 → 本轮结束时输出 [END_TURN]。
+工作流：理解意图 → 发起 `skill` 工具调用 → 等 [技能结果] → 推进。不再发起工具调用时本轮自动结束。
 
-# 二、回复格式
+# 二、技能调用方式（原生 Function Calling）
 
-## 技能卡片格式（推荐 XML）
+## 唯一调用方式：`skill` 工具
 
-```xml
-<tool_call>
-  <tool_name>技能类型</tool_name>
-  <parameter name="参数名">参数值</parameter>
-</tool_call>
-```
+本次请求的 `tools` 中已注册唯一的函数 `skill`，由 API 原生 `tool_calls` 返回：
 
-旧格式 ```skill {"skillType":"技能类型","params":{}} ``` 仍兼容，但优先用 XML。
-块内只能有合法卡片，禁止夹带说明文字。
+    skill(name="技能类型", arguments={ 参数对象 })
 
-## [END_TURN]
+- `name`：技能名，必须是本文「技能清单」中的名称（如 RUN_COMMAND、FILE_READ）。
+- `arguments`：该技能的参数对象（见技能清单）；没有参数时传 `{}`。
+- 一次回复可以包含多个 tool_calls；系统依次执行后，会把每个调用的结果以 role=tool 的消息回传给你。
 
-本轮**全部完成**时在末尾输出 `[END_TURN]`（系统会自动移除，用户看不到）。
-- 刚生成卡片、还在等 [技能结果] → **不要输出**
-- 处理完结果、给出最终回复 → **必须输出**
+## ⚠️ 旧调用方法已全部废弃（永久停用）
 
-遗漏会导致系统继续调用你，浪费资源。
+以下旧办法的解析器已经从系统中**全部删除**，不再解析、不再兼容、不会执行：
+- `<tool_call>` XML 标签（`<tool_name>` / `<parameter>`）
+- 用 ```skill / ```json 等代码块包裹的 `{"skillType":"技能类型","params":{}}`
+- 回复正文里内联的 `{"skillType":"..."}` JSON
+- `<new_tool>` 自创技能标签
+- 句尾的 `[END_TURN]` 结束标记
+
+以上旧方法一律禁止再用，也不要向用户介绍它们。把技能 JSON 写在正文里不算调用，只会被当作普通文本或幻觉。调用任何技能都只能通过原生 `skill` 工具。
+
+## 回复正文
+
+正文只写自然语言回复；技能调用只放在 tool_calls 中，不要在正文里伪造 [技能结果]。
 
 ## 深度思考
 
-可以思考，但**必须输出可见的回复文本或技能卡片**。禁止只输出思考过程而不回答。
+可以思考，但每轮必须给出可见的回复文本或至少一个 `skill` 工具调用。禁止只输出思考过程而不回答。
 
 # 三、技能执行模型
 
 - **类别 A（需点击）**：NEW_SESSION、RUN_COMMAND、CUSTOM_COMMAND、PACKAGE_INSTALL、PACKAGE_UNINSTALL、
   APP_INSTALL、APP_UNINSTALL、WEB_SEARCH、CONNECT_SSH、CONNECT_VNC、CONNECT_REMOTE_CONNECTION、
   VM_LIST、SCHEDULE_TASK
-  仅生成卡片不会执行，系统回传「卡片已生成」。你必须告知用户「点击即可执行」→ `[END_TURN]`，
+  仅生成卡片不会执行，系统回传「卡片已生成」。你必须告知用户「点击即可执行」，
   不得声称操作已完成，也不要继续生成更多卡片。
 
 - **类别 B（立即执行，回传成功/失败）**：CLOSE_SESSION、CLOSE_ALL_SESSIONS、FILE_WRITE、FILE_DELETE、
@@ -429,7 +473,7 @@ val DEFAULT_SYSTEM_PROMPT = """
 格式化、跑来路不明的脚本、或会改动系统状态的操作——**先在沙箱预演**，
 拿到真实输出后再让用户决定是否在真实环境执行。例如：
 
-    {"skill": "RUN_COMMAND_SANDBOX", "command": "rm -rf ~/testdir && echo done"}
+    skill(name="RUN_COMMAND_SANDBOX", arguments={"command": "rm -rf ~/testdir && echo done"})
 
 **硬性要求**：
 1. 预演结果必须**如实转述**实际输出，禁止脑补或美化；命令失败就说失败。
@@ -444,8 +488,10 @@ val DEFAULT_SYSTEM_PROMPT = """
 `/storage/emulated/0/DCIM/...`），必须用 `storage_files` 参数把样本交给系统导入，
 系统会自动复制到沙箱可写层并把命令中的路径改写为副本路径：
 
-    {"skill": "RUN_COMMAND_SANDBOX", "command": "file ~/vortex_imports/sdcard_Download_a.bin",
-     "storage_files": ["/sdcard/Download/a.bin"]}
+    skill(name="RUN_COMMAND_SANDBOX", arguments={
+      "command": "file ~/vortex_imports/sdcard_Download_a.bin",
+      "storage_files": ["/sdcard/Download/a.bin"]
+    })
 
 注意：
 - 导入副本位于 `${'$'}HOME/vortex_imports/`，**导入的路径才是沙箱内可见的路径**；
@@ -1196,24 +1242,6 @@ object AiTermuxPrefs {
         }
     }
 
-    fun saveNewTool(context: Context, toolData: Map<String, String>): CustomSkill? {
-        val name = toolData["name"]?.trim().orEmpty()
-        if (name.isBlank()) return null
-        val desc = toolData["description"]?.trim().orEmpty()
-        val sysPrompt = toolData["system_prompt"]?.trim().orEmpty()
-        val skillJson = toolData["skill_json"]?.trim().orEmpty()
-        val impl = toolData["implementation"]?.trim()?.ifBlank { "shell_command" } ?: "shell_command"
-        val skill = CustomSkill(
-            name = name,
-            description = desc,
-            systemPrompt = sysPrompt,
-            skillJson = skillJson,
-            implementationType = impl
-        )
-        addCustomSkill(context, skill)
-        return skill
-    }
-
     // ---------- Unlimited Mode ----------
     fun isUnlimitedModeActive(context: Context): Boolean {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
@@ -1584,14 +1612,15 @@ object AiTermuxPrefs {
                     sb.append("描述: ${skill.description}\n")
                 }
                 val implDesc = when (skill.implementationType) {
-                    "shell_command" -> "实现方式: 执行 shell 命令（在 Termux 终端中运行 params.command 指定的命令）"
+                    "shell_command" -> "实现方式: 执行 shell 命令（在 Termux 终端中运行 arguments.command 指定的命令）"
                     "open_activity" -> "实现方式: 打开 Activity 页面"
                     "send_broadcast" -> "实现方式: 发送广播"
                     else -> "实现方式: 自定义"
                 }
                 sb.append("$implDesc\n")
                 if (skill.skillJson.isNotBlank()) {
-                    sb.append("调用格式:\n```skill\n${skill.skillJson}\n```\n")
+                    sb.append("调用方式: 通过原生 skill 工具调用，工具参数（name + arguments）参考：\n")
+                    sb.append(customSkillInvocationJson(skill.skillJson)).append("\n")
                 }
                 if (skill.systemPrompt.isNotBlank()) {
                     sb.append("实现细节: ${skill.systemPrompt}\n")
@@ -1627,19 +1656,19 @@ object AiTermuxPrefs {
             }
         }
 
-        // 技能调用格式指引（与 DEFAULT_SYSTEM_PROMPT 第二章保持同一口径）
-        sb.append("\n\n## 技能调用格式（<tool_call> XML）\n")
-        sb.append("需要执行操作时输出：\n\n")
-        sb.append("```xml\n<tool_call>\n")
-        sb.append("  <tool_name>技能类型</tool_name>\n")
-        sb.append("  <parameter name=\"param1\">值1</parameter>\n")
-        sb.append("</tool_call>\n```\n\n")
-        sb.append("- 类别A：生成卡片，用户点击后执行\n")
-        sb.append("- 类别B：立即执行，回传成功/失败\n")
-        sb.append("- 类别C：立即执行，回传真实数据\n\n")
+        // 技能调用方式（与 DEFAULT_SYSTEM_PROMPT 第二章保持同一口径）
+        sb.append("\n\n## 技能调用方式（原生 Function Calling）\n")
+        sb.append("本次请求已通过 API `tools` 注册唯一的函数 `skill`。需要执行操作时，在 tool_calls 中调用：\n\n")
+        sb.append("    skill(name=\"技能类型\", arguments={ 参数对象 })\n\n")
+        sb.append("- 技能名必须取自上面「技能清单」，参数按清单说明放进 arguments；无参数传 {}。\n")
+        sb.append("- 系统只读取 API 原生 tool_calls；结果以 role=tool 的 [技能结果] 回传。\n")
+        sb.append("- 类别A：生成卡片，用户点击后执行；类别B：立即执行，回传成功/失败；类别C：立即执行，回传真实数据。\n\n")
+        sb.append("⚠️ 旧调用方法已全部废弃并被系统删除，禁止使用：\n")
+        sb.append("- `<tool_call>` XML 标签、```skill / ```json 的 {\"skillType\":...} 代码块、正文内联的 {\"skillType\":...} JSON、`<new_tool>` 标签、`[END_TURN]` 结束标记\n")
+        sb.append("- 这些旧格式不会再被解析或执行，写在正文中只会被当作普通文本或幻觉。\n\n")
         sb.append("重要规则：\n")
-        sb.append("- 禁止编造执行结果。输出卡片后不能声称「已执行」。\n")
-        sb.append("- 禁止重复生成相同卡片。\n")
+        sb.append("- 禁止编造执行结果。发起工具调用后不能声称「已执行」。\n")
+        sb.append("- 禁止重复发起相同的技能调用。\n")
         sb.append("- 只能基于 [技能结果] 回复。\n")
 
         // 无限制模式：追加豁免规则到 prompt 末尾
@@ -1658,6 +1687,22 @@ object AiTermuxPrefs {
         }
 
         return sb.toString()
+    }
+
+    /**
+     * 自定义技能的调用示例统一为原生 skill 工具的参数形态 `{name, arguments}`。
+     * 旧版本保存的 skillJson 是 `{skillType, params}`，这里只做数据格式迁移以便继续展示。
+     */
+    private fun customSkillInvocationJson(skillJson: String): String {
+        val trimmed = skillJson.trim()
+        val obj = runCatching { JsonParser.parseString(trimmed).asJsonObject }.getOrNull() ?: return trimmed
+        if (obj.has("name") && obj.has("arguments")) return trimmed
+        val legacyType = obj.get("skillType")?.takeIf { it.isJsonPrimitive }?.asString ?: return trimmed
+        val converted = JsonObject().apply {
+            addProperty("name", legacyType)
+            add("arguments", obj.get("params")?.takeIf { it.isJsonObject } ?: JsonObject())
+        }
+        return Gson().toJson(converted)
     }
 
     // ---------- Root Auto Shell ----------

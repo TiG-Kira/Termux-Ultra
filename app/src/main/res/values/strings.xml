@@ -1409,7 +1409,7 @@
     <string name="exit_code_short">Exit code: %1$s</string>
     <string name="exit_code_dead">Exit code: N</string>
     <string name="clear_agent_history_desc">Clear all chat history of the current Termux Agent</string>
-    <string name="skill_invocation_desc">Invocation (the skillType JSON the AI outputs)</string>
+    <string name="skill_invocation_desc">Invocation (native skill tool: name + arguments JSON)</string>
     <string name="session_display_number">Session %1$s</string>
     <string name="overview_horizontal_cards_desc">When enabled, tip/status cards on the Overview page are shown in horizontal swipe layout</string>
     <string name="custom_skill_create_manage">Create and manage user-defined skill cards (official skills are read-only)</string>

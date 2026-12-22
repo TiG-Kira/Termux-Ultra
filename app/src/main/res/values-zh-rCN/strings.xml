@@ -1234,7 +1234,7 @@
     <string name="exit_code_short">退出代码:%1$s</string>
     <string name="exit_code_dead">退出代码:N</string>
     <string name="clear_agent_history_desc">清空当前 Termux Agent 的全部聊天记录</string>
-    <string name="skill_invocation_desc">调用方式（AI 输出的 skillType 结构）</string>
+    <string name="skill_invocation_desc">调用方式（原生 skill 工具的 name + arguments JSON）</string>
     <string name="session_display_number">会话 %1$s</string>
     <string name="overview_horizontal_cards_desc">开启后总览页的提示/状态卡片以横向滑动形式展示</string>
     <string name="custom_skill_create_manage">创建和管理用户自定义技能卡（官方技能不可修改）</string>
