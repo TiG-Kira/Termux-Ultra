@@ -3,7 +3,7 @@
 [![License: AGPL-3.0](https://img.shields.io/badge/License-AGPL--3.0-blue.svg)](./LICENSE)
 [![Platform: Android](https://img.shields.io/badge/Platform-Android%209.0%2B-green.svg)]()
 [![Based on Termux v0.119.0](https://img.shields.io/badge/Base-Termux%20v0.119.0-orange.svg)](https://github.com/termux/termux-app/releases/tag/v0.119.0-beta.3)
-[![v4.x.x.R13](https://img.shields.io/badge/v4.x.x.R13-stable-brightgreen.svg)](https://github.com/TiG-Kira/Termux-Ultra/releases)
+[![v5.0.4.R15](https://img.shields.io/badge/v5.0.4.R15-stable-brightgreen.svg)](https://github.com/TiG-Kira/Termux-Ultra/releases)
 
 [![Build status](https://github.com/TiG-Kira/Termux-Ultra/actions/workflows/ci.yml/badge.svg)](https://github.com/TiG-Kira/Termux-Ultra/actions)
 [![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-blue.svg)](https://tig-kira.github.io/Termux-Ultra/)
@@ -12,14 +12,14 @@
 
 > ⚠️ 发版策略说明
 当前 Release 分支为 daily 构建：当任何新功能、UI 变更需要发布或调整时，Release 都会触发构建并推送新版本，发版频率较高。
-若您追求稳定，**您不需要跟进每一个 daily 版本**，仅在次版本号升级（如 `3.1.0 → 3.2.0`）或者有标注为紧急修复的更新时进行升级即可。
+若您追求稳定，**您不需要跟进每一个 daily 版本**，仅在次版本号升级（如 `5.0.x → 5.1.0`）或者有标注为紧急修复的更新时进行升级即可。
 
 | 分支 | 基底 | 版本 | 状态 |
 |------|------|------|------|
-| **`main`** 🎯 | 上游 Termux `v0.119.0-beta.3` | 4.x.x.R12 | **正式版主线**，承接功能开发、Bug 修复、架构优化 |
+| **`main`** 🎯 | 上游 Termux `v0.119.0-beta.3` | 5.x.x.R15 | **正式版主线**，承接功能开发、Bug 修复、架构优化 |
 | `archived/corebump/2.x` | 上游 Termux `v0.119.0-beta.3` | 2.0.0.R5 | 📂 归档快照，保留 2.x 内部开发步骤（R5-R9 均基于此版本开发） |
 
-> ✅ **当前主线为 `4.0.4.R12`**，基于上游 Termux v0.119.0，包含 libterminal 引擎、玻璃顶栏、插件系统、Termux Agent、AgentPaw 手机操控引擎等核心功能。
+> ✅ **当前主线为 `5.0.4.R15`**，基于上游 Termux v0.119.0，包含 libterminal 引擎、柔光 / 液态玻璃外观样式、RustDesk、MS-DOS 4.0 模拟器、插件系统、Termux Agent、AgentPaw 手机操控引擎等核心功能。
 > 由于上游长期未更新 Release，内部测试上游 Beta 稳定，将直接作为 0.119.0 基底。
 
 > 注意: 原 1.x 分支开发时间较久，已删除分支且内部归档，不再放置在仓库内。
@@ -36,7 +36,35 @@
 
 ## 最近更新
 
-### Termux Ultra 3.3.x — 🤖 Agent 深度整合（当前主线）
+### Termux Ultra 5.0.4.R15 — 🛠️ Termux Agent 原生 Function Calling 技能调用
+
+> 📅 **2026-12-22**
+
+- **Agent 技能调用改用原生 Function Calling**：所有 Termux Agent 技能统一为 `skill` 工具（`name` + `arguments`），经 OpenAI 兼容 API 的 `tools` / `tool_calls` 调用，结果以 `role=tool` 回传
+- **全链路原生工具调用**：在线 SSE、llama-server（新增 `--jinja`）、Ollama 均支持 `tools` / `tool_calls`；DeepSeek 思考模式回传 `reasoning_content`，本地流补回 `finish_reason`
+- **旧协议彻底下线**：`<tool_call>` XML、旧式 `skill` 代码块、内联 `skillType` JSON、`<new_tool>`、`[END_TURN]` 等旧调用办法与解析器全部删除，System Prompt 明确提示旧方法已全部废弃
+- 自定义技能、本地模型训练与相关提示文案同步迁移到新的 `skill` 工具协议
+
+### Termux Ultra 5.0.x — 🌫️ 柔光玻璃+ 默认、UI v2 与 Agent 稳定性
+
+> 📅 **2026-12-08 ~ 2026-12-20**
+
+- **外观三档**：柔光玻璃+（新默认）/ 液态玻璃 / 经典；玻璃顶栏、底栏、按钮、弹窗、下拉控件统一换新
+- **UI v2 全应用改版**：设计令牌化、组件与文案统一；文件页窄屏导航菜单、终端菜单外点收回等问题修复
+- **顶 / 底栏边缘渐隐与渐进模糊**对齐 Kiba，液态导航栏贴合 iOS 26
+- **Agent 页闪退修复**：柔光玻璃+ 下进入 Termux Agent 必崩的问题修复；子页面缺底色（「柔光墨团」）一并处理
+
+### Termux Ultra 4.x — 🧊 液态玻璃、RustDesk、MS-DOS 与个性化
+
+> 📅 **2026-11-01 ~ 2026-12-08**
+
+- **外观样式系统**：超级柔光（4.1.0）→ 液态玻璃（4.3.0）→ 外观样式铺开到全 app 页面
+- **RustDesk 远程控制**：远程页支持 RustDesk 连接与内嵌会话页（仅 arm64-v8a 原生核心），补齐鼠标 / 键盘输入、画面自适应
+- **MS-DOS 4.0 模拟器**：控制台 / VNC 双入口，动态下载磁盘资产（4.5.0）
+- **Sixel 图形支持**：终端支持 sixel 图像协议，libterminal 升级 4.1.2
+- **其他**：关于页 / OOBE 动态变色背景与渐变 Logo、主页 Tab 横向推屏、miuix 0.9.5-rc02 官方 `miuix-glass` 组件
+
+### Termux Ultra 3.3.x — 🤖 Agent 深度整合
 
 > 📅 **2026-10-05 ~ 2026-10-06**
 
@@ -195,6 +223,7 @@
 - 服务状态检测：持续监控终端运行状态，支持 Wake Lock 保活
 - 内存监控与保护：内存超限时冻结会话，防止数据丢失
 - 会话保活提示：Android 12+ 配合 tmux 实现后台持久化
+- **Sixel 图形支持**：终端可直接渲染 sixel 图像（libterminal 4.1.2）
 
 ### 集成工具管理
 5 款 Termux 插件已内置到应用中，无需额外安装独立 APK，在 `设置` 中按需开关：
@@ -217,6 +246,7 @@
 - **VNC 远程桌面**：基于 AVNC + libvncserver，支持手势缩放、多种输入模式、特殊按键、色彩格式配置，自动扫描本地 VNC 端口
 - **SSH 连接管理**：基于 connectbot sshlib，可保存、编辑、删除多个连接配置，自动安装 `ssh`/`sshpass`
 - **SSH 隧道**：支持本地端口转发、主机密钥验证、多 IP 重试
+- **RustDesk 远程控制**：远程页支持 RustDesk 连接与内嵌会话页（仅 arm64-v8a 原生核心），支持鼠标 / 键盘输入
 - 统一的搜索 UI 与卡片式管理
 
 ### Linux 容器与虚拟机
@@ -224,6 +254,7 @@
 - **QEMU 虚拟机**：支持在容器内或 Termux 内安装 QEMU，提供完整系统虚拟化
 - **QEMU on VNC**：通过 QEMU 启动虚拟机并通过 VNC 显示桌面，支持自定义 VM 配置（CPU、内存、磁盘、ISO）
 - **Seed ISO**：自动生成 seed ISO 用于虚拟机初始化配置
+- **MS-DOS 4.0 模拟器**：控制台 / VNC 双入口，动态下载磁盘资产
 
 ### 资源页（一键部署）
 内置常用环境与服务的一键安装脚本，分为实用工具中心与第三方资源中心：
@@ -270,8 +301,9 @@
 - 自然语言交互：通过对话方式与终端、文件系统、远程连接等交互
 - **多会话**：对话管理页 + 对话页拆分，支持多个会话并存、重命名与删除
 - **后台执行**：离开对话页后回合继续跑完，悬浮气泡显示思考 / 完成状态并拉起页面
-- 技能系统：支持新建/关闭会话、执行命令、文件读写、VNC/SSH 连接、QEMU 虚拟机管理等
-- 多模型支持：兼容 OpenAI API 及自定义端点，可配置 temperature 等参数
+- 技能系统：支持新建/关闭会话、执行命令、文件读写、VNC/SSH 连接、QEMU 虚拟机管理等；统一经原生 Function Calling 的 `skill` 工具（`name` + `arguments`）调用，结果以 `role=tool` 回传
+- 多模型支持：兼容 OpenAI API 及自定义端点，可配置 temperature 等参数；支持 llama.cpp（llama-server / llama-cli）与 Ollama 本地模型
+- **本地模型训练**：可用在线老师对本地模型进行 System Prompt 蒸馏训练
 - **AgentPaw 手机操控**：自动 / 手动两种模式调度 Shell、联网搜索与设备操控工具链；支持 Shizuku 授权与全局停止悬浮按钮
 - 安全机制：危险操作检测（rm -rf、dd、fork bomb 等）与二次确认
 - 上下文感知：可获取会话信息、文件列表、执行结果等实时数据
@@ -288,9 +320,10 @@
 - 页面切换叠加动画与左右切换动画，支持预测式返回
 - 卡片圆角与点击反馈裁剪统一；卡片底色统一走 Miuix `surfaceContainer`，在 Monet 动态取色下自动联动
 - 底部导航避让与边距修正，防止误触
-- 玻璃 / 浮动导航栏效果
+- **外观样式**：柔光玻璃+（默认）/ 液态玻璃 / 经典三档，全 app 顶栏、底栏、弹窗与卡片样式统一
+- **玻璃 / 浮动导航栏**：底栏边缘渐进模糊、渐隐与手势动画对齐 Kiba，液态导航栏贴合 iOS 26
 - **Miuix 玻璃顶栏**：覆盖控制台、文件、远程、资源、设置等全部页面，随内容滚动浮出玻璃底板、回顶收敛为裸图标
-- **OS4 符号图标**：顶栏与关键操作按钮使用 vendor 进来的 176 个 miuix-glass OS4 图标（5 字重）
+- **OS4 符号图标**：顶栏与关键操作按钮使用 176 个 miuix-glass OS4 图标（5 字重）
 
 ## 应用与插件
 
@@ -358,9 +391,10 @@ Termux-Ultra/
 │   │   ├── java/com/termux/    # 应用 Kotlin/Java 源码
 │   │   │   ├── app/            # 核心逻辑（TermuxActivity、TermuxService 等）
 │   │   │   ├── app/compose/    # Jetpack Compose UI（主页、文件、远程、资源、设置、AI 助手等）
-│   │   │   │   ├── AiTermuxActivity.kt   # AI 助手界面
 │   │   │   │   ├── AiTermuxEngine.kt     # AI 引擎与技能执行器
-│   │   │   │   └── AiTermuxModels.kt     # AI 数据模型与配置
+│   │   │   │   ├── AiTermuxSkillTool.kt  # 原生 Function Calling skill 工具定义
+│   │   │   │   ├── AiLocalModel.kt       # llama.cpp 本地推理
+│   │   │   │   └── AiTermuxModels.kt     # AI 数据模型、System Prompt 与配置
 │   │   │   ├── app/plugin/     # 插件系统（v2.0.0）
 │   │   │   │   ├── PluginManager.kt              # 插件管理器核心（启停/权限/会话）
 │   │   │   │   ├── PluginManifest.kt             # 插件清单数据模型
@@ -380,7 +414,7 @@ Termux-Ultra/
 │   │   │   ├── app/ssh/        # SSH 连接管理
 │   │   │   ├── app/remote/     # 远程管理综合页
 │   │   │   ├── app/ftp/        # 内置 FTP 服务器
-│   │   │   └── app/activities/ # 各子页面 Activity
+│   │   │   └── app/activities/ # 各子页面 Activity（含 AiTermuxActivity.kt 等）
 │   │   ├── jniLibs/            # 预编译 .so 库
 │   │   └── res/                # 资源（布局、drawable、strings、xml 偏好）
 │   ├── extern/                 # 第三方原生库源码
@@ -450,20 +484,20 @@ Release 签名使用 `ki-terminal-release.jks`（alias: `ki-terminal`）。该 k
 
 | 类别 | 技术 |
 | --- | --- |
-| 语言 | Kotlin 2.4.20、Java、C/C++ |
-| UI | Jetpack Compose 1.8.3、Material 3 1.3.0、Miuix KMP 0.9.4（ui / icons / preference / blur）、vendor miuix-glass（玻璃顶栏与弹层） |
+| 语言 | Kotlin 2.4.21、Java、C/C++ |
+| UI | Jetpack Compose 1.11.2（由 Miuix 统一解析）、Material 3 1.3.0、Miuix KMP 0.9.5-rc02（ui / icons / preference / blur / glass / material）、kyant backdrop 2.0.1（液态玻璃） |
 | 架构组件 | AndroidX、Lifecycle 2.8.5、ViewModel、Navigation、Room 2.8.5、DataBinding |
-| 终端 | libterminal 4.0.3（Maven Central）、内联 TermuxTerminalSession |
+| 终端 | libterminal 4.1.2（Maven Central，含 Sixel）、内联 TermuxTerminalSession |
 | VNC | AVNC、libvncserver、libjpeg-turbo、wolfssl |
 | SSH | connectbot sshlib 2.2.36 |
 | 网络 | OkHttp 5.5.0 |
 | 图片加载 | Coil Compose 2.7.0 |
 | 生物识别 | AndroidX Biometric 1.2.0-alpha05 |
 | 序列化 | Gson 2.10.1、kotlinx-serialization 1.9.0 |
-| AI 助手 | OpenAI 兼容 API、自定义端点、技能系统 |
+| AI 助手 | OpenAI 兼容 API、本地 llama.cpp / Ollama、原生 Function Calling（`skill` 工具） |
 | 手机操控 | AgentPaw `agentpaw-core` 0.3.1（GitHub Packages）、Shizuku |
 | 插件系统 | ZIP 打包、JSON 配置、WebView Bridge、Broadcast 桥接 |
-| 构建 | Gradle（AGP 9.1.0）、CMake 3.22.1、NDK 28.2.13676358、JDK 21 |
+| 构建 | Gradle 9.7.1（AGP 9.1.0）、CMake 3.22.1、NDK 28.2.13676358、JDK 21 |
 | 集成插件 | termux-api、termux-boot、termux-styling、termux-tasker、termux-widget |
 | 包名 | `com.termux`（sharedUserId） |
 | 混淆 | R8 默认**启用**（`termux.enableR8` 默认 `true`）：只收缩不重命名（`-dontobfuscate`），keep 规则见 `app/proguard-rules.pro`；回退用 `-Ptermux.enableR8=false` 或 `TERMUX_ENABLE_R8=false` |
