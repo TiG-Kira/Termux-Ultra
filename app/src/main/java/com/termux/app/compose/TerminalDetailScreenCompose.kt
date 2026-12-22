@@ -506,7 +506,9 @@ fun TerminalDetailScreenCompose(
         showNewSessionLabel = false
         sessionKey++
         lastInteractionTime = System.currentTimeMillis()
-        lastInteractionFromTopBar = true
+        // 存活的会话仍按「焦点在顶栏」保持展开；死会话的展开只是给用户看一眼退出码，
+        // 必须交给 3 秒计时收起，否则标题下方那条大空白会一直留着。
+        lastInteractionFromTopBar = !currentSessionIsDead
         barCollapsed = false
     }
 
@@ -575,16 +577,18 @@ fun TerminalDetailScreenCompose(
     // 自动收起回紧凑栏；想再看退出码，点一下收缩态栏体即临时展开。
     LaunchedEffect(sessionKey, currentSessionIsDead) {
         lastInteractionTime = System.currentTimeMillis()
-        if (currentSessionIsDead && barCollapsed) {
-            showTopBarTemporarily()
-            // 宣告后交还给 3 秒计时，否则 showTopBarTemporarily 的「焦点在顶栏」标记
-            // 会让栏一直展开、空白又回来了。
+        if (currentSessionIsDead) {
+            // 死会话不允许被「焦点在顶栏」钉住：退出前若焦点还在顶栏（软键盘 / 顶栏按钮），
+            // 之前留下的 lastInteractionFromTopBar=true 会让循环永远 continue，大空白又回来了。
             lastInteractionFromTopBar = false
+            if (barCollapsed) {
+                showTopBarTemporarily()
+            }
         }
         while (true) {
             val now = System.currentTimeMillis()
             val elapsed = now - lastInteractionTime
-            if (lastInteractionFromTopBar || showSessionList || showContextMenu || showRenameDialog) {
+            if ((lastInteractionFromTopBar && !currentSessionIsDead) || showSessionList || showContextMenu || showRenameDialog) {
                 delay(100)
                 continue
             }
