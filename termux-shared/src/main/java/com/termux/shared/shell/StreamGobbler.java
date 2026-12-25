@@ -203,7 +203,15 @@ public class StreamGobbler extends Thread {
                 if (loggingEnabled)
                     Logger.logVerboseForce(defaultLogTag + "Command", String.format(Locale.ENGLISH, "[%s] %s", shell, line)); // This will get truncated by LOGGER_ENTRY_MAX_LEN, likely 4KB
 
-                if (stringWriter != null) stringWriter.append(line).append("\n");
+                // StringBuilder is not thread-safe: callers reading it incrementally
+                // (e.g. AppShell.execStreaming) must synchronize on the same monitor.
+                // Without this, heavy output (fresh-env pkg update) can race append()
+                // with length()/substring() and trigger ART implicit-check SIGSEGV.
+                if (stringWriter != null) {
+                    synchronized (stringWriter) {
+                        stringWriter.append(line).append("\n");
+                    }
+                }
                 if (listWriter != null) listWriter.add(line);
                 if (lineListener != null) lineListener.onLine(line);
                 while (!active) {

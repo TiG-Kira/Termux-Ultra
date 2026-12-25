@@ -282,6 +282,8 @@ fun KiEmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     topPadding: Dp = KiSpace.huge * 2.5f,
+    /** 蓝底主色按钮文字色；留空则沿用 miuix Button 默认内容色。 */
+    actionTextColor: Color? = null,
 ) {
     Column(
         modifier = modifier
@@ -336,7 +338,11 @@ fun KiEmptyState(
                 onClick = onAction,
                 colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary),
             ) {
-                Text(text = actionLabel, fontSize = KiType.body)
+                if (actionTextColor != null) {
+                    Text(text = actionLabel, fontSize = KiType.body, color = actionTextColor)
+                } else {
+                    Text(text = actionLabel, fontSize = KiType.body)
+                }
             }
         }
     }

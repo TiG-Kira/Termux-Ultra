@@ -10,6 +10,14 @@
  * CHECK), masking the original signal. Java-side reporting = CrashUtils reading
  * the persisted crash_log.md on next launch ("侦测到已发生错误").
  *
+ * CRITICAL: ART installs its own SIGSEGV/SIGBUS/SIGFPE/SIGILL handlers to
+ * implement implicit checks (null checks, array bounds, stack overflow). We
+ * MUST chain to those original handlers rather than replace them — otherwise a
+ * recoverable implicit check becomes a fatal native SIGSEGV (e.g. refreshing
+ * package sources on a fresh install, where concurrent output buffering trips
+ * an implicit bounds check). A genuine native crash makes ART abort (SIGABRT),
+ * whose handler below records crash_log.md and re-raises for a system tombstone.
+ *
  * Java UncaughtExceptionHandler already wrote a full Java stacktrace to crash_log.md
  * BEFORE the native signal handler ran (Java Exception → logCrash → native handler
  * only supplements it). If JNI fails, crash_log.md stays on disk so CrashUtils
@@ -26,6 +34,7 @@
 #include <jni.h>
 #include <signal.h>
 #include <stdarg.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -42,12 +51,42 @@ static JavaVM *g_vm = NULL;
  * the file write (open() ENOENT) and lost all crash info. */
 static char g_crash_log_path[256] = {0};
 
-/* Saved original signal dispositions (kept for reference only) */
+/* Saved original signal dispositions (ART's FaultManager handlers).
+ * For SIGSEGV/SIGBUS/SIGFPE/SIGILL these MUST be chained to so ART can resolve
+ * its implicit checks (NPE / array bounds / stack overflow) instead of us
+ * turning a recoverable fault into a fatal crash. */
 static struct sigaction g_old_segv;
 static struct sigaction g_old_abrt;
 static struct sigaction g_old_bus;
 static struct sigaction g_old_fpe;
 static struct sigaction g_old_ill;
+
+/* Chain to the saved original handler for ART-implicit-check signals.
+ * Returns 1 if the original handler took over (it either resumed execution
+ * after an implicit check or aborted the process), 0 if there was no usable
+ * original handler and the caller should handle the crash itself. */
+static int chain_to_old_handler(int sig, siginfo_t *si, void *ctx)
+{
+    struct sigaction *old = NULL;
+    switch (sig) {
+        case SIGSEGV: old = &g_old_segv; break;
+        case SIGBUS:  old = &g_old_bus;  break;
+        case SIGFPE:  old = &g_old_fpe;  break;
+        case SIGILL:  old = &g_old_ill;  break;
+        default: break;
+    }
+    if (!old) return 0;
+    if (old->sa_flags & SA_SIGINFO) {
+        if (old->sa_sigaction) {
+            old->sa_sigaction(sig, si, ctx);
+            return 1;
+        }
+    } else if (old->sa_handler != SIG_DFL && old->sa_handler != SIG_IGN) {
+        old->sa_handler(sig);
+        return 1;
+    }
+    return 0;
+}
 
 /* --- async-signal-safe helpers --- */
 
@@ -169,9 +208,18 @@ static void write_crash_log(int sig, siginfo_t *si)
 /* The actual signal handler. Stack may already be smashed — keep it tight. */
 static void native_crash_handler(int sig, siginfo_t *si, void *ctx)
 {
-    (void)ctx;
+    /* Step 1: For ART implicit-check signals, give ART's FaultManager the first
+     * chance to resolve them (implicit NPE / array bounds / stack overflow).
+     * If ART handles it, it resumes execution and we must return WITHOUT writing
+     * a crash log or re-raising — otherwise a recoverable fault becomes a fatal
+     * native SIGSEGV. Genuine crashes fall through to Step 2 (ART either aborts
+     * into our SIGABRT handler or returns with no usable handler). */
+    if (chain_to_old_handler(sig, si, ctx)) {
+        return;
+    }
 
-    /* Step 1: Write crash_log.md FIRST — async-signal-safe persistence guarantee. */
+    /* Step 2: No usable original handler — write crash_log.md FIRST
+     * (async-signal-safe persistence guarantee). */
     write_crash_log(sig, si);
 
     /* Step 2: Restore default handler and re-raise so system tombstone is generated.
@@ -216,7 +264,11 @@ JNIEXPORT void JNICALL Java_com_termux_terminal_JNI_nativeSetupCrashHandler(
     struct sigaction sa;
     memset(&sa, 0, sizeof(sa));
     sa.sa_sigaction = native_crash_handler;
-    sa.sa_flags = SA_SIGINFO | SA_RESETHAND | SA_NODEFER;
+    /* SA_ONSTACK so ART's stack-overflow implicit checks can be resolved on the
+     * alternate signal stack. No SA_RESETHAND: recoverable implicit checks return
+     * and the process keeps running, so our handler must stay installed to keep
+     * chaining to ART on every subsequent fault. */
+    sa.sa_flags = SA_SIGINFO | SA_ONSTACK;
     sigemptyset(&sa.sa_mask);
 
     sigaction(SIGSEGV, &sa, &g_old_segv);

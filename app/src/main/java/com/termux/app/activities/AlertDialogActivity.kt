@@ -14,7 +14,10 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
@@ -501,11 +504,7 @@ private fun CrashErrorDialogContent(
             onDismiss()
         },
         title = stringResource(titleRes),
-        summary = buildString {
-            append(stringResource(messageRes))
-            append("\n\n")
-            append(errorMessage)
-        },
+        summary = stringResource(messageRes),
         content = {
             Column(
                 modifier = Modifier
@@ -515,6 +514,22 @@ private fun CrashErrorDialogContent(
                     .padding(top = 4.dp),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // 崩溃详情可能很长，单独放限高可滚动区，避免把下方按钮顶出屏幕
+                if (errorMessage.isNotBlank()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
                 if (canRecover) {
                     // === 可恢复（非主线程 Exception）===
                     // 每个操作：删 md → 执行操作 → 进程继续跑
@@ -630,13 +645,7 @@ private fun CrashPostDialogContent(
             onDismiss()
         },
         title = "侦测到已发生错误",
-        summary = buildString {
-            append("侦测到上次运行时发生了错误和崩溃，以下是崩溃详情。")
-            if (errorMessage.isNotBlank()) {
-                append("\n\n")
-                append(errorMessage)
-            }
-        },
+        summary = "侦测到上次运行时发生了错误和崩溃，以下是崩溃详情。",
         content = {
             Column(
                 modifier = Modifier
@@ -645,6 +654,22 @@ private fun CrashPostDialogContent(
                     .accessibilityGuard(thirdPartyBlocked),
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
+                // 崩溃详情可能长达数百行，单独放限高可滚动区，避免把下方三个按钮顶出屏幕
+                if (errorMessage.isNotBlank()) {
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .heightIn(max = 260.dp)
+                            .verticalScroll(rememberScrollState())
+                    ) {
+                        Text(
+                            text = errorMessage,
+                            fontSize = 12.sp,
+                            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                            lineHeight = 18.sp
+                        )
+                    }
+                }
                 TextButton(
                     text = "查看崩溃报告",
                     onClick = guardedOnClick(context, thirdPartyBlocked) {

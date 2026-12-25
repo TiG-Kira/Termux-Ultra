@@ -127,8 +127,8 @@ object AppShell {
             runCatching { task?.killIfExecuting(context, false) }
 
             val rd = ec.resultData
-            val out = rd.stdout.toString()
-            val err = rd.stderr.toString()
+            val out = synchronized(rd.stdout) { rd.stdout.toString() }
+            val err = synchronized(rd.stderr) { rd.stderr.toString() }
             val code = rd.exitCode ?: -1
             Pair(code, if (out.isNotBlank()) out else err)
         }
@@ -166,21 +166,28 @@ object AppShell {
         while (System.currentTimeMillis() < deadline) {
             delay(150)
             val rd = ec.resultData
-            val outLen = rd.stdout.length
-            val errLen = rd.stderr.length
-            if (outLen > lastStdoutLen || errLen > lastStderrLen) {
+            // 与 StreamGobbler 的 stringWriter.append 共用同一把锁读取：
+            // StringBuilder 非线程安全，全新环境首次 pkg update 输出量大，
+            // 读 length/substring 与写 append 并发会竞争并触发 ART 隐式检查 SIGSEGV。
+            val delta = synchronized(rd.stdout) {
+                val outLen = rd.stdout.length
                 val sb = StringBuilder()
                 if (outLen > lastStdoutLen) {
                     sb.append(rd.stdout.substring(lastStdoutLen))
                 }
-                if (errLen > lastStderrLen) {
-                    sb.append(rd.stderr.substring(lastStderrLen))
-                }
-                val delta = sb.toString()
-                if (delta.isNotBlank()) onOutput(delta)
                 lastStdoutLen = outLen
-                lastStderrLen = errLen
+                sb
+            }.let { outSb ->
+                synchronized(rd.stderr) {
+                    val errLen = rd.stderr.length
+                    if (errLen > lastStderrLen) {
+                        outSb.append(rd.stderr.substring(lastStderrLen))
+                    }
+                    lastStderrLen = errLen
+                    outSb.toString()
+                }
             }
+            if (delta.isNotBlank()) onOutput(delta)
             // 交互式输入：把页面经 stdin 通道提交的答案转交给进程标准输入，让 apt/dpkg 的提示得以继续
             if (stdin != null) {
                 var received = stdin.tryReceive().getOrNull()
@@ -201,8 +208,8 @@ object AppShell {
         runCatching { task?.killIfExecuting(context, false) }
 
         val rd = ec.resultData
-        val out = rd.stdout.toString()
-        val err = rd.stderr.toString()
+        val out = synchronized(rd.stdout) { rd.stdout.toString() }
+        val err = synchronized(rd.stderr) { rd.stderr.toString() }
         val code = rd.exitCode ?: -1
         val fullOut = if (out.isNotBlank()) out else err
         Pair(code, fullOut)
