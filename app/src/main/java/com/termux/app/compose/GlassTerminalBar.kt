@@ -42,6 +42,7 @@ import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.font.FontWeight
@@ -136,6 +137,9 @@ object GlassTerminalBarDefaults {
 
     /** 面板左右内边距。 */
     val PanelInnerPadding: Dp = 4.dp
+
+    /** 卡片下沿到终端首行之间的净空，避免终端文字贴着卡片圆角。 */
+    val CardContentGap: Dp = 6.dp
 
     /** 面板圆角：44dp 高配 22dp 圆角即标准胶囊形。 */
     val PanelShape: GlassShape = GlassShape(22.dp)
@@ -243,6 +247,8 @@ object GlassTerminalBarDefaults {
  * @param actions 栏尾动作区。整组应放进一个 [GlassTerminalBarActionsPanel]。
  * @param trailingIcon 最尾部的把手控件（终端控制台的「极简模式」开关）。
  * @param onBlankTap 卡片空白处被点击时的回调；子控件先命中，所以按钮手势不受影响。
+ * @param onCardHeightChanged 卡片实测高度（dp）回调；调用方据此把终端首行避让到卡片下沿之外，
+ *   避免会话初始时终端内容落在悬浮卡片内部。展开/收缩/极窄三态高度自适应，均由本回调实时上报。
  */
 @Composable
 fun GlassTerminalBar(
@@ -262,7 +268,9 @@ fun GlassTerminalBar(
     actions: @Composable RowScope.() -> Unit = {},
     trailingIcon: @Composable () -> Unit = {},
     onBlankTap: (() -> Unit)? = null,
+    onCardHeightChanged: ((Dp) -> Unit)? = null,
 ) {
+    val density = LocalDensity.current
     AnimatedContent(
         targetState = narrow,
         transitionSpec = {
@@ -275,7 +283,9 @@ fun GlassTerminalBar(
                     },
                 )
         },
-        modifier = modifier,
+        modifier = modifier.onSizeChanged { size ->
+            onCardHeightChanged?.invoke(with(density) { size.height.toDp() })
+        },
         label = "glassTerminalBarMode",
     ) { isNarrow ->
         if (isNarrow) {
