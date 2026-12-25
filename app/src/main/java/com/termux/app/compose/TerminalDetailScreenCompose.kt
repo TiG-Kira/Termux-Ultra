@@ -184,6 +184,10 @@ fun TerminalDetailScreenCompose(
     var sessionKey by remember { mutableIntStateOf(0) }
     var showNewSessionLabel by remember { mutableStateOf(false) }
     var sessionLabelTimer by remember { mutableStateOf(0L) }
+    // 悬浮卡片实测高度：展开/收缩/极窄三态自适应，由 GlassTerminalBar 上报。
+    // 终端首行据此避让到卡片下沿之外，避免会话初始时终端内容落在顶栏卡片内部。
+    // 初值取展开态保守估计，避免首帧终端首行闪进卡片。
+    var cardHeight by remember { mutableStateOf(112.dp) }
 
     var showContextMenu by remember { mutableStateOf(false) }
     var showRenameDialog by remember { mutableStateOf(false) }
@@ -367,10 +371,12 @@ fun TerminalDetailScreenCompose(
     // 状态栏高度：悬浮卡片落在状态栏下方，终端内容从状态栏下沿开始铺满，
     // 穿过半透明玻璃卡片（卡片实时模糊采样终端文字，营造玻璃穿透质感）。
     val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
-    // 内容顶部净空：仅避让状态栏 + 极小净空，不再为通栏顶栏让出大块高度；
-    // 随形态平滑过渡，避免切换时终端首行瞬跳。
+    // 内容顶部净空：避让状态栏 + 卡片距顶间隙 + 悬浮卡片实测高度 + 卡片下沿净空。
+    // 终端视图从卡片下沿之后开始显示，会话初始时终端首行不会落在顶栏卡片内部；
+    // 捕获层底色仍铺满整屏，卡片背后保留纯终端底色供玻璃采样。
+    // 随卡片高度平滑过渡，避免展开/收缩/极窄切换时终端首行瞬跳。
     val contentTopInset by animateDpAsState(
-        targetValue = statusBarTop + GlassTerminalBarDefaults.ContentTopInset,
+        targetValue = statusBarTop + GlassTerminalBarDefaults.CardTopGap + cardHeight + GlassTerminalBarDefaults.CardContentGap,
         animationSpec = tween(
             durationMillis = GlassTerminalBarDefaults.CollapseDuration,
             easing = FastOutSlowInEasing,
@@ -1017,6 +1023,8 @@ fun TerminalDetailScreenCompose(
                         }
                     },
                     trailingIcon = { TerminalTopBarTrailingIcon() },
+                    // 上报卡片实测高度，终端首行据此避让到卡片下沿之外
+                    onCardHeightChanged = { cardHeight = it },
                 )
             }
 
