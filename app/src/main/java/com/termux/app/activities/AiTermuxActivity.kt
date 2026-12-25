@@ -93,6 +93,7 @@ import com.termux.R
 import com.termux.app.TermuxService
 import com.termux.app.compose.*
 import com.termux.app.compose.LocalGlassProgressiveBlur
+import com.termux.app.compose.LocalHyperGlassBackdrop
 import com.termux.app.compose.pagePaddingWithoutTop
 import com.termux.app.compose.standaloneContentPadding
 import com.termux.app.utils.SnackbarHelper
@@ -182,9 +183,21 @@ class AiTermuxActivity : FragmentActivity() {
                 // 仅把顶栏 band 回落到官方已验证的稳定路径——关闭自绘渐进模糊带，
                 // 从根上避开触发 abort 的 runtime shader，而非整体切换样式。
                 com.termux.app.compose.KiTerminalTheme {
-                    // 顶栏 band 回落到官方稳定路径：关闭自绘 progressiveTextureBlur
-                    // runtime shader（Agent 页强制折叠顶栏时其重捕获会 abort 进程）。
-                    CompositionLocalProvider(LocalGlassProgressiveBlur provides false) {
+                    // 柔光取景层豁免（与 PackageTaskActivity 同源修复）：
+                    // 系统 bugreport(tombstone_28/29) 证实 HyperOS libhwui.so 的
+                    // MiBackgroundBlurBlend::preUpdateInfo 在深层 RenderNode 树上递归
+                    // prepareTreeImpl 导致 RenderThread 栈溢出(SIGSEGV, 512 frames)。
+                    // Agent 页消息列表/弹层 RenderNode 树深，取景层模糊会命中该路径：
+                    // - 关 LocalGlassProgressiveBlur：顶栏跳过 SoftBandGlassTopBar 的
+                    //   progressiveBackdrop 自绘层与 progressiveTextureBlur runtime shader，
+                    //   回落官方稳定 GlassTopAppBar + bandBrush；
+                    // - 关 LocalHyperGlassBackdrop：页内骨架外玻璃按钮/弹层不采样包含
+                    //   自身的取景层，改走 fill + 边缘描边 + 玻璃高光遮罩静态底板。
+                    // 视觉仍是柔光玻璃，仅避开系统模糊递归；Agent 功能逻辑不变。
+                    CompositionLocalProvider(
+                        LocalGlassProgressiveBlur provides false,
+                        LocalHyperGlassBackdrop provides null,
+                    ) {
                         AiTermuxRoot(vm) {
                             // 唯一的"用户主动离开对话页"入口：先决定要不要悬浮窗，再真正 finish
                             leavingChatPage = true
