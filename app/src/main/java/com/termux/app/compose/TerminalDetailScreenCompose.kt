@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.calculateStartPadding
 import androidx.compose.foundation.layout.calculateEndPadding
@@ -363,9 +364,13 @@ fun TerminalDetailScreenCompose(
     // 极窄栏：收缩态且开启「进一步折叠控制栏」时，整条栏塌缩为仅居中显示终端标题的细横条
     // （忽略极简模式对标题的隐藏），点击即恢复 TopBar。
     val narrow = barCollapsed && furtherCollapseEnabled
-    // 内容顶部净空随 narrow 平滑过渡（与栏体切换动画同时长），避免切换时终端首行瞬跳。
+    // 状态栏高度：悬浮卡片落在状态栏下方，终端内容从状态栏下沿开始铺满，
+    // 穿过半透明玻璃卡片（卡片实时模糊采样终端文字，营造玻璃穿透质感）。
+    val statusBarTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+    // 内容顶部净空：仅避让状态栏 + 极小净空，不再为通栏顶栏让出大块高度；
+    // 随形态平滑过渡，避免切换时终端首行瞬跳。
     val contentTopInset by animateDpAsState(
-        targetValue = if (narrow) 0.dp else GlassTerminalBarDefaults.ContentTopInset,
+        targetValue = statusBarTop + GlassTerminalBarDefaults.ContentTopInset,
         animationSpec = tween(
             durationMillis = GlassTerminalBarDefaults.CollapseDuration,
             easing = FastOutSlowInEasing,
@@ -855,65 +860,6 @@ fun TerminalDetailScreenCompose(
                         .padding(bottom = 5.dp)
                 )
             },
-            topBar = {
-                // 终端控制台专属玻璃栏 GlassTerminalBar：
-                // - 收缩/展开只认 barCollapsed 命令，栏自身不自动改状态
-                // - 展开态：System 取色 + opaque 背景板（ Monet / 系统亮暗 ），文字图标追 opaque 亮度
-                // - 收缩态：追终端背景亮度取色 + 渐隐背景板用终端背景色，图标智能亮/暗
-                // - 副标题承载「新会话 / 会话已结束」提示（颜色随场景适配）
-                GlassTerminalBar(
-                    collapsed = barCollapsed,
-                    // 极窄栏：收缩态且开启「进一步折叠控制栏」时，整条栏塌缩为仅居中显示终端标题的细横条
-                    narrow = narrow,
-                    // 横屏时刘海/挖孔位于屏幕左右两侧：给整条顶栏加 cutout 水平避让
-                    // （竖屏时 cutoutStart/cutoutEnd 为 0，布局不变）
-                    modifier = Modifier.padding(start = cutoutStart, end = cutoutEnd),
-                    // 极窄栏只居中显示终端标题（不受极简模式对标题的隐藏影响）；其余态沿用既有 barTitle
-                    title = if (narrow) currentSessionName.ifEmpty { context.getString(R.string.terminal) } else barTitle,
-                    // 展开态大标题始终显示会话名，不受收缩态标题显隐逻辑影响
-                    largeTitle = currentSessionName.ifEmpty { context.getString(R.string.terminal) },
-                    subtitle = barSubtitle,
-                    subtitleColor = barSubtitleColor,
-                    bandColor = barBandColor,
-                    colorStyle = barColorStyle,
-                    contentColor = effectiveTopBarContentColor,
-                    backdrop = glassPage.backdrop,
-                    // 收缩态点击栏体空白处 = 展开命令（与旧版「点一下收缩态顶栏临时展开」一致）。
-                    // 走栏内部的 onBlankTap：原版 BlurTopAppBar 根节点会吞掉整栏点击，
-                    // 挂在外层 modifier 上永远收不到；栏内空白命中才回调，按钮手势不受影响。
-                    onBlankTap = if (barCollapsed) {
-                        { showTopBarTemporarily() }
-                    } else {
-                        null
-                    },
-                    navigationIcon = { TerminalTopBarNavIcon() },
-                    actions = {
-                        // 极简模式切换时动作区整体横向收起（对齐旧版 AnimatedVisibility 的
-                        // expandHorizontally(End) + fade 语义）。不用 AV 直做 Row 子级——
-                        // RowScope.AnimatedVisibility 首帧测量为 0 宽且不恢复，动作区会消失；
-                        // 这里自绘宽度裁切：内容右对齐，宽度随进度从末端收起，同步渐隐。
-                        val actionsWidth by animateFloatAsState(
-                            targetValue = if (!isTopBarCollapsed) 1f else 0f,
-                            animationSpec = tween(AppMotion.NORMAL, easing = FastOutSlowInEasing),
-                            label = "topBarActionsWidth"
-                        )
-                        Box(
-                            modifier = Modifier
-                                .graphicsLayer { alpha = actionsWidth }
-                                .layout { measurable, constraints ->
-                                    val placeable = measurable.measure(constraints)
-                                    val visibleWidth = (placeable.width * actionsWidth).roundToInt()
-                                    layout(visibleWidth, placeable.height) {
-                                        placeable.placeRelative(visibleWidth - placeable.width, 0)
-                                    }
-                                }
-                        ) {
-                            TerminalTopBarGlassActions()
-                        }
-                    },
-                    trailingIcon = { TerminalTopBarTrailingIcon() },
-                )
-            },
             bottomBar = {
                 if (showToolbar) {
                     Box(
@@ -937,29 +883,25 @@ fun TerminalDetailScreenCompose(
                 }
             }
         ) { padding ->
-            // 终端内容整屏捕获为一层（GlassTerminalBar 的玻璃按钮采样它做实时模糊），
-            // 层内先铺终端背景色，再让终端视图避让头部：
-            // - 栏身避让区（状态栏 + 玻璃栏当前高度）采样到的就是终端背景色，
-            //   band 渐隐到它、玻璃 pill 也落在它上面，与终端内容连成一片；
-            // - Scaffold 的 topPadding 即 GlassTerminalBar 的实测高度，展开/折叠逐帧
-            //   跟随，终端前几行始终留在栏下方可见，不会被玻璃栏盖住。
-            // - 栏下沿还有一段渐隐尾段（BandOverhang）压在内容上，内容按 ContentTopInset
-            //   再让一次，首行才落在尾段之后、不被洗白。极窄栏的渐隐在其自身高度内已
-            //   结束，不需要这段净空——极窄模式下不再让，把 12dp 也还给终端首行。
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .then(glassPage.contentModifier)
-                    .background(terminalBgColor)
-                    .padding(padding)
-                    .padding(top = contentTopInset)
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            markOutsideInteraction()
+            // 卡片式悬浮顶栏：终端内容整屏铺开，从状态栏下沿开始穿过悬浮玻璃卡片背后；
+            // 捕获层（glassPage.contentModifier）只包终端内容，悬浮卡片位于捕获层之外、
+            // 采样同一 backdrop——终端文字因此参与玻璃实时模糊，卡片自身不会自采样。
+            Box(modifier = Modifier.fillMaxSize()) {
+                // 终端内容整屏捕获层：铺满并穿过悬浮卡片背后，仅避让底部工具栏与状态栏净空。
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .then(glassPage.contentModifier)
+                        .background(terminalBgColor)
+                        .padding(padding)
+                        .padding(top = contentTopInset)
+                        .pointerInput(Unit) {
+                            awaitEachGesture {
+                                awaitFirstDown(requireUnconsumed = false)
+                                markOutsideInteraction()
+                            }
                         }
-                    }
-            ) {
+                ) {
                 if (rightPaneSession != null) {
                     // ===== 横屏/平板双分屏：左右各占一半，同时显示两个会话 =====
                     // 背景色铺满整屏（画面延伸进刘海/挖孔区域），内容经 cutout insets
@@ -1004,6 +946,78 @@ fun TerminalDetailScreenCompose(
                     // ===== 竖屏：保持原有单屏逻辑，不做任何改动 =====
                     MainTerminalPane(session = currentSession, viewRef = terminalViewRef)
                 }
+            }
+                // 状态栏底色条：展开态沿用 opaque 采色、收缩/终止态追终端色，
+                // 保证状态栏图标明暗与既有口径一致（采色方式不变）；位于捕获层之上、
+                // 悬浮卡片之外，不会被玻璃采样成实色条。
+                Box(
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(statusBarTop)
+                        .background(barBandColor),
+                )
+                // 卡片式悬浮玻璃顶栏：位于捕获层之外，采样 glassPage.backdrop，
+                // 终端内容从卡片背后穿过并参与实时模糊。
+                // - 收缩/展开只认 barCollapsed 命令，栏自身不自动改状态
+                // - 展开态：System 取色 + opaque 半透明玻璃卡片（Monet / 系统亮暗），文字图标追 opaque 亮度
+                // - 收缩/终止态：追终端背景亮度取色 + 终端色系玻璃卡片，图标智能亮/暗
+                // - 副标题承载「新会话 / 会话已结束」提示（颜色随场景适配）
+                GlassTerminalBar(
+                    collapsed = barCollapsed,
+                    // 极窄栏：收缩态且开启「进一步折叠控制栏」时，塌缩为仅显示终端标题的极窄悬浮胶囊
+                    narrow = narrow,
+                    modifier = Modifier
+                        .align(Alignment.TopCenter)
+                        .padding(
+                            top = statusBarTop + GlassTerminalBarDefaults.CardTopGap,
+                            start = cutoutStart + GlassTerminalBarDefaults.CardHorizontalMargin,
+                            end = cutoutEnd + GlassTerminalBarDefaults.CardHorizontalMargin,
+                        ),
+                    // 极窄栏只居中显示终端标题（不受极简模式对标题的隐藏影响）；其余态沿用既有 barTitle
+                    title = if (narrow) currentSessionName.ifEmpty { context.getString(R.string.terminal) } else barTitle,
+                    // 展开态大标题始终显示会话名，不受收缩态标题显隐逻辑影响
+                    largeTitle = currentSessionName.ifEmpty { context.getString(R.string.terminal) },
+                    subtitle = barSubtitle,
+                    subtitleColor = barSubtitleColor,
+                    bandColor = barBandColor,
+                    colorStyle = barColorStyle,
+                    contentColor = effectiveTopBarContentColor,
+                    actionsCollapsed = isTopBarCollapsed,
+                    backdrop = glassPage.backdrop,
+                    // 收缩态点击卡片空白处 = 展开命令；极窄胶囊点击整条 = 展开命令。
+                    onBlankTap = if (barCollapsed) {
+                        { showTopBarTemporarily() }
+                    } else {
+                        null
+                    },
+                    navigationIcon = { TerminalTopBarNavIcon() },
+                    actions = {
+                        // 极简模式切换时动作区整体横向收起（对齐旧版 AnimatedVisibility 的
+                        // expandHorizontally(End) + fade 语义）。不用 AV 直做 Row 子级——
+                        // RowScope.AnimatedVisibility 首帧测量为 0 宽且不恢复，动作区会消失；
+                        // 这里自绘宽度裁切：内容右对齐，宽度随进度从末端收起，同步渐隐。
+                        val actionsWidth by animateFloatAsState(
+                            targetValue = if (!isTopBarCollapsed) 1f else 0f,
+                            animationSpec = tween(AppMotion.NORMAL, easing = FastOutSlowInEasing),
+                            label = "topBarActionsWidth"
+                        )
+                        Box(
+                            modifier = Modifier
+                                .graphicsLayer { alpha = actionsWidth }
+                                .layout { measurable, constraints ->
+                                    val placeable = measurable.measure(constraints)
+                                    val visibleWidth = (placeable.width * actionsWidth).roundToInt()
+                                    layout(visibleWidth, placeable.height) {
+                                        placeable.placeRelative(visibleWidth - placeable.width, 0)
+                                    }
+                                }
+                        ) {
+                            TerminalTopBarGlassActions()
+                        }
+                    },
+                    trailingIcon = { TerminalTopBarTrailingIcon() },
+                )
             }
 
             if (showSessionList) {
