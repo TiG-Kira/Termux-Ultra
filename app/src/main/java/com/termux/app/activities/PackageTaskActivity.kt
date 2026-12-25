@@ -63,6 +63,7 @@ import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.termux.R
 import com.termux.app.compose.KiTerminalTheme
 import com.termux.app.compose.LocalGlassProgressiveBlur
+import com.termux.app.compose.LocalHyperGlassBackdrop
 import com.termux.app.compose.LiveUpdateState
 import com.termux.app.compose.NavigationHelper
 import com.termux.app.compose.PkgRepo
@@ -118,7 +119,21 @@ class PackageTaskActivity : ComponentActivity() {
                 LocalNavigationEventDispatcherOwner provides navDispatcherOwner
             ) {
                 KiTerminalTheme {
-                    PackageTaskScreen(onClose = { finish() })
+                    // HyperOS(Xiaomi 17 / libhwui.so) 的 MiBackgroundBlurBlend::preUpdateInfo 在
+                    // 深层嵌套 RenderNode 树上会无限递归 prepareTreeImpl，RenderThread 栈溢出
+                    // (SIGSEGV / SEGV_ACCERR, 512 frames)。系统 bugreport 显示多款 MiUix 玻璃应用
+                    // 在同一处崩溃，且本页首帧即触发。这里对柔光渐进取景模糊做局部豁免：
+                    // - 关 progressiveBlur：顶栏跳过 SoftBandGlassTopBar 的 progressiveBackdrop
+                    //   自绘层与 progressiveTextureBlur，回落官方稳定 GlassTopAppBar + bandBrush；
+                    // - 关 LocalHyperGlassBackdrop：页内骨架外玻璃按钮(右下角任务钮)不采样包含
+                    //   自身的取景层，改走 fill + 边缘描边 + 玻璃高光遮罩的静态底板。
+                    // 包管理功能逻辑不变，仅首帧渲染避开系统模糊递归；视觉仍是柔光玻璃。
+                    CompositionLocalProvider(
+                        LocalGlassProgressiveBlur provides false,
+                        LocalHyperGlassBackdrop provides null,
+                    ) {
+                        PackageTaskScreen(onClose = { finish() })
+                    }
                 }
             }
         }

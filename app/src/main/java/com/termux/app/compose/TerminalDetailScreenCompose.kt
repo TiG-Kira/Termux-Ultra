@@ -309,24 +309,40 @@ fun TerminalDetailScreenCompose(
     val topBarTerminalContent = if (isTerminalDark) Color.White else Color.Black
     val topBarTerminalContentSecondary = if (isTerminalDark) Color.White.copy(alpha = 0.7f) else Color.Black.copy(alpha = 0.7f)
 
-    // 5. 关键！effective 根据 barCollapsed 切换来源：
-    //    - 展开态 (!barCollapsed) → opaque 颜色（系统亮暗 / Monet surface）
-    //    - 收缩态 (barCollapsed) → terminal 颜色（终端实际背景亮度）
-    val effectiveTopBarContentColor = if (!barCollapsed) topBarOpaqueContent else topBarTerminalContent
-    val effectiveTopBarContentColorSecondary = if (!barCollapsed) topBarOpaqueContentSecondary else topBarTerminalContentSecondary
+    // 死会话常驻展开态：顶栏底色改用终端背景色、文字改用终端文字色。
+    // 展开态大标题区按固定高度排版，红色「会话已结束」副标题（仅一行）下方到栏底
+    // 必然留一段空白；此前展开态用白色系统 opaque 板，与黑色终端形成强反差，
+    // 这段空白就格外刺眼（用户反馈的「标题下方一大条空白占位」）。顶栏改为与终端
+    // 同色后，副标题下方的栏底空白与渐隐带自然融入终端内容，不再有任何色差断层，
+    // 同时顶栏常驻展开与红色退出码保持不变。存活会话与新会话提示态不受影响。
+    val deadExpandedTopBar = currentSessionIsDead && !barCollapsed
+
+    // 5. 关键！effective 根据 barCollapsed / deadExpandedTopBar 切换来源：
+    //    - 普通展开态 (!barCollapsed && !deadExpandedTopBar) → opaque 颜色（系统亮暗 / Monet surface）
+    //    - 死会话常驻展开态 / 收缩态 → terminal 颜色（终端实际背景亮度）
+    val effectiveTopBarContentColor =
+        if (!barCollapsed && !deadExpandedTopBar) topBarOpaqueContent else topBarTerminalContent
+    val effectiveTopBarContentColorSecondary =
+        if (!barCollapsed && !deadExpandedTopBar) topBarOpaqueContentSecondary else topBarTerminalContentSecondary
 
     // GlassTerminalBar 取色口径：
-    //    - 展开态跟随系统亮暗（Monet 开启时背景板换 surface，chrome 仍跟系统）
-    //    - 收缩态追终端背景亮度（深终端 → 暗色玻璃，亮终端 → 亮色玻璃）
-    val barColorStyle = if (!barCollapsed) {
+    //    - 普通展开态跟随系统亮暗（Monet 开启时背景板换 surface，chrome 仍跟系统）
+    //    - 死会话常驻展开态 / 收缩态追终端背景亮度（深终端 → 暗色玻璃，亮终端 → 亮色玻璃）
+    val barColorStyle = if (!barCollapsed && !deadExpandedTopBar) {
         GlassTerminalBarColorStyle.System
     } else {
         if (isTerminalDark) GlassTerminalBarColorStyle.Dark else GlassTerminalBarColorStyle.Light
     }
-    // 渐隐背景板颜色：展开态 = opaque 板（系统/Monet），收缩态 = 终端背景的轻微色差版
-    // （浅底压暗、深底提亮），栏不再与内容完全同色。
+    // 渐隐背景板颜色：
+    //    - 普通展开态 = opaque 板（系统/Monet）
+    //    - 死会话常驻展开态 = 终端背景色本身，栏底空白与渐隐带和终端内容无缝连成一片
+    //    - 收缩态 = 终端背景的轻微色差版（浅底压暗、深底提亮），栏与内容拉开层次
     val terminalBandColor = GlassTerminalBarDefaults.bandTint(terminalBgColor)
-    val barBandColor = if (!barCollapsed) topBarOpaqueBg else terminalBandColor
+    val barBandColor = when {
+        deadExpandedTopBar -> terminalBgColor
+        !barCollapsed -> topBarOpaqueBg
+        else -> terminalBandColor
+    }
 
     // 底部功能键栏：展开态沿用系统 surface / surfaceVariant 那套明暗；收缩态整块切到终端
     // 色系——容器用与顶栏完全相同的微调色，按键再深/浅一档拉开层次，文字色跟终端亮暗。
