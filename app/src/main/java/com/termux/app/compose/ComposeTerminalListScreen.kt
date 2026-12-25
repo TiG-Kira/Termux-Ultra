@@ -710,6 +710,8 @@ private fun TerminalEmptyState(onNewTerminal: () -> Unit) {
         actionLabel = stringResource(R.string.action_new_session),
         onAction = onNewTerminal,
         topPadding = 96.dp,
+        // 蓝底主色按钮文字用白色，避免在 primary 底色上对比度不足
+        actionTextColor = Color.White,
     )
 }
 
