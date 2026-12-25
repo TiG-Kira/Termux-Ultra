@@ -349,17 +349,11 @@ fun TerminalDetailScreenCompose(
         else -> terminalBandColor
     }
 
-    // 底部功能键栏：展开态沿用系统 surface / surfaceVariant 那套明暗；收缩态整块切到终端
-    // 色系——容器用与顶栏完全相同的微调色，按键再深/浅一档拉开层次，文字色跟终端亮暗。
-    val keyboardSurfaceBg =
-        if (barCollapsed) terminalBandColor else MiuixTheme.colorScheme.surface.copy(alpha = 0.95f)
-    val keyboardKeyBg =
-        if (barCollapsed) {
-            GlassTerminalBarDefaults.bandTint(terminalBgColor, steps = 2)
-        } else {
-            MiuixTheme.colorScheme.surfaceVariant
-        }
-    val keyboardContentColor = if (barCollapsed) topBarTerminalContent else MiuixTheme.colorScheme.onSurface
+    // 底部功能键栏（小键盘）：始终跟随终端色系，避免展开态下系统 surface 白底与终端色不和谐。
+    // 容器用与顶栏一致的终端微调色，按键再深/浅一档拉开层次，文字色跟终端亮暗。
+    val keyboardSurfaceBg = terminalBandColor
+    val keyboardKeyBg = GlassTerminalBarDefaults.bandTint(terminalBgColor, steps = 2)
+    val keyboardContentColor = topBarTerminalContent
 
     // GlassTerminalBar 的标题 / 副标题 / 副标题颜色
     // 标题显隐仅收缩态生效（展开态始终显示大标题，逻辑不动）：
@@ -561,29 +555,20 @@ fun TerminalDetailScreenCompose(
     }
 
     // 键盘底色深浅。导航栏透明后，桌布透出来的是键盘底（工具栏展开时），
-    // 图标明暗得跟着键盘走，跟状态栏看 topBarOpaqueBg 是同一个道理。
-    // 基准必须取实际涂的 keyboardSurfaceBg：收缩态它已换成终端色系，不能再拿 Miuix surface。
+    // 图标明暗得跟着键盘走；基准取实际涂的 keyboardSurfaceBg（现已始终跟随终端色系）。
     val keyboardSurfaceIsLight = keyboardSurfaceBg.luminance() > 0.5f
 
-    // 状态栏颜色适配（照搬 Java 版 L286-301）
-    // 展开态：状态栏透明，图标明暗跟 opaque 背景板（系统亮暗 / Monet surface）走；
-    // 收缩态：状态栏透明，图标明暗跟终端背景亮度走
-    LaunchedEffect(barCollapsed, topBarOpaqueBg, isTerminalDark, showToolbar, keyboardSurfaceIsLight) {
+    // 状态栏颜色适配：状态栏底色条与小键盘均跟随终端色，图标明暗统一追终端背景亮度，
+    // 避免展开态下StatusBar/小键盘用系统亮色而终端为深色时的色差断层。
+    // 状态栏保持透明，底色由捕获层之上的状态栏底色条（terminalBgColor）绘制，
+    // 若锁成 opaque 窗口色，对话框暗色遮罩只会压暗应用内容、状态栏漏一条纯白。
+    LaunchedEffect(isTerminalDark, showToolbar, keyboardSurfaceIsLight) {
         val act = context as? android.app.Activity
         if (act != null) {
             val window = act.window
             val controller = androidx.core.view.WindowCompat.getInsetsController(window, window.decorView)
-            if (!barCollapsed) {
-                // 展开态：状态栏同样透明，底色由顶栏 Column 背景绘制。
-                // 若锁成 opaque 窗口色，对话框暗色遮罩只会压暗应用内容，
-                // 状态栏一条纯白漏在外面（浅色主题下尤其明显）。
-                window.statusBarColor = android.graphics.Color.TRANSPARENT
-                controller.isAppearanceLightStatusBars = topBarOpaqueBg.luminance() > 0.5f
-            } else {
-                // 收缩态：状态栏透明，图标明暗追终端背景
-                window.statusBarColor = android.graphics.Color.TRANSPARENT
-                controller.isAppearanceLightStatusBars = !isTerminalDark
-            }
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            controller.isAppearanceLightStatusBars = !isTerminalDark
             // 导航栏颜色由 TermuxActivity 在 onCreate 里设（首帧即生效，避免闪一下不透明）。
             // 这里只调图标明暗：工具栏展开时该区域透出键盘底色，收起时透出终端底色。
             controller.isAppearanceLightNavigationBars =
@@ -953,15 +938,16 @@ fun TerminalDetailScreenCompose(
                     MainTerminalPane(session = currentSession, viewRef = terminalViewRef)
                 }
             }
-                // 状态栏底色条：展开态沿用 opaque 采色、收缩/终止态追终端色，
-                // 保证状态栏图标明暗与既有口径一致（采色方式不变）；位于捕获层之上、
-                // 悬浮卡片之外，不会被玻璃采样成实色条。
+                // 状态栏底色条：始终跟随终端背景色，与终端内容、小键盘色系统一，
+                // 避免展开态下系统 opaque 白底与深色终端的色差断层；
+                // 位于捕获层之上、悬浮卡片之外，不会被玻璃采样成实色条。
+                // 卡片自身的 bandColor 仍沿用既有展开态采色口径，不受影响。
                 Box(
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
                         .height(statusBarTop)
-                        .background(barBandColor),
+                        .background(terminalBgColor),
                 )
                 // 卡片式悬浮玻璃顶栏：位于捕获层之外，采样 glassPage.backdrop，
                 // 终端内容从卡片背后穿过并参与实时模糊。
