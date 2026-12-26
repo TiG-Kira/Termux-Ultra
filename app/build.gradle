@@ -1,14 +1,14 @@
 plugins {
-    id "com.android.application"
-    id "org.jetbrains.kotlin.plugin.compose" version "2.4.21"
-    id "org.jetbrains.kotlin.plugin.serialization" version "2.4.21"
-    id "com.google.devtools.ksp" version "2.3.12"
-    id "kotlin-parcelize"
+    alias(libs.plugins.android.application)
+    alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.ksp)
+    alias(libs.plugins.kotlin.parcelize)
 }
 
 configurations.all {
     resolutionStrategy {
-        force "top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02"
+        force "top.yukonga.miuix.kmp:miuix-ui-android:${libs.versions.miuix.get()}"
         // guava-24.1-jre 自带 ListenableFuture，与 com.google.guava:listenablefuture:1.0 重复
         // （libterminal 4.0.3 → androidx.core:1.19.1 → concurrent-futures 引入）。
         // 替换为 guava 官方空占位包，消除 duplicate class。
@@ -77,7 +77,7 @@ android {
         buildConfigField "String", "TERMUX_CORE_VERSION", "\"0.119.0\""
 
         // libterminal 核心版本号（来自 Maven Central）
-        buildConfigField "String", "LIBTERMINAL_VERSION", "\"4.1.4\""
+        buildConfigField "String", "LIBTERMINAL_VERSION", "\"${libs.versions.libterminal.get()}\""
 
         // RustDesk 核心版本号（内嵌的上游 Rust 核心 tag，来源 rustdesk-core 仓库）
         buildConfigField "String", "RUSTDESK_CORE_VERSION", "\"1.5.1\""
@@ -240,53 +240,54 @@ android {
 
 dependencies {
     implementation fileTree(dir: 'libs', include: ['*.jar'])
-    coreLibraryDesugaring "com.android.tools:desugar_jdk_libs:2.1.5"
-    implementation "top.yukonga.miuix.kmp:miuix-ui-android:0.9.5-rc02"
-    implementation "top.yukonga.miuix.kmp:miuix-blur-android:0.9.5-rc02"
+    coreLibraryDesugaring libs.desugar.jdk.libs
+
+    implementation libs.miuix.ui
+    implementation libs.miuix.blur
     // 官方 OS4 玻璃组件与图标（原 vendor 于 miuix PR #423，0.9.5 起随官方模块发布）
-    implementation "top.yukonga.miuix.kmp:miuix-glass-android:0.9.5-rc02"
-    implementation "top.yukonga.miuix.kmp:miuix-glass-icons-android:0.9.5-rc02"
-    implementation "top.yukonga.miuix.kmp:miuix-material-android:0.9.5-rc02"
-    implementation "top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02"
-        implementation "top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02"
+    implementation libs.miuix.glass
+    implementation libs.miuix.glass.icons
+    implementation libs.miuix.material
+    implementation libs.miuix.icons
+    implementation libs.miuix.preference
 
     // miuix-glass 的弹层控件需要 NavigationBackHandler / rememberNavigationEventState，
     // 这些符号在 1.0.0-alpha05 里还不存在，1.1.2 起才提供。
-    implementation "androidx.navigationevent:navigationevent-compose-android:1.1.2"
+    implementation libs.androidx.navigationevent.compose
 
-    implementation "androidx.compose.ui:ui:1.8.3"
-    implementation "androidx.compose.material3:material3:1.3.0"
-    implementation "androidx.compose.material:material-icons-extended:1.7.8"
-    implementation "androidx.activity:activity-compose:1.9.3"
-    implementation "androidx.lifecycle:lifecycle-viewmodel-ktx:2.8.5"
-    implementation "androidx.lifecycle:lifecycle-runtime-ktx:2.8.5"
-    implementation "androidx.lifecycle:lifecycle-viewmodel-compose:2.8.5"
-    implementation "androidx.appcompat:appcompat:1.8.0"
-    implementation "androidx.core:core-ktx:1.19.0"
-    implementation "androidx.preference:preference-ktx:1.2.1"
+    implementation libs.compose.ui
+    implementation libs.compose.material3
+    implementation libs.compose.material.icons.extended
+    implementation libs.androidx.activity.compose
+    implementation libs.androidx.lifecycle.viewmodel.ktx
+    implementation libs.androidx.lifecycle.runtime.ktx
+    implementation libs.androidx.lifecycle.viewmodel.compose
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.core.ktx
+    implementation libs.androidx.preference.ktx
 
-    implementation "io.coil-kt:coil-compose:2.7.0"
-implementation "io.coil-kt:coil:2.7.0"
+    implementation libs.coil.compose
+    implementation libs.coil
 
     // Liquid Glass effects (Android-only artifacts)
     // CM Compose artifacts are excluded to avoid duplication;
     // the project's androidx.compose (already resolved to 1.11.2 via MIUIX strictly) is used instead
-    implementation("io.github.kyant0:backdrop-android:2.0.1") {
+    implementation(libs.backdrop) {
         exclude group: 'org.jetbrains.compose'
         exclude group: 'org.jetbrains.compose.ui'
         exclude group: 'org.jetbrains.compose.foundation'
     }
-    implementation("io.github.kyant0:shapes-android:1.2.1") {
+    implementation(libs.shapes) {
         exclude group: 'org.jetbrains.compose'
         exclude group: 'org.jetbrains.compose.ui'
         exclude group: 'org.jetbrains.compose.foundation'
     }
 
     // LibTerminal 引擎改从 Maven Central 引入（io.github.awkox:libterminal，与上游 ~/at 同步）
-    implementation "io.github.awkox:libterminal:4.1.4"
+    implementation libs.libterminal
 
-    // AgentPaw 合作项目核心库（GitHub Packages，仓库源见根 build.gradle；token 配置见 README/根文件注释）
-    implementation "com.paw.agent:agentpaw-core:0.3.1"
+    // AgentPaw 合作项目核心库（GitHub Packages，仓库源见 settings.gradle；token 配置见根文件注释）
+    implementation libs.agentpaw.core
 
     implementation project(':termux-shared')
     // Integrated Termux add-on tools
@@ -297,51 +298,50 @@ implementation "io.coil-kt:coil:2.7.0"
     implementation project(':termux-gui')
     implementation project(':termux-x11')
 
-    implementation "com.google.guava:guava:24.1-jre"
-    implementation "com.google.code.gson:gson:2.10.1"
+    implementation libs.guava
+    implementation libs.gson
 
     // AVNC dependencies
-    implementation "androidx.activity:activity-ktx:1.10.1"
-    implementation "androidx.fragment:fragment-ktx:1.9.1"
-    implementation "androidx.dynamicanimation:dynamicanimation-ktx:1.1.0"
-    implementation "androidx.biometric:biometric-ktx:1.2.0-alpha05"
-    implementation "androidx.lifecycle:lifecycle-livedata-ktx:2.8.5"
-    implementation "androidx.recyclerview:recyclerview:1.4.0"
-    implementation "androidx.constraintlayout:constraintlayout:2.2.2"
-    implementation "androidx.drawerlayout:drawerlayout:1.2.0"
+    implementation libs.androidx.activity.ktx
+    implementation libs.androidx.fragment.ktx
+    implementation libs.androidx.dynamicanimation.ktx
+    implementation libs.androidx.biometric.ktx
+    implementation libs.androidx.lifecycle.livedata.ktx
+    implementation libs.androidx.recyclerview
+    implementation libs.androidx.constraintlayout
+    implementation libs.androidx.drawerlayout
 
-    def roomVersion = "2.8.5"
-    implementation "androidx.room:room-runtime:$roomVersion"
-    implementation "androidx.room:room-ktx:$roomVersion"
-    ksp "androidx.room:room-compiler:$roomVersion"
+    implementation libs.androidx.room.runtime
+    implementation libs.androidx.room.ktx
+    ksp libs.androidx.room.compiler
 
-    implementation "com.google.android.material:material:1.14.0"
-    implementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0"
-    implementation "org.connectbot:sshlib:2.2.51"
+    implementation libs.material
+    implementation libs.kotlinx.serialization.json
+    implementation libs.sshlib
 
-    implementation "com.squareup.okhttp3:okhttp:5.5.0"
+    implementation libs.okhttp
 
     // 加密存储 GitHub 登录凭据（AES256-SIV / GCM，主密钥存于 Android Keystore）
     // 排除 tink-android，避免与 sshlib 引入的 JVM tink:1.20.0 产生重复类冲突；
     // tink 1.20.0 是 tink-android 1.8.0 的超集，security-crypto 在其上可正常运行。
-    implementation("androidx.security:security-crypto:1.1.0") {
+    implementation(libs.androidx.security.crypto) {
         exclude group: "com.google.crypto.tink", module: "tink-android"
     }
 
     // Baseline Profile 运行时安装器：在应用启动时确保 baseline.prof 文件被安装到设备
-    implementation "androidx.profileinstaller:profileinstaller:1.4.1"
+    implementation libs.androidx.profileinstaller
 
     // Unit tests
-    testImplementation 'junit:junit:4.13.2'
-    testImplementation "org.jetbrains.kotlinx:kotlinx-serialization-json:1.9.0"
+    testImplementation libs.junit
+    testImplementation libs.kotlinx.serialization.json
     // app/src/test 下的 FileReceiverActivityTest / TermuxFileReceiverActivityTest 依赖
     // org.robolectric，但此前未声明该依赖，导致 compileDebugUnitTestJavaWithJavac 失败，
     // 整个单元测试源集（含新增的 QuickCommandTest）根本无法编译运行。
     // 注意: 必须使用支持当前 JDK 字节码版本的 Robolectric。4.13 在 JDK 25
     // 上会抛 "Unsupported class file major version 69"（字节码插桩不支持），
     // 4.16+ 才支持较新的 class 文件版本。
-    testImplementation "org.robolectric:robolectric:4.17"
-    testImplementation "androidx.test:core:1.7.0"
+    testImplementation libs.robolectric
+    testImplementation libs.androidx.test.core
 }
 
 afterEvaluate {
