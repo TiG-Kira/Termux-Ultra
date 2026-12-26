@@ -24,12 +24,16 @@ import androidx.compose.ui.unit.sp
 import com.termux.R
 import com.termux.app.activities.NoticeBoardActivity
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.selects.select
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -44,12 +48,32 @@ sealed interface NoticeBoardState {
 /**
  * 仓库根目录 NOTICE.md 公告板内容仓库。
  *
- * 从 GitHub raw 拉取全文，进程级缓存 10 分钟：总览页卡片与 GitHub 账户页预览卡共用
- * 同一条 [state]，进页面时 [refreshIfNeeded] 按需刷新，公告页 [refresh] 强制拉最新。
+ * 从 GitHub raw 拉取全文；考虑到部分网络环境直连 GitHub 不通，所有候选源
+ * （直连 + gh-proxy 系加速器 + jsDelivr CDN）并发竞速，任一先返回有效正文
+ * 即采用并取消其余请求——连不上 GitHub 的网络下由加速器兜底，可连时直连
+ * 通常最先返回，不增加额外等待。进程级缓存 10 分钟：总览页卡片与 GitHub
+ * 账户页预览卡共用同一条 [state]，进页面时 [refreshIfNeeded] 按需刷新，
+ * 公告页 [refresh] 强制拉最新。
  */
 object NoticeBoardRepository {
     private const val NOTICE_RAW_URL =
         "https://raw.githubusercontent.com/TiG-Kira/Termux-Ultra/main/NOTICE.md"
+
+    /** gh-proxy 系加速器前缀（拼接原始 raw URL 即为代理 URL）。 */
+    private val PROXY_PREFIXES = listOf(
+        "https://ghfast.top/",
+        "https://gh-proxy.com/",
+        "https://ghproxy.net/",
+        "https://gh.llkk.cc/",
+        "https://mirror.ghproxy.com/",
+    )
+
+    /** 候选源：直连 GitHub raw、jsDelivr CDN、各 gh-proxy 系加速器。 */
+    private val candidateUrls: List<String> = buildList {
+        add(NOTICE_RAW_URL)
+        add("https://cdn.jsdelivr.net/gh/TiG-Kira/Termux-Ultra@main/NOTICE.md")
+        PROXY_PREFIXES.forEach { add(it + NOTICE_RAW_URL) }
+    }
     private const val CACHE_TTL_MS = 10 * 60 * 1000L
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -82,18 +106,42 @@ object NoticeBoardRepository {
         scope.launch { fetchInternal() }
     }
 
+    /** 单源同步抓取：成功且正文非空返回正文，否则 null（供竞速协程在 IO 线程调用）。 */
+    private fun fetchOne(url: String): String? = try {
+        val request = okhttp3.Request.Builder().url(url).build()
+        client.newCall(request).execute().use { response ->
+            if (response.isSuccessful) response.body?.string()?.takeIf { it.isNotBlank() } else null
+        }
+    } catch (_: Exception) {
+        null
+    }
+
     private suspend fun fetchInternal() {
         try {
-            val request = okhttp3.Request.Builder().url(NOTICE_RAW_URL).build()
-            client.newCall(request).execute().use { response ->
-                val body = if (response.isSuccessful) response.body?.string().orEmpty() else ""
-                if (body.isNotBlank()) {
-                    _state.value = NoticeBoardState.Ready(body)
-                    fetchedAt = System.currentTimeMillis()
-                    return
+            // 所有候选源并发竞速：谁先返回有效正文就用谁，其余请求取消。
+            // select 在已完成的 Deferred 上立即返回，逐轮淘汰失败者直到出现首个成功。
+            val winner = coroutineScope {
+                val pending = candidateUrls.map { url ->
+                    async { fetchOne(url) }
+                }.toMutableList()
+                var body: String? = null
+                while (pending.isNotEmpty() && body == null) {
+                    val (d, v) = select {
+                        pending.forEach { it.onAwait { value -> it to value } }
+                    }
+                    pending.remove(d)
+                    pending.removeAll { it.isCompleted }
+                    if (!v.isNullOrBlank()) body = v
                 }
+                pending.forEach { it.cancel() }
+                body
             }
-            // 拉取失败时保留已有的缓存内容，只在确实无内容时才置为 Failed
+            if (winner != null) {
+                _state.value = NoticeBoardState.Ready(winner)
+                fetchedAt = System.currentTimeMillis()
+                return
+            }
+            // 全部源失败时保留已有的缓存内容，只在确实无内容时才置为 Failed
             if (_state.value !is NoticeBoardState.Ready) _state.value = NoticeBoardState.Failed
         } catch (_: Exception) {
             if (_state.value !is NoticeBoardState.Ready) _state.value = NoticeBoardState.Failed
