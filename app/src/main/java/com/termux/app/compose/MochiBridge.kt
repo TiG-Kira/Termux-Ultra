@@ -23,7 +23,9 @@ import ui.feice.mochi.theme.defaultTextStyles
  *
  * 关键：把 MiuixTheme.colorScheme 精确映射为 MochiColorScheme，使两套组件在同一
  * 色板下渲染——动态取色 / Monet / 深浅色切换时，miuix 顶栏与 mochi 内容不会出现
- * 割裂色差。挂载点在 [KiTerminalTheme]，因此全 App 所有页面自动同时拥有两套主题。
+ * 割裂色差。整合原则：用 miuix 的地方还是 miuix，用 mochi 的地方才是 mochi——
+ * [KiMochiTheme] 只由使用 mochi 组件的页面自行包裹（公告板 / 软件源），
+ * 不再全局挂载，OOBE 等 miuix 页面不经过 mochi 主题层。
  */
 fun miuixColorsToMochi(c: Colors): MochiColorScheme {
     // 与 MiuixTheme 内部明暗判定保持完全一致的口径（background.luminance() < 0.5f），
@@ -71,7 +73,7 @@ fun miuixColorsToMochi(c: Colors): MochiColorScheme {
     )
 }
 
-/** 在 MiuixTheme 作用域内注入同步色板的 Mochi 主题；顶层只调用一次即可覆盖全 App。 */
+/** 在 MiuixTheme 作用域内注入同步色板的 Mochi 主题；由使用 mochi 组件的页面自行包裹。 */
 @Composable
 fun KiMochiTheme(content: @Composable () -> Unit) {
     MochiHostTheme(

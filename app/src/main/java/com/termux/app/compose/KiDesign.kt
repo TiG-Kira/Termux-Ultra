@@ -29,29 +29,23 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import top.yukonga.miuix.kmp.basic.Icon as MiuixIcon
-import top.yukonga.miuix.kmp.basic.Text as MiuixText
+import top.yukonga.miuix.kmp.basic.Button
+import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Icon
+import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import ui.feice.mochi.basic.MochiButton
-import ui.feice.mochi.basic.MochiButtonStyle
-import ui.feice.mochi.basic.MochiEmptyState
-import ui.feice.mochi.basic.MochiHorizontalDivider
-import ui.feice.mochi.basic.Text as MochiText
-import ui.feice.mochi.shape.MochiRoundedRectangle
-import ui.feice.mochi.theme.MochiDefaults
-import ui.feice.mochi.theme.MochiTheme
 
 /**
- * 界面设计令牌（v3 · miuix × mochi 混合版）。
+ * 界面设计令牌（v3 · 组件回归 miuix）。
  *
- * 与 v2 的分工：
- * - 顶栏体系与色板真源仍是 miuix，miuix 质感完整保留；
- * - 间距与圆角刻度对齐 mochi 的「科学留白」与 G2 连续圆角：
- *   页面左右对齐基线 16dp（MochiDefaults.PageHorizontalPadding）、
- *   分区间距 28dp（MochiDefaults.SectionSpacing）、
- *   舞台呼吸间距 36dp（MochiDefaults.StageSpacing）、
- *   分组卡片 26dp 连续圆角（与 mochi MochiListCard 同口径）。
- * - 所有公开符号与签名保持不变，20+ 引用页无需改动即可获得新视觉语言。
+ * 整合原则：用 miuix 的地方还是 miuix，用 mochi 的地方才是 mochi——
+ * KiDesign 服务的是 20+ miuix 页面，组件实现必须回到 miuix（Text / Icon /
+ * Button / MiuixTheme 色板），不引入 mochi 主题依赖；mochi 组件只出现在
+ * 显式挂了 KiMochiTheme 的页面（公告板 / 软件源），由 MochiContentKit 提供。
+ *
+ * v3 保留的是「科学留白 + 大圆角」的数值口径（与 mochi MochiDefaults 同刻度）：
+ * 页面左右 16dp、分区间距 28dp、分组卡片 26dp、面板 32dp。
+ * 所有公开符号与签名保持不变，引用页无需改动。
  */
 object KiSpace {
     /** 组内微距：图标与文字、行与行之间。 */
@@ -64,14 +58,14 @@ object KiSpace {
     val xxl: Dp = 20.dp
     val huge: Dp = 28.dp
 
-    /** 页面左右安全边距：与 mochi 正文对齐基线共线。 */
-    val screen: Dp = MochiDefaults.PageHorizontalPadding
+    /** 页面左右安全边距：与 mochi 正文对齐基线（16dp）共线。 */
+    val screen: Dp = 16.dp
 
     /** 卡片之间与网格之间的间距。 */
     val gutter: Dp = 12.dp
 
     /** 分组（section）之间的间距，与组内行距保持 3:1 以上。 */
-    val section: Dp = MochiDefaults.SectionSpacing
+    val section: Dp = 28.dp
 }
 
 object KiRadius {
@@ -82,7 +76,7 @@ object KiRadius {
     /** 卡片内部的大块：快捷入口、提示卡这类「卡中卡」。 */
     val lg: Dp = 18.dp
 
-    /** 卡片主圆角：对齐 mochi 分组卡片 26dp 连续圆角。 */
+    /** 卡片主圆角：对齐 mochi 分组卡片 26dp 的观感口径。 */
     val card: Dp = 26.dp
 
     /** 设置分组卡：与主卡同口径，一屏多卡时保持节奏一致。 */
@@ -96,8 +90,8 @@ object KiRadius {
 }
 
 /**
- * 字阶。对齐 mochi 的 iOS 风格字号梯度，同时保持相邻档位比 ≥1.3：
- * 承担固定职责，页面不再出现 13/14/15 这种彼此差 1sp 的堆叠。
+ * 字阶。每一档承担固定职责，页面不再出现 13/14/15 这种彼此差 1sp 的堆叠：
+ * 相邻档位比都 ≥1.3，主要层级比 ≥1.5。
  */
 object KiType {
     /** 10sp：角标、单位、极小的辅助计数。 */
@@ -112,7 +106,7 @@ object KiType {
     /** 14sp：正文。 */
     val body: TextUnit = 14.sp
 
-    /** 16sp：卡片标题、列表主行（对应 mochi list body 的紧凑中文档）。 */
+    /** 16sp：卡片标题、列表主行。 */
     val title: TextUnit = 16.sp
 
     /** 19sp：页面内区块标题。 */
@@ -124,7 +118,7 @@ object KiType {
     /** 28sp：仪表卡主数值。 */
     val metric: TextUnit = 28.sp
 
-    /** 34sp：Hero 级数值（对应 mochi largeTitle 34sp）。 */
+    /** 34sp：Hero 级数值。 */
     val display: TextUnit = 34.sp
 
     /** 眉标字距：中文不需要西文那种大字距，收敛到 0.4。 */
@@ -163,33 +157,33 @@ const val KiTintAlpha = 0.10f
 fun KiEyebrow(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = MochiTheme.colorScheme.onSurfaceVariant,
+    color: Color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
 ) {
-    MochiText(
+    Text(
         text = text,
         modifier = modifier,
-        style = MochiTheme.textStyles.footnote,
+        fontSize = KiType.eyebrow,
+        fontWeight = FontWeight.Medium,
+        letterSpacing = KiType.eyebrowTracking,
         color = color,
         maxLines = 1,
     )
 }
 
-/** 仪表卡主数值：大、紧、成块，取 mochi 字阶的行高与居中基线。 */
+/** 仪表卡主数值：大、紧、成块。 */
 @Composable
 fun KiMetric(
     text: String,
     modifier: Modifier = Modifier,
-    color: Color = MochiTheme.colorScheme.onSurface,
+    color: Color = MiuixTheme.colorScheme.onSurface,
     size: TextUnit = KiType.metric,
 ) {
-    MochiText(
+    Text(
         text = text,
         modifier = modifier,
-        style = MochiTheme.textStyles.titleLarge.copy(
-            fontSize = size,
-            fontWeight = FontWeight.Bold,
-            letterSpacing = KiType.metricTracking,
-        ),
+        fontSize = size,
+        fontWeight = FontWeight.Bold,
+        letterSpacing = KiType.metricTracking,
         color = color,
         maxLines = 1,
     )
@@ -198,8 +192,8 @@ fun KiMetric(
 /**
  * 分组标题：设置页与长列表的分区抬头。
  *
- * 对齐 mochi MochiListSectionHeader 的口径：正文级字重、次要色、16dp 左缘与
- * 列表行文字共线；分组之间用 [KiSpace.section] 拉开，相关项靠近标题。
+ * 与 miuix SmallTitle 的区别是要带右侧说明与统一的上下留白；分组之间用
+ * [KiSpace.section] 拉开，组内首项紧贴标题，符合「相关项靠近」。
  */
 @Composable
 fun KiSectionTitle(
@@ -210,33 +204,35 @@ fun KiSectionTitle(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .padding(start = KiSpace.xl, end = KiSpace.xl, top = KiSpace.lg, bottom = KiSpace.md),
+            .padding(start = KiSpace.xxl, end = KiSpace.xxl, top = KiSpace.lg, bottom = KiSpace.md),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
-        MochiText(
+        Text(
             text = text,
-            style = MochiTheme.textStyles.navTitle,
-            color = MochiTheme.colorScheme.onSurfaceVariant,
+            fontSize = KiType.label,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = 0.6.sp,
+            color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
             maxLines = 1,
         )
         if (hint != null) {
-            MochiText(
+            Text(
                 text = hint,
-                style = MochiTheme.textStyles.footnote,
-                color = MochiTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                fontSize = KiType.micro,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
                 maxLines = 1,
             )
         }
     }
 }
 
-/** 状态色块底：图标底板、徽章、计数器共用同一种浓度与 G2 连续圆角。 */
+/** 状态色块底：图标底板、徽章、计数器共用同一种浓度与圆角。 */
 @Composable
 fun KiTintBox(
     color: Color,
     modifier: Modifier = Modifier,
-    shape: Shape = MochiRoundedRectangle(KiRadius.inner),
+    shape: Shape = RoundedCornerShape(KiRadius.inner),
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
@@ -260,21 +256,24 @@ fun KiStatusDot(color: Color, modifier: Modifier = Modifier, size: Dp = 7.dp) {
     )
 }
 
-/** 行间隔线的统一缩进与 G2 主题描边，与卡片内容左缘对齐。 */
+/** 行间隔线的统一缩进，与卡片内容左缘对齐。 */
 @Composable
 fun KiRowDivider(modifier: Modifier = Modifier, inset: Dp = KiSpace.xl) {
-    MochiHorizontalDivider(
-        modifier = modifier.padding(horizontal = inset),
-        color = MochiTheme.colorScheme.outlineVariant,
+    Box(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(horizontal = inset)
+            .height(0.5.dp)
+            .background(MiuixTheme.colorScheme.dividerLine),
     )
 }
 
 /**
- * 通用空状态 / 失败状态（mochi 版）。
+ * 通用空状态 / 失败状态（miuix 实现）。
  *
- * 底层改用 MochiEmptyState：居中标题 + 说明 + 主按钮的标准层级与呼吸留白，
- * 图标底块与状态色仍沿用 miuix 色板，保持整体 miuix 感。
- * 所有既有参数签名不变，列表页、文件页、软件源页、公告页与终端空态继续复用。
+ * 空状态不只是一句灰字：先给图标定调，再给一句现状，需要时补一句解释，
+ * 最后给出可执行的下一步。列表页、文件页、软件源页、公告页都用同一套结构，
+ * 避免每个页面对「没有内容」各写一种排版。
  */
 @Composable
 fun KiEmptyState(
@@ -286,51 +285,70 @@ fun KiEmptyState(
     actionLabel: String? = null,
     onAction: (() -> Unit)? = null,
     topPadding: Dp = KiSpace.huge * 2.5f,
-    /** 蓝底主色按钮文字色；留空则沿用 mochi Filled 按钮默认内容色。 */
+    /** 蓝底主色按钮文字色；留空则沿用 miuix Button 默认内容色。 */
     actionTextColor: Color? = null,
 ) {
-    MochiEmptyState(
-        title = title,
-        modifier = modifier.padding(top = topPadding),
-        message = description,
-        icon = if (icon != null || iconPainter != null) {
-            {
-                KiTintBox(
-                    color = MiuixTheme.colorScheme.primary,
-                    shape = MochiRoundedRectangle(KiRadius.card),
-                    modifier = Modifier.size(72.dp),
-                ) {
-                    when {
-                        icon != null -> MiuixIcon(
-                            imageVector = icon,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.size(34.dp),
-                        )
-                        iconPainter != null -> MiuixIcon(
-                            painter = iconPainter,
-                            contentDescription = null,
-                            tint = MiuixTheme.colorScheme.primary,
-                            modifier = Modifier.size(34.dp),
-                        )
-                    }
-                }
-            }
-        } else null,
-        action = if (actionLabel != null && onAction != null) {
-            {
-                MochiButton(
-                    onClick = onAction,
-                    style = MochiButtonStyle.Filled,
-                ) {
-                    MochiText(
-                        text = actionLabel,
-                        color = actionTextColor ?: Color.Unspecified,
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(top = topPadding, bottom = KiSpace.huge),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        if (icon != null || iconPainter != null) {
+            KiTintBox(
+                color = MiuixTheme.colorScheme.primary,
+                shape = RoundedCornerShape(KiRadius.card),
+                modifier = Modifier.size(72.dp),
+            ) {
+                when {
+                    icon != null -> Icon(
+                        imageVector = icon,
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp),
+                    )
+                    iconPainter != null -> Icon(
+                        painter = iconPainter,
+                        contentDescription = null,
+                        tint = MiuixTheme.colorScheme.primary,
+                        modifier = Modifier.size(34.dp),
                     )
                 }
             }
-        } else null,
-    )
+            Spacer(modifier = Modifier.height(KiSpace.xxl))
+        }
+        Text(
+            text = title,
+            fontSize = KiType.title,
+            fontWeight = FontWeight.SemiBold,
+            color = MiuixTheme.colorScheme.onSurface,
+            textAlign = TextAlign.Center,
+        )
+        if (!description.isNullOrBlank()) {
+            Spacer(modifier = Modifier.height(KiSpace.md))
+            Text(
+                text = description,
+                fontSize = KiType.label,
+                color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                textAlign = TextAlign.Center,
+                lineHeight = 18.sp,
+                modifier = Modifier.padding(horizontal = KiSpace.xxl),
+            )
+        }
+        if (actionLabel != null && onAction != null) {
+            Spacer(modifier = Modifier.height(KiSpace.xxl))
+            Button(
+                onClick = onAction,
+                colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary),
+            ) {
+                if (actionTextColor != null) {
+                    Text(text = actionLabel, fontSize = KiType.body, color = actionTextColor)
+                } else {
+                    Text(text = actionLabel, fontSize = KiType.body)
+                }
+            }
+        }
+    }
 }
 
 /** 页面顶部与悬浮底栏之间的最小留白，各页 contentPadding 统一取它。 */

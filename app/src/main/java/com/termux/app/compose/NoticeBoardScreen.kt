@@ -34,6 +34,15 @@ import androidx.compose.runtime.getValue
  */
 @Composable
 fun NoticeBoardScreen(onBack: () -> Unit) {
+    // 本页内容卡片使用 mochi 组件（KiMochiCard / MochiProgressRing），
+    // mochi 主题由页面局部挂载（KiTerminalTheme 不再全局提供）。
+    KiMochiTheme {
+        NoticeBoardContent(onBack)
+    }
+}
+
+@Composable
+private fun NoticeBoardContent(onBack: () -> Unit) {
     val glassPage = rememberGlassPageBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
     val density = LocalDensity.current
