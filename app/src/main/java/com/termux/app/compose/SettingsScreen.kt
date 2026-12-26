@@ -1790,11 +1790,19 @@ fun SettingsScreen(
                         }
                         // null=空闲；true=正在开启（准备环境）；false=正在关闭
                         var sandboxBusy by remember { mutableStateOf<Boolean?>(null) }
+                        var sandboxIsolationSummary by remember { mutableStateOf<String?>(null) }
+                        LaunchedEffect(sandboxEnabled) {
+                            sandboxIsolationSummary = if (sandboxEnabled) {
+                                VorteXSandbox.isolationSummarySuspend(context)
+                            } else {
+                                null
+                            }
+                        }
                         SwitchPreference(
                             title = context.getString(R.string.vortex_sandbox_title),
                             summary = if (sandboxEnabled)
-                                context.getString(R.string.vortex_sandbox_summary) + "\n" +
-                                    VorteXSandbox.isolationSummary(context)
+                                context.getString(R.string.vortex_sandbox_summary) +
+                                    sandboxIsolationSummary?.let { "\n$it" }.orEmpty()
                             else
                                 context.getString(R.string.vortex_sandbox_summary),
                             checked = sandboxEnabled,
