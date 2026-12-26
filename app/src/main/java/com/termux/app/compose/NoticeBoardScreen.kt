@@ -1,5 +1,6 @@
 package com.termux.app.compose
 
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -8,41 +9,40 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.termux.R
+import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
+import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.glass.Refresh
 import top.yukonga.miuix.kmp.icon.glass.Tasks
-import top.yukonga.miuix.kmp.icon.MiuixIcons
-import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
-import androidx.compose.runtime.getValue
 
 /**
  * 公告板页面：完整渲染仓库 NOTICE.md（GitHub Markdown，与系统更新 release 说明同款渲染）。
+ *
+ * 顶栏只承载公告板页面标题；正文按主标题（一级 / 二级标题）拆分为独立分组，
+ * 每个主标题及其下方子内容包裹在一张 miuix 卡片中，滚动时各区块边界清晰。
  */
 @Composable
 fun NoticeBoardScreen(onBack: () -> Unit) {
-    // 本页内容卡片使用 mochi 组件（KiMochiCard / MochiProgressRing），
-    // mochi 主题由页面局部挂载（KiTerminalTheme 不再全局提供）。
-    KiMochiTheme {
-        NoticeBoardContent(onBack)
-    }
-}
-
-@Composable
-private fun NoticeBoardContent(onBack: () -> Unit) {
     val glassPage = rememberGlassPageBackdrop()
     val scrollBehavior = MiuixScrollBehavior()
     val density = LocalDensity.current
@@ -50,6 +50,13 @@ private fun NoticeBoardContent(onBack: () -> Unit) {
         WindowInsets.navigationBars.getBottom(density).toDp()
     }
     val state by NoticeBoardRepository.state.collectAsState()
+    val sections = remember(state) {
+        (state as? NoticeBoardState.Ready)
+            ?.content
+            ?.takeIf { it.isNotBlank() }
+            ?.let(::splitNoticeBoardSections)
+            .orEmpty()
+    }
 
     // 公告讲究时效，进页面强制拉一次最新内容（仓库内部仍有 10 分钟缓存兜底）
     LaunchedEffect(Unit) { NoticeBoardRepository.refresh() }
@@ -92,22 +99,28 @@ private fun NoticeBoardContent(onBack: () -> Unit) {
             when (val s = state) {
                 is NoticeBoardState.Ready -> {
                     if (s.content.isBlank()) {
-                        item {
+                        item(key = "notice_empty") {
                             KiEmptyState(
                                 title = stringResource(R.string.notice_board_empty),
                                 icon = MiuixIcons.Glass.Tasks,
                             )
                         }
                     } else {
-                        item(key = "notice_content") {
-                            // mochi 内容层：G2 连续圆角分组卡片 + 科学留白承载公告正文，
-                            // 与 miuix 顶栏共享同步色板，miuix 质感保留。
-                            KiMochiCard(
-                                modifier = Modifier.fillMaxWidth().padding(top = KiSpace.md),
+                        itemsIndexed(
+                            items = sections,
+                            key = { index, _ -> "notice_section_$index" }
+                        ) { index, section ->
+                            Card(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(top = if (index == 0) KiSpace.md else KiSpace.lg)
+                                    .clip(RoundedCornerShape(KiRadius.card))
                             ) {
                                 MarkdownContent(
-                                    text = s.content,
-                                    modifier = Modifier.fillMaxWidth().padding(KiSpace.xl),
+                                    text = section,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(KiSpace.xl)
                                 )
                             }
                         }
@@ -119,7 +132,7 @@ private fun NoticeBoardContent(onBack: () -> Unit) {
                             Modifier.fillMaxWidth().padding(vertical = KiSpace.huge * 1.5f),
                             contentAlignment = Alignment.Center
                         ) {
-                            ui.feice.mochi.basic.MochiProgressRing(progress = null)
+                            CircularProgressIndicator()
                         }
                     }
                 }
@@ -136,4 +149,44 @@ private fun NoticeBoardContent(onBack: () -> Unit) {
             }
         }
     }
+}
+
+private val NoticeMainHeadingRegex = Regex("^#{1,2}\\s+")
+private val NoticeFenceRegex = Regex("^(`{3,}|~{3,})\\s*([A-Za-z0-9+#_.-]*)\\s*$")
+
+/**
+ * 按一级 / 二级主标题拆分公告正文；围栏代码块内的 # 行不参与拆分。
+ * 首个主标题之前的导语（若有）单独成组。
+ */
+private fun splitNoticeBoardSections(markdown: String): List<String> {
+    val lines = markdown.replace("\r\n", "\n").replace('\r', '\n').split('\n')
+    val sections = mutableListOf<String>()
+    val current = StringBuilder()
+    var openFence: String? = null
+
+    fun flush() {
+        val text = current.toString().trim()
+        if (text.isNotEmpty()) sections.add(text)
+        current.setLength(0)
+    }
+
+    for (line in lines) {
+        val trimmed = line.trim()
+        val fence = openFence
+        if (fence != null) {
+            current.append(line).append('\n')
+            if (line.trimStart().startsWith(fence)) openFence = null
+            continue
+        }
+        val fenceMatch = NoticeFenceRegex.matchEntire(trimmed)
+        if (fenceMatch != null) {
+            openFence = fenceMatch.groupValues[1]
+            current.append(line).append('\n')
+            continue
+        }
+        if (NoticeMainHeadingRegex.containsMatchIn(trimmed)) flush()
+        current.append(line).append('\n')
+    }
+    flush()
+    return sections
 }
