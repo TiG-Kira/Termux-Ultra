@@ -5,6 +5,7 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -91,7 +92,7 @@ class HandleNotification(val main: OutputStream, val remoteviews: MutableMap<Int
                     val bmp = BitmapFactory.decodeByteArray(bin, 0, bin.size)
                     val style = NotificationCompat.BigPictureStyle().bigPicture(bmp)
                     if (m.bigImage.asThumbnail) {
-                        style.bigLargeIcon(null)
+                        style.bigLargeIcon(null as Bitmap?)
                         b.setLargeIcon(bmp)
                     }
                     b.setStyle(style)

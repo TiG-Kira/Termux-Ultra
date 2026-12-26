@@ -6,6 +6,7 @@ import android.appwidget.AppWidgetManager
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
@@ -292,7 +293,7 @@ class HandleRemote {
                             val bmp = BitmapFactory.decodeByteArray(bin, 0, bin.size)
                             val style = NotificationCompat.BigPictureStyle().bigPicture(bmp)
                             if (largeImageAsThumbnail) {
-                                style.bigLargeIcon(null)
+                                style.bigLargeIcon(null as Bitmap?)
                                 b.setLargeIcon(bmp)
                             }
                             b.setStyle(style)

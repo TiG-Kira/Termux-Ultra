@@ -5,7 +5,9 @@
 //    protoc 4.29.3 预生成进 src/main/java，配套 runtime 用 protobuf-javalite 4.29.3
 //  - hbuffers 单文件子项目内联为普通源码目录
 //  - 移除 applicationId/签名/release 构建、SDK sources 生成钩子与 dev_keystore
-apply plugin: 'com.android.library'
+plugins {
+    alias(libs.plugins.android.library)
+}
 
 android {
     namespace "com.termux.gui"
@@ -36,12 +38,12 @@ android {
 }
 
 dependencies {
-    implementation 'com.google.code.gson:gson:2.9.1'
-    implementation 'androidx.appcompat:appcompat:1.4.2'
-    implementation 'androidx.activity:activity-ktx:1.5.1'
-    implementation 'org.jetbrains.kotlinx:kotlinx-coroutines-android:1.6.4'
-    implementation 'com.google.protobuf:protobuf-javalite:4.29.3'
-    implementation 'androidx.legacy:legacy-support-v4:1.0.0'
-    implementation 'com.google.android.material:material:1.6.1'
-    implementation 'androidx.constraintlayout:constraintlayout:2.1.4'
+    implementation libs.gson
+    implementation libs.androidx.appcompat
+    implementation libs.androidx.activity.ktx
+    implementation libs.kotlinx.coroutines.android
+    implementation libs.protobuf.javalite
+    implementation libs.androidx.legacy.support.v4
+    implementation libs.material
+    implementation libs.androidx.constraintlayout
 }

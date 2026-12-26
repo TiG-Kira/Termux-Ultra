@@ -1,4 +1,6 @@
-apply plugin: 'com.android.library'
+plugins {
+    alias(libs.plugins.android.library)
+}
 
 android {
     namespace "com.termux.api"
@@ -18,14 +20,14 @@ android {
 
 dependencies {
     // Themes (DialogTheme/TransparentTheme extend Theme.AppCompat.*)
-    implementation 'androidx.appcompat:appcompat:1.8.0'
-    implementation 'com.google.android.material:material:1.14.0'
+    implementation libs.androidx.appcompat
+    implementation libs.material
     // 不要升级 androidx.biometric！1.4.0-alpha07 把 FingerprintDialogFragment 移入
     // androidx.biometric.internal.*，主 app 的 DeviceAuthPrompt 仍按旧包名引用它，
     // 升级会在 VncActivity.onCreate 抛 NoClassDefFoundError（VNC 页面白屏）。
     // 详见 .github/dependabot.yml 的 ignore 规则。
-    implementation 'androidx.biometric:biometric:1.2.0-alpha05'
-    implementation 'androidx.media:media:1.7.0'
+    implementation libs.androidx.biometric
+    implementation libs.androidx.media
 
     implementation project(':termux-shared')
 }
