@@ -261,6 +261,16 @@ dependencies {
         exclude group: "io.github.kyant0", module: "backdrop"
     }
 
+    // mochi-compose 0.7.0 运行期依赖 com.materialkolor:material-color-utilities:4.1.1，
+    // 但该 root artifact 在 Maven Central 上发布的 Gradle module metadata 中 Android
+    // 变体（androidApiElements/androidRuntimeElements）既无文件也无依赖——空变体，
+    // 真正的字节码在独立 artifact material-color-utilities-android 里，root 并未指向它。
+    // debug 构建不跑 R8 无感知；release R8 全量扫描发现 MochiColorSchemeKt.buildScheme
+    // 签名引用的 com.materialkolor.scheme.DynamicScheme / DynamicScheme$Platform
+    // 不在任何 jar 里，报 "Missing classes detected while running R8" 中断打包。
+    // 显式引 -android 后缀 artifact（含 mochi 引用的全部 scheme/hct/palettes 类）修复。
+    implementation "com.materialkolor:material-color-utilities-android:4.1.1"
+
     // miuix-glass 的弹层控件需要 NavigationBackHandler / rememberNavigationEventState，
     // 这些符号在 1.0.0-alpha05 里还不存在，1.1.2 起才提供。
     implementation "androidx.navigationevent:navigationevent-compose-android:1.1.2"
