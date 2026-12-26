@@ -251,6 +251,15 @@ fun openSoftwareSourceSettings(context: Context) {
 fun SoftwareSourceScreen(
     onBack: () -> Unit
 ) {
+    // 本页内容卡片使用 mochi 组件（KiMochiCard），
+    // mochi 主题由页面局部挂载（KiTerminalTheme 不再全局提供）。
+    KiMochiTheme {
+        SoftwareSourceContent(onBack)
+    }
+}
+
+@Composable
+private fun SoftwareSourceContent(onBack: () -> Unit) {
     val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()

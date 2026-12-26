@@ -259,6 +259,14 @@ dependencies {
         // 项目 liquid glass 链路用 2.0.1；mochi 内容层以 MochiMaterials(scrollEdge = null)
         // 关闭玻璃与滚动边缘模糊，不调用 backdrop 采样，故排除 KMP 版即可共存。
         exclude group: "io.github.kyant0", module: "backdrop"
+        // mochi-android 的 api 变体声明 androidx.compose:compose-bom:2026.02.00，
+        // 会把全项目 androidx.compose.* 版本拉高到 BOM 对应线，与 miuix 0.9.5-rc02
+        // strictly 锁定的 compose 版本冲突，是 OOBE 等 miuix 页面 R8 下闪退的
+        // 最大嫌疑。排除 BOM（compose 类仍由项目自身的 ui/ui-graphics/foundation 提供）。
+        exclude group: "androidx.compose", module: "compose-bom"
+        // KMP root 组（org.jetbrains.compose.*）在 Android 上重定向到 androidx.compose，
+        // 排除后统一走项目已锁定的 androidx.compose 版本。
+        exclude group: "org.jetbrains.compose"
     }
 
     // mochi-compose 0.7.0 运行期依赖 com.materialkolor:material-color-utilities:4.1.1，
