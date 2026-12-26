@@ -1,11 +1,24 @@
 package com.termux.app.compose
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.RowScope
+import androidx.compose.material3.Button as Material3Button
+import androidx.compose.material3.IconButton as Material3IconButton
+import androidx.compose.material3.Slider as Material3Slider
+import androidx.compose.material3.Switch as Material3Switch
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.theme.Colors
 import top.yukonga.miuix.kmp.theme.MiuixTheme
+import ui.feice.mochi.basic.MochiButtonColors
+import ui.feice.mochi.basic.MochiButtonStyle
+import ui.feice.mochi.basic.MochiHostControls
+import ui.feice.mochi.basic.MochiSliderColors
+import ui.feice.mochi.basic.MochiSwitchColors
 import ui.feice.mochi.theme.MochiColorScheme
 import ui.feice.mochi.theme.MochiHostTheme
 import ui.feice.mochi.theme.defaultShapes
@@ -73,13 +86,98 @@ fun miuixColorsToMochi(c: Colors): MochiColorScheme {
     )
 }
 
-/** 在 MiuixTheme 作用域内注入同步色板的 Mochi 主题；由使用 mochi 组件的页面自行包裹。 */
+/**
+ * 宿主控件桥：mochi 的按钮 / 开关 / 滑块交给现有组件渲染，本项目的 mochi 页面目前
+ * 只用卡片与进度环，这里同时承担绕开 MochiHostTheme 默认按压反馈的作用。
+ */
+private object KiMochiHostControls : MochiHostControls {
+    @Composable
+    override fun Button(
+        onClick: () -> Unit,
+        modifier: Modifier,
+        enabled: Boolean,
+        style: MochiButtonStyle,
+        colors: MochiButtonColors?,
+        cornerRadius: Dp?,
+        contentPadding: PaddingValues?,
+        content: @Composable RowScope.() -> Unit,
+    ) {
+        Material3Button(onClick = onClick, modifier = modifier, enabled = enabled) {
+            content()
+        }
+    }
+
+    @Composable
+    override fun IconButton(
+        onClick: () -> Unit,
+        modifier: Modifier,
+        enabled: Boolean,
+        style: MochiButtonStyle,
+        colors: MochiButtonColors?,
+        cornerRadius: Dp?,
+        content: @Composable () -> Unit,
+    ) {
+        Material3IconButton(onClick = onClick, modifier = modifier, enabled = enabled) {
+            content()
+        }
+    }
+
+    @Composable
+    override fun Switch(
+        checked: Boolean,
+        onCheckedChange: ((Boolean) -> Unit)?,
+        modifier: Modifier,
+        enabled: Boolean,
+        colors: MochiSwitchColors?,
+    ) {
+        Material3Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange,
+            modifier = modifier,
+            enabled = enabled,
+        )
+    }
+
+    @Composable
+    override fun Slider(
+        value: Float,
+        onValueChange: (Float) -> Unit,
+        modifier: Modifier,
+        enabled: Boolean,
+        valueRange: ClosedFloatingPointRange<Float>,
+        steps: Int,
+        onValueChangeFinished: (() -> Unit)?,
+        colors: MochiSliderColors?,
+    ) {
+        Material3Slider(
+            value = value,
+            onValueChange = onValueChange,
+            modifier = modifier,
+            enabled = enabled,
+            valueRange = valueRange,
+            steps = steps,
+            onValueChangeFinished = onValueChangeFinished,
+        )
+    }
+}
+
+/**
+ * 在 MiuixTheme 作用域内注入同步色板的 Mochi 主题；由使用 mochi 组件的页面自行包裹。
+ *
+ * 必须显式传入 [KiMochiHostControls]：MochiHostTheme 在 `controls == null` 时会先为
+ * 默认按压反馈求值 `MochiGlowDefaults.spec()`，其默认色读取尚未注入的
+ * `LocalMochiColorScheme`，从而触发 mochi 内置的 `lightColorScheme()` 懒加载；
+ * mochi-compose 0.7.0 按 material-color-utilities 4.1.1 编译，而 miuix 0.9.5-rc02
+ * 依赖 6.0.0（包结构已变更），运行时会抛 NoSuchMethodError。传入宿主控件可跳过该
+ * 分支，页面内所有 mochi 组件统一使用本函数显式映射的 miuix 色板。
+ */
 @Composable
 fun KiMochiTheme(content: @Composable () -> Unit) {
     MochiHostTheme(
         colors = miuixColorsToMochi(MiuixTheme.colorScheme),
         textStyles = defaultTextStyles(),
         shapes = defaultShapes(),
+        controls = KiMochiHostControls,
         content = content,
     )
 }
