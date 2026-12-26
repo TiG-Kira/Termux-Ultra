@@ -38,12 +38,10 @@ import top.yukonga.miuix.kmp.theme.MiuixTheme
 /**
  * 界面设计令牌（v3 · 组件回归 miuix）。
  *
- * 整合原则：用 miuix 的地方还是 miuix，用 mochi 的地方才是 mochi——
- * KiDesign 服务的是 20+ miuix 页面，组件实现必须回到 miuix（Text / Icon /
- * Button / MiuixTheme 色板），不引入 mochi 主题依赖；mochi 组件只出现在
- * 显式挂了 KiMochiTheme 的页面（公告板 / 软件源），由 MochiContentKit 提供。
+ * 组件实现统一使用 miuix（Text / Icon / Button / MiuixTheme 色板），
+ * 不引入额外的第三方主题依赖。
  *
- * v3 保留的是「科学留白 + 大圆角」的数值口径（与 mochi MochiDefaults 同刻度）：
+ * v3 保留的是「科学留白 + 大圆角」的数值口径：
  * 页面左右 16dp、分区间距 28dp、分组卡片 26dp、面板 32dp。
  * 所有公开符号与签名保持不变，引用页无需改动。
  */
@@ -58,7 +56,7 @@ object KiSpace {
     val xxl: Dp = 20.dp
     val huge: Dp = 28.dp
 
-    /** 页面左右安全边距：与 mochi 正文对齐基线（16dp）共线。 */
+    /** 页面左右安全边距：正文对齐基线（16dp）。 */
     val screen: Dp = 16.dp
 
     /** 卡片之间与网格之间的间距。 */
@@ -76,13 +74,13 @@ object KiRadius {
     /** 卡片内部的大块：快捷入口、提示卡这类「卡中卡」。 */
     val lg: Dp = 18.dp
 
-    /** 卡片主圆角：对齐 mochi 分组卡片 26dp 的观感口径。 */
+    /** 卡片主圆角：分组卡片 26dp 的口径。 */
     val card: Dp = 26.dp
 
     /** 设置分组卡：与主卡同口径，一屏多卡时保持节奏一致。 */
     val group: Dp = 26.dp
 
-    /** 弹层 / 底部面板：对齐 mochi 的 32dp 面板圆角。 */
+    /** 弹层 / 底部面板：面板 32dp 圆角。 */
     val sheet: Dp = 32.dp
 
     /** 图片、图标底块等内部元素。 */

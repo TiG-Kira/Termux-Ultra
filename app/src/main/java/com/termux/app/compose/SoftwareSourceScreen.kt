@@ -50,6 +50,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
+import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -251,15 +252,6 @@ fun openSoftwareSourceSettings(context: Context) {
 fun SoftwareSourceScreen(
     onBack: () -> Unit
 ) {
-    // 本页内容卡片使用 mochi 组件（KiMochiCard），
-    // mochi 主题由页面局部挂载（KiTerminalTheme 不再全局提供）。
-    KiMochiTheme {
-        SoftwareSourceContent(onBack)
-    }
-}
-
-@Composable
-private fun SoftwareSourceContent(onBack: () -> Unit) {
     val context = LocalContext.current
     val scrollBehavior = MiuixScrollBehavior()
     val scope = rememberCoroutineScope()
@@ -512,9 +504,7 @@ private fun SourceCard(
     val context = LocalContext.current
     val parsedUrl = try { Uri.parse(source.url).host ?: source.url } catch (_: Exception) { source.url }
 
-    // mochi 内容层：G2 连续圆角卡片 + 科学留白；内部 miuix 图标与玻璃操作按钮保留，
-    // 与 miuix 顶栏共享同步色板，保持整体 miuix 质感。
-    KiMochiCard(modifier = Modifier.fillMaxWidth()) {
+    Card(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
