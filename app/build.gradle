@@ -250,6 +250,10 @@ dependencies {
     implementation "top.yukonga.miuix.kmp:miuix-icons-android:0.9.5-rc02"
         implementation "top.yukonga.miuix.kmp:miuix-preference-android:0.9.5-rc02"
 
+    // Mochi Compose 0.7.0（Maven Central 实际发布版本，与 miuix 混合使用）：
+    // 顶栏体系与整体 miuix 质感保留，页面内容层（分组列表 / 按钮 / 空态 / 对话框 / 输入 /
+    // 连续圆角 G2 / 科学留白）逐步迁移到 mochi。核心库不依赖 material3，与 miuix 共存。
+    implementation "io.github.feice11:mochi-compose:0.7.0"
 
     // miuix-glass 的弹层控件需要 NavigationBackHandler / rememberNavigationEventState，
     // 这些符号在 1.0.0-alpha05 里还不存在，1.1.2 起才提供。

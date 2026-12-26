@@ -104,10 +104,15 @@ fun KiTerminalTheme(
             // ThemeController 的 colorSchemeMode 是构造参数且只读，切换必须重建实例。
             controller = remember(colorSchemeMode) { ThemeController(colorSchemeMode = colorSchemeMode) },
             content = {
-                androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxSize()
-                ) {
-                    content()
+                // 双主题桥接：MiuixTheme 保留顶栏与整体 miuix 质感，
+                // KiMochiTheme 在同一色板下注入 mochi 内容层主题，全 App 所有页面
+                // 无需逐页包主题即可使用 mochi 分组列表 / 按钮 / 空态 / 对话框 / G2 圆角。
+                KiMochiTheme {
+                    androidx.compose.foundation.layout.Box(
+                        modifier = Modifier.fillMaxSize()
+                    ) {
+                        content()
+                    }
                 }
             }
         )

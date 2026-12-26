@@ -15,7 +15,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import com.termux.R
-import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -92,10 +91,16 @@ fun NoticeBoardScreen(onBack: () -> Unit) {
                         }
                     } else {
                         item(key = "notice_content") {
-                            MarkdownContent(
-                                text = s.content,
-                                modifier = Modifier.fillMaxWidth().padding(top = KiSpace.md)
-                            )
+                            // mochi 内容层：G2 连续圆角分组卡片 + 科学留白承载公告正文，
+                            // 与 miuix 顶栏共享同步色板，miuix 质感保留。
+                            KiMochiCard(
+                                modifier = Modifier.fillMaxWidth().padding(top = KiSpace.md),
+                            ) {
+                                MarkdownContent(
+                                    text = s.content,
+                                    modifier = Modifier.fillMaxWidth().padding(KiSpace.xl),
+                                )
+                            }
                         }
                     }
                 }
@@ -105,7 +110,7 @@ fun NoticeBoardScreen(onBack: () -> Unit) {
                             Modifier.fillMaxWidth().padding(vertical = KiSpace.huge * 1.5f),
                             contentAlignment = Alignment.Center
                         ) {
-                            CircularProgressIndicator()
+                            ui.feice.mochi.basic.MochiProgressRing(progress = null)
                         }
                     }
                 }

@@ -50,7 +50,6 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -504,11 +503,13 @@ private fun SourceCard(
     val context = LocalContext.current
     val parsedUrl = try { Uri.parse(source.url).host ?: source.url } catch (_: Exception) { source.url }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    // mochi 内容层：G2 连续圆角卡片 + 科学留白；内部 miuix 图标与玻璃操作按钮保留，
+    // 与 miuix 顶栏共享同步色板，保持整体 miuix 质感。
+    KiMochiCard(modifier = Modifier.fillMaxWidth()) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(16.dp)
+                .padding(KiSpace.xl)
         ) {
             // 标题行：host + 删除/编辑/ping 按钮
             Row(
