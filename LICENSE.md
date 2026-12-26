@@ -1,5 +1,20 @@
 # 许可证
-Termux Ultra 项目为**混合许可证**项目，使用 GPL 3.0 许可与 MIT 许可（**请注意 MIT 许可仅限于 UI 层**）。
+
+Termux Ultra 项目为**混合许可证**项目：核心代码沿用 GPL 3.0 / AGPL 3.0 与 MIT 许可（**请注意 MIT 许可仅限于 UI 层**）；**自 2026-12-26 起新增的独立纯代码贡献采用 [MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE-MITNC.md)**。
+
+> **⚠️ BREAKING CHANGES（2026-12-26 起生效）**
+>
+> - **新增纯代码 → MITNC-1.0**：自本日期起提交 / 并入的新增原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **[MITNC-1.0](./LICENSE-MITNC.md)** 授权。MITNC 是 **source-available** 许可证，**不是 OSI 开源许可证，也不是 Creative Commons 非商业许可**（`NC` = **No Claude**，即排除 Anthropic 及其关联方）。
+> - **原有核心与 UI 公共组件 → 维持 AGPL / MIT**：核心 Termux 代码、UI 公共组件（含 `termux-shared` 等共享模块）、既有第三方模块及其修改继续遵循原 AGPL / GPL / MIT / 各第三方许可证，**不追溯变更**；修改这些部分时仍受原许可约束。
+> - **APK 整体 → 仍为 AGPL-3.0**：Release APK 仍是将核心与 UI 等代码合并分发形成的整体制品，**整体分发继续按 AGPL-3.0 授权**；MITNC-1.0 仅适用于其中可独立拆分的源文件贡献。
+>
+> 本次调整仅面向 2026-12-26 起的新提交 / PR，不改变此前已发布版本及既有代码的许可。
+
+## MITNC-1.0 许可证（新增纯代码贡献）
+
+MITNC-1.0 全称为 **MIT + NO CLAUDE License**，属于 **source-available（源码可用）** 许可证，而非 OSI 认可的开源许可证。它在 MIT 风格宽松授权的基础上，**明确排除 Anthropic, PBC 及其关联方（Excluded Party）**，不向其授予任何使用、复制、训练、评估或分发权利。
+
+本项目新增纯代码贡献所适用的完整协议原文、SPDX 标识与版权声明见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。该许可证的原始文本由 [The Shop / MITNC](https://github.com/the-shop/mitnc) 发布，本项目仅按协议要求替换版权持有人为 `KiraStudio (Kira)`。
 
 ## GPL 3.0 许可证
 > 下方为 GPL 许可证原文。
@@ -193,9 +208,9 @@ END OF TERMS AND CONDITIONS
 
 ## MIT 许可证（For UI）
 > 下面为本项目的 MIT 许可，请先注意：
-> 本项目打包发布的 Release APK 是 UI 模块与 GPL-3.0 核心共同构成的合并分发制品，整体分发遵循 GPL 3.0 协议。
-> 从 Release APK 反编译提取出的 UI 相关代码，属于该 GPL 合并制品的一部分；**如果将该代码和本GPL核心配套分发、作为本程序的组成部分，则需要遵循 GPL 3.0 协议，不能直接以 MIT 许可处理**。
-> 仅仓库内目录下的原始源代码（不涉及 GPL 3.0 协议调用的部分，即页面样式等设计），适用 MIT 许可证。需要 MIT 许可版本的 UI 代码，请直接使用仓库内的原始源码。
+> 本项目打包发布的 Release APK 是 UI 模块与 AGPL-3.0 核心共同构成的合并分发制品，整体分发遵循 AGPL 3.0 协议。
+> 从 Release APK 反编译提取出的 UI 相关代码，属于该 AGPL 合并制品的一部分；**如果将该代码和本 AGPL 核心配套分发、作为本程序的组成部分，则需要遵循 AGPL 3.0 协议，不能直接以 MIT 许可处理**。
+> 仅仓库内目录下的原始源代码（不涉及 AGPL 3.0 协议调用的部分，即页面样式等设计），适用 MIT 许可证。需要 MIT 许可版本的 UI 代码，请直接使用仓库内的原始源码。
 >
 > 本产品 UI 层使用了 miuix 组件，作者 @YukongA，遵循 Apache License Version 2.0。
 > 您使用 UI 层代码时，除遵循对应场景的许可协议外，同时需要遵守 miuix 组件的 Apache 2.0 许可证，保留其版权声明与 NOTICE 信息。
