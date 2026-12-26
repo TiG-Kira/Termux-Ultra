@@ -654,11 +654,12 @@ fun TerminalDetailScreenCompose(
                 // libterminal 为输入法/虚拟键盘来源的输入读取该快照（走 inputCodePoint）。
                 // 读一次即消费粘滞态，于是粘滞的 CTRL/ALT 只作用于紧随其后的那一次输入；
                 // 代价是若这一次输入最终没产出字节（如只按了 BACK），粘滞态会白丢一次，可接受。
+                // libterminal 4.1.4 起 ExtraKeysModifierSnapshot 仅接受 (ctrl, alt, shift)，
+                // 不再有 fn 位——fn 粘滞态暂时无法传入引擎，仅保留在本地状态。
                 val snapshot = ExtraKeysModifierSnapshot(
                     extraKeysModifiers.ctrl,
                     extraKeysModifiers.alt,
-                    false,
-                    extraKeysModifiers.fn
+                    false
                 )
                 extraKeysModifiers.clearSticky()
                 snapshot

@@ -130,7 +130,7 @@ internal class Da1SixelCapabilityStream(private val upstream: OutputStream) : Ou
             while (k < PATTERN.size && i + k < len && src[off + i + k] == PATTERN[k]) k++
             if (k == PATTERN.size) {
                 upstream.write(REPLACEMENT)
-                i += PATTERN_LENGTH
+                i += PATTERN.size
             } else if (i + k >= len) {
                 // PATTERN 的真前缀且已到块尾：暂存等下一个 chunk 拼接
                 System.arraycopy(src, off + i, carry, 0, k)
