@@ -51,6 +51,7 @@ import kotlinx.coroutines.withContext
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Card
+import top.yukonga.miuix.kmp.basic.CardDefaults
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
@@ -504,11 +505,18 @@ private fun SourceCard(
     val context = LocalContext.current
     val parsedUrl = try { Uri.parse(source.url).host ?: source.url } catch (_: Exception) { source.url }
 
-    Card(modifier = Modifier.fillMaxWidth()) {
+    Card(
+        modifier = Modifier.fillMaxWidth(),
+        cornerRadius = KiRadius.card,
+        insideMargin = PaddingValues(KiSpace.xl),
+        colors = CardDefaults.defaultColors(
+            color = MiuixTheme.colorScheme.surfaceVariant,
+            contentColor = MiuixTheme.colorScheme.onSurface,
+        ),
+    ) {
         Column(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(KiSpace.xl)
         ) {
             // 标题行：host + 删除/编辑/ping 按钮
             Row(
