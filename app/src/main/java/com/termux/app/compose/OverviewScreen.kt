@@ -647,7 +647,7 @@ fun OverviewScreen(
                         ) {
                             Text(
                                 text = stringResource(R.string.overview_card_enabled),
-                                fontSize = 15.sp,
+                                fontSize = KiType.title,
                                 color = MiuixTheme.colorScheme.onSurface
                             )
                             Switch(
@@ -665,7 +665,7 @@ fun OverviewScreen(
                         // Position adjustment
                         Text(
                             text = stringResource(R.string.overview_card_position),
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             color = MiuixTheme.colorScheme.onSurface,
                             modifier = Modifier.padding(vertical = 8.dp)
                         )
@@ -715,7 +715,7 @@ fun OverviewScreen(
                             
                             Text(
                                 text = stringResource(R.string.overview_card_size),
-                                fontSize = 15.sp,
+                                fontSize = KiType.title,
                                 color = MiuixTheme.colorScheme.onSurface,
                                 modifier = Modifier.padding(vertical = 8.dp)
                             )
@@ -856,13 +856,13 @@ fun OverviewScreen(
                             if (isAlreadyAdded) {
                                 Text(
                                     text = stringResource(R.string.overview_already_added),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                                 )
                             } else if (type == OverviewCardType.RESOURCE_ACTION) {
                                 Text(
                                     text = stringResource(R.string.overview_can_add_multiple),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     color = MiuixTheme.colorScheme.primary
                                 )
                             }
@@ -1894,7 +1894,7 @@ fun OverviewHorizontalTipCard(
                     }
                     Text(
                         text = description,
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium,
                         color = descriptionColor,
                         lineHeight = 19.sp,
@@ -2760,7 +2760,7 @@ private fun ProcessListContent(
             ) {
                 Text(
                     text = stringResource(R.string.overview_no_processes),
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
             }
@@ -3095,7 +3095,7 @@ fun StopAllCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = stringResource(R.string.overview_stop_all_subtitle, sessionCount),
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
@@ -3123,7 +3123,7 @@ fun StopAllCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.overview_card_stop_all),
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -3267,7 +3267,7 @@ private fun NoticeBoardCard(
                     Spacer(modifier = Modifier.height(2.dp))
                     Text(
                         text = briefText,
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         lineHeight = 17.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 2,
@@ -3295,7 +3295,7 @@ private fun NoticeBoardCard(
                 Spacer(modifier = Modifier.height(10.dp))
                 Text(
                     text = stringResource(R.string.notice_board_title),
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface,
                     maxLines = 1,
@@ -4050,7 +4050,7 @@ fun ResourceActionCard(
                     Text(
                         text = if (action != null && action.description.isNotEmpty()) action.description
                                else stringResource(R.string.overview_resource_action_desc, stringResource(R.string.overview_select_action)),
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                         maxLines = 1,
@@ -4169,7 +4169,7 @@ private fun ResourceActionSelectionDialog(
                         ) {
                             Text(
                                 text = title,
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = if (selectedTab == index) 
                                     MiuixTheme.colorScheme.primary 
                                 else 
@@ -4192,7 +4192,7 @@ private fun ResourceActionSelectionDialog(
                     ) {
                         Text(
                             text = stringResource(R.string.overview_no_actions),
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }

@@ -516,14 +516,14 @@ private fun AgentCustomSkillManagerDialog(
                                 ) {
                                     Text(
                                         text = skill.name,
-                                        fontSize = 15.sp,
+                                        fontSize = KiType.title,
                                         fontWeight = FontWeight.Bold,
                                         color = MiuixTheme.colorScheme.onSurface
                                     )
                                     if (skill.description.isNotBlank()) {
                                         Text(
                                             text = skill.description,
-                                            fontSize = 13.sp,
+                                            fontSize = KiType.label,
                                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                             modifier = Modifier.padding(top = 4.dp)
                                         )
@@ -783,7 +783,7 @@ private fun AgentUnlimitedModeConfirmDialog(
             ) {
                 Text(
                     text = stringResource(R.string.unrestricted_mode_warning),
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                     lineHeight = 20.sp,
                     modifier = Modifier.padding(bottom = 12.dp)
@@ -809,7 +809,7 @@ private fun AgentUnlimitedModeConfirmDialog(
                         Text(
                             text = stringResource(R.string.cancel),
                             color = MiuixTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -843,7 +843,7 @@ private fun AgentUnlimitedModeConfirmDialog(
                         Text(
                             text = stringResource(R.string.confirm_enable),
                             color = Color.White,
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.Medium
                         )
                     }

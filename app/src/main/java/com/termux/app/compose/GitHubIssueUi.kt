@@ -82,7 +82,7 @@ fun IssueCard(issue: GitHubIssue, onClick: () -> Unit) {
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "#${issue.number}  ${issue.title}",
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = onSurface)
+                style = TextStyle(fontSize = KiType.title, fontWeight = FontWeight.Bold, color = onSurface)
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
@@ -281,7 +281,7 @@ fun PullRequestCard(pr: com.termux.app.github.GitHubPullRequest, onClick: () -> 
         Column(modifier = Modifier.padding(16.dp)) {
             Text(
                 text = "#${pr.number}  ${pr.title}",
-                style = TextStyle(fontSize = 15.sp, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
+                style = TextStyle(fontSize = KiType.title, fontWeight = FontWeight.Bold, color = MiuixTheme.colorScheme.onSurface)
             )
             Spacer(Modifier.height(8.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {

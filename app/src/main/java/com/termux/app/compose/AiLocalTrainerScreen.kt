@@ -372,7 +372,7 @@ private fun TopInfoCard(
             if (session.status == "finished" && doneRoundsData.isNotEmpty()) {
                 Spacer(Modifier.height(6.dp))
                 val totalFinal = session.totalScore
-                Text("🏁 训练完成 · 总分 ${"%.2f".format(totalFinal)} / 100", fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.primary, fontSize = 13.sp)
+                Text("🏁 训练完成 · 总分 ${"%.2f".format(totalFinal)} / 100", fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.primary, fontSize = KiType.label)
                 if (session.finalSummary.isNotBlank()) {
                     Spacer(Modifier.height(4.dp))
                     Text(session.finalSummary, fontSize = 12.sp)
@@ -438,7 +438,7 @@ private fun TabBar(currentTab: MutableState<Int>) {
                 Text(t,
                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
                     color = if (selected) MiuixTheme.colorScheme.onPrimaryContainer else MiuixTheme.colorScheme.onSurfaceVariantSummary,
-                    fontSize = 13.sp)
+                    fontSize = KiType.label)
             }
         }
     }
@@ -566,7 +566,7 @@ private fun StepCard(roundIdx: Int, text: String) {
         modifier = Modifier.fillMaxWidth().wrapContentHeight().clip(RoundedCornerShape(12.dp)).background(bg)
     ) {
         Column(Modifier.padding(12.dp)) {
-            Text(header, fontWeight = FontWeight.SemiBold, fontSize = 13.sp)
+            Text(header, fontWeight = FontWeight.SemiBold, fontSize = KiType.label)
             if (body.isNotBlank()) {
                 Spacer(Modifier.height(4.dp))
                 Text(body, fontSize = 12.sp)
@@ -655,7 +655,7 @@ private fun Bubble(title: String, body: String, role: String) {
         ) {
             Text(title, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
             Spacer(Modifier.height(2.dp))
-            Text(body, fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurface)
+            Text(body, fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurface)
         }
     }
 }
@@ -701,7 +701,7 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
             ) {
                 Text("👨‍🏫 在线老师", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("和老师聊聊你想怎么训练本地大模型吧", fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text("和老师聊聊你想怎么训练本地大模型吧", fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Spacer(Modifier.height(4.dp))
                 Text("比如：我想练习 root 权限控制、Ollama 部署等", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
@@ -733,7 +733,7 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
                             Text(
                                 text = content,
                                 modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = textColor
                             )
                         }
@@ -894,7 +894,7 @@ private fun LessonsTab(ctx: Context, refreshKey: Int) {
                                 )
                             }
                             Spacer(Modifier.height(6.dp))
-                            Text(lesson.content, fontSize = 13.sp,
+                            Text(lesson.content, fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurface)
                         }
                     }
@@ -982,7 +982,7 @@ private fun ManualRatingDialog(
 
                 Spacer(Modifier.height(10.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("评分：${"%.1f".format(score.toDouble())} / ${"%.1f".format(data.suggestedMaxScore)}  ", fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                    Text("评分：${"%.1f".format(score.toDouble())} / ${"%.1f".format(data.suggestedMaxScore)}  ", fontSize = KiType.label, fontWeight = FontWeight.SemiBold)
                     Slider(
                         value = score, onValueChange = { score = it },
                         valueRange = 0f..maxScoreValue, steps = ((maxScoreValue * 10) - 1).toInt().coerceAtLeast(0),

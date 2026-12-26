@@ -584,7 +584,7 @@ private fun GlassTerminalBarNarrow(
         ) {
             Text(
                 text = title,
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 color = resolvedContent,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,

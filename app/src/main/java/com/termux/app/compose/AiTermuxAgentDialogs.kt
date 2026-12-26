@@ -69,7 +69,7 @@ internal fun AgentWhitelistDialog(show: Boolean, onDismiss: () -> Unit, context:
             Column(modifier = Modifier.fillMaxWidth()) {
                 Text(
                     text = context.getString(R.string.whitelist_warning),
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = Color(0xFFDC2626),
                     modifier = Modifier.padding(vertical = 8.dp)
                 )
@@ -92,12 +92,12 @@ internal fun AgentWhitelistDialog(show: Boolean, onDismiss: () -> Unit, context:
                 Spacer(Modifier.height(8.dp))
                 Text(
                     text = context.getString(R.string.auto_exec_skills_note),
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 )
                 Text(
                     text = context.getString(R.string.agent_permissions_examples),
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.7f),
                     modifier = Modifier.padding(top = 2.dp)
                 )
@@ -269,7 +269,7 @@ internal fun AgentFallbackLlmDialog(show: Boolean, onDismiss: () -> Unit, contex
                         ) {
                             Text(
                                 "📋 从 LLM Profile 一键载入 (" + profiles.first().name + ")",
-                                style = TextStyle(fontSize = 13.sp, fontWeight = FontWeight.Medium),
+                                style = TextStyle(fontSize = KiType.label, fontWeight = FontWeight.Medium),
                                 color = MiuixTheme.colorScheme.primary
                             )
                         }
@@ -465,7 +465,7 @@ internal fun AgentFullHistoryDialog(
                                     ) {
                                         Text(
                                             text = "System Prompt",
-                                            fontSize = 13.sp,
+                                            fontSize = KiType.label,
                                             fontWeight = FontWeight.Bold,
                                             color = MiuixTheme.colorScheme.primary
                                         )
@@ -566,7 +566,7 @@ internal fun AgentFullHistoryDialog(
                                         }
                                         Text(
                                             text = mainContent,
-                                            fontSize = 13.sp,
+                                            fontSize = KiType.label,
                                             color = MiuixTheme.colorScheme.onSurface,
                                             lineHeight = 18.sp,
                                             maxLines = 50

@@ -237,14 +237,14 @@ private fun QuickCommandItem(
         Column(modifier = Modifier.weight(1f)) {
             Text(
                 text = command.label,
-                fontSize = 15.sp,
+                fontSize = KiType.title,
                 fontWeight = FontWeight.Medium,
                 color = MiuixTheme.colorScheme.onSurface
             )
             if (command.command.isNotBlank()) {
                 Text(
                     text = command.command,
-                    fontSize = 13.sp,
+                    fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
@@ -279,7 +279,7 @@ private fun EmptyCommandsHint() {
         Spacer(Modifier.height(4.dp))
         Text(
             text = "点击右下角「添加 +」开始",
-            fontSize = 13.sp,
+            fontSize = KiType.label,
             color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.4f)
         )
     }

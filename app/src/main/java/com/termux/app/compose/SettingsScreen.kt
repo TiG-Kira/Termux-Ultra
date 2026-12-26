@@ -2921,7 +2921,7 @@ internal fun AgentMemoryDialog(show: Boolean, onDismiss: () -> Unit) {
                     if (text.isBlank()) {
                         Text(
                             text = stringResource(R.string.agent_memory_empty),
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Spacer(Modifier.height(8.dp))

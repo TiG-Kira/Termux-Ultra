@@ -124,7 +124,7 @@ fun DisableWarningMask() {
                         Text(
                             text = "取消",
                             color = MiuixTheme.colorScheme.onSurface,
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.Medium
                         )
                     }
@@ -153,7 +153,7 @@ fun DisableWarningMask() {
                         Text(
                             text = "确认调整",
                             color = Color.White,
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = FontWeight.Medium
                         )
                     }

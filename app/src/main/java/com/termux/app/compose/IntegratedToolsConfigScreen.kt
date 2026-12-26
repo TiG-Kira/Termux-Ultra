@@ -449,7 +449,7 @@ private fun HelpContentWithCopyableCommands(
                 ) {
                     Text(
                         text = rawLine,
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         color = MiuixTheme.colorScheme.onSurface,
                         lineHeight = 20.sp,
                         modifier = Modifier.weight(1f)

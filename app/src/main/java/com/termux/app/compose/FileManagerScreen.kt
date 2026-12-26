@@ -1694,7 +1694,7 @@ private fun FileItem(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = file.name,
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     modifier = Modifier.padding(bottom = 3.dp),
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface,

@@ -325,7 +325,7 @@ private fun LaunchCard(
             Column(modifier = Modifier.weight(1f)) {
                 Text(
                     text = title,
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     color = MiuixTheme.colorScheme.onSurface.copy(alpha = if (enabled) 1f else 0.5f)
                 )
                 Text(

@@ -405,7 +405,7 @@ private fun SoftwareSourceContent(onBack: () -> Unit) {
                     Spacer(Modifier.height(12.dp))
                     Text(
                         text = stringResource(R.string.initializing),
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
                 }
@@ -534,7 +534,7 @@ private fun SourceCard(
                 Spacer(Modifier.width(8.dp))
                 Text(
                     text = parsedUrl,
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     fontWeight = FontWeight.Medium,
                     color = MiuixTheme.colorScheme.onSurface,
                     modifier = Modifier.weight(1f)
@@ -600,7 +600,7 @@ private fun SourceCard(
                         append(source.components)
                     }
                 },
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
             )
 
