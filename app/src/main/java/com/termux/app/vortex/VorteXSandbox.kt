@@ -9,6 +9,8 @@ import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import java.util.zip.ZipFile
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * VorteX 沙箱核心管理器。
@@ -354,29 +356,55 @@ object VorteXSandbox {
     @Volatile
     private var prootAvailableCache: Boolean? = null
 
+    /**
+     * 探测 proot 是否可用。
+     *
+     * 内部会启动短命子进程，可能受设备 / SELinux / 进程调度影响而阻塞，
+     * **不要在 UI 线程 / 组合期间直接调用**；设置页请用 [isolationSummarySuspend]。
+     */
     fun isProotAvailable(context: Context): Boolean {
         prootAvailableCache?.let { return it }
-        val result = try {
-            val p = ProcessBuilder(
-                "sh", "-c",
-                "command -v proot >/dev/null 2>&1 && echo yes || echo no"
-            ).redirectErrorStream(true).start()
-            val out = p.inputStream.bufferedReader().use { it.readText() }.trim()
-            p.waitFor()
-            out.contains("yes")
-        } catch (_: Throwable) {
-            false
-        }
+        val result = detectProotAvailable()
         prootAvailableCache = result
         return result
     }
 
-    /** 沙箱当前隔离能力的可读描述，用于设置页副标题与自检。 */
+    private fun detectProotAvailable(): Boolean {
+        var process: Process? = null
+        return try {
+            process = ProcessBuilder(
+                "sh", "-c",
+                "command -v proot >/dev/null 2>&1 && echo yes || echo no"
+            ).redirectErrorStream(true).start()
+            // 硬超时兜底：探测进程异常挂起时不能无限拖住调用线程。
+            if (!process.waitFor(2, TimeUnit.SECONDS)) {
+                process.destroyForcibly()
+                false
+            } else {
+                process.inputStream.bufferedReader().use { it.readText() }.trim().contains("yes")
+            }
+        } catch (_: Throwable) {
+            false
+        } finally {
+            try {
+                process?.destroy()
+            } catch (_: Throwable) {
+            }
+        }
+    }
+
+    /** 沙箱当前隔离能力的可读描述（同步版，含子进程探测；非 UI 线程使用）。 */
     fun isolationSummary(context: Context): String =
         if (isProotAvailable(context)) {
             "proot 隔离 + LD_PRELOAD 影子写：绝对路径受保护，写入不落盘"
         } else {
             "轻量影子写：请先 pkg install proot 以获得绝对路径隔离"
+        }
+
+    /** 沙箱隔离能力描述（挂起版）：把 proot 子进程探测放到 IO 线程，避免卡死设置页。 */
+    suspend fun isolationSummarySuspend(context: Context): String =
+        withContext(Dispatchers.IO) {
+            isolationSummary(context.applicationContext)
         }
 
     /**
