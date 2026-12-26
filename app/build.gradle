@@ -253,7 +253,13 @@ dependencies {
     // Mochi Compose 0.7.0（Maven Central 实际发布版本，与 miuix 混合使用）：
     // 顶栏体系与整体 miuix 质感保留，页面内容层（分组列表 / 按钮 / 空态 / 对话框 / 输入 /
     // 连续圆角 G2 / 科学留白）逐步迁移到 mochi。核心库不依赖 material3，与 miuix 共存。
-    implementation "io.github.feice11:mochi-compose:0.7.0"
+    implementation("io.github.feice11:mochi-compose:0.7.0") {
+        // mochi 运行期依赖 KMP 版 backdrop:1.0.6，与项目已有的 Android 版
+        // backdrop-android:2.0.1 同属 com.kyant.backdrop.* 包名，触发 duplicate class。
+        // 项目 liquid glass 链路用 2.0.1；mochi 内容层以 MochiMaterials(scrollEdge = null)
+        // 关闭玻璃与滚动边缘模糊，不调用 backdrop 采样，故排除 KMP 版即可共存。
+        exclude group: "io.github.kyant0", module: "backdrop"
+    }
 
     // miuix-glass 的弹层控件需要 NavigationBackHandler / rememberNavigationEventState，
     // 这些符号在 1.0.0-alpha05 里还不存在，1.1.2 起才提供。
