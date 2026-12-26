@@ -245,3 +245,21 @@
 # https://issuetracker.google.com/issues/189001730
 # https://android-review.googlesource.com/c/platform/frameworks/support/+/1757630
 -keep class androidx.window.** { *; }
+
+# ===========================================================================
+# 10. mochi + material-color-utilities 6.0.0 ---------------------------------
+# ===========================================================================
+# mochi-compose 0.7.0 按 material-color-utilities 4.1.1 编译，其
+# MochiColorSchemeKt.buildScheme / lightColorScheme / SchemeXxx 默认取色路径
+# 静态引用 com.materialkolor.scheme.DynamicScheme 与 DynamicScheme$Platform。
+# 而 miuix 0.9.5-rc02 要求 material-color-utilities 6.0.0（Gradle 冲突解析必然
+# 取 6.0.0），该版本这两个类已迁移至 com.materialkolor.dynamiccolor 包，
+# scheme 包下不再存在 —— R8 全量分析会因 missing class 中断。
+#
+# 运行时安全性：MochiBridge.KiMochiTheme 已显式传入色板（colors）与宿主控件
+# （controls = KiMochiHostControls），绕开了 mochi 全部默认取色懒加载分支；
+# 项目也不调用 rememberMochiDynamicColorScheme。因此 buildScheme /
+# lightColorScheme 路径是死代码，仅需 dontwarn 让 R8 完成分析，不会在
+# 运行时触达（触达也会由 NoClassDefFoundError 立即暴露，便于回归排查）。
+-dontwarn com.materialkolor.scheme.DynamicScheme
+-dontwarn com.materialkolor.scheme.DynamicScheme$Platform
