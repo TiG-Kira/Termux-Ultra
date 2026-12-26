@@ -192,11 +192,12 @@ object GlassTerminalBarDefaults {
     }
 
     /**
-     * 悬浮玻璃卡片的半透明采色底板：保留展开态 opaque / 终止态终端色的采色口径，
+     * 悬浮玻璃卡片的半透明采色底板：保留展开态 opaque / 收缩态终端色的采色口径，
      * 同时留出透明度让穿过卡片背后的终端内容参与玻璃模糊、透出可读轮廓。
      *
-     * 展开态 [bandColor] 为系统 / Monet opaque 色，收缩态为终端色微调版；
-     * 两者都以半透明叠加在真实模糊的 backdrop 之上，兼顾采色一致与玻璃穿透感。
+     * 展开态（含会话已退出的常驻展开态）[bandColor] 为系统 / Monet opaque 色，
+     * 收缩态为终端色微调版；两者都以半透明叠加在真实模糊的 backdrop 之上，
+     * 兼顾采色一致与玻璃穿透感。
      */
     fun cardFill(bandColor: Color, collapsed: Boolean): Color =
         bandColor.copy(alpha = if (collapsed) 0.62f else 0.72f)
@@ -220,13 +221,13 @@ object GlassTerminalBarDefaults {
  * 2. **顶栏元素全部悬浮在卡片之上**：返回键、大/小标题、副标题、动作区面板、折叠把手统一
  *    排布在卡片内部；卡片高度随内容自适应（wrapContent），终止态红色退出码紧贴标题下方，
  *    彻底消除旧版固定大标题区在副标题下方留下的大块空白。
- * 3. **三态 + 进一步折叠**：展开态 / 收缩态 / 终止态（常驻展开，采色追终端）以及
- *    [narrow] 极窄胶囊，形态切换由 [AnimatedContent] 交叉淡入淡出 + 尺寸插值驱动；
+ * 3. **三态 + 进一步折叠**：展开态 / 收缩态 / 终止态（会话已退出时视觉沿用展开态采色口径）
+ *    以及 [narrow] 极窄胶囊，形态切换由 [AnimatedContent] 交叉淡入淡出 + 尺寸插值驱动；
  *    展开 / 收缩 / 计时 / 死会话强展的命令仍全部由调用方下发，栏自身不改变状态。
  *
  * 采色口径沿用三轨，均可随时切换：
  * - [colorStyle]：亮色 / 暗色 / 跟随系统，驱动玻璃 chrome 与默认文字色；
- * - [bandColor]：卡片半透明采色底板（展开态 opaque / 终止态终端色 / 收缩态终端色微调）；
+ * - [bandColor]：卡片半透明采色底板（展开态 opaque / 收缩态终端色微调）；
  * - [contentColor] / [subtitleColor]：标题与副标题文字色。
  *
  * @param collapsed 收缩/展开命令。false = 展开（大标题 + 副标题 + 动作区），true = 收缩
