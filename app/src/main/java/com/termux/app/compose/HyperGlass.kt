@@ -36,6 +36,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.termux.app.compose.liquid.LocalLiquidBackdrop
 import com.termux.app.compose.liquid.LocalLiquidTopBarEnabled
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -321,7 +322,14 @@ fun HyperGlassDialog(
     // （onDismissFinished）再卸载 DialogLayout 容器，否则退场被直接掉。
     var hostVisible by remember { mutableStateOf(false) }
     LaunchedEffect(show) {
-        if (show) hostVisible = true
+        if (show) {
+            hostVisible = true
+        } else if (hostVisible) {
+            // 兜底：show 若在 GlassDialog 内部可见态建立前就翻回 false，
+            // onDismissFinished 可能不会回调导致 DialogLayout 永不卸载。
+            delay(400)
+            hostVisible = false
+        }
     }
     if (!show && !hostVisible) return
 

@@ -5,6 +5,13 @@ import android.os.Build
 import com.termux.R
 import com.termux.shared.termux.TermuxConstants
 import java.io.File
+import java.io.IOException
+import java.nio.file.FileVisitResult
+import java.nio.file.Files
+import java.nio.file.LinkOption
+import java.nio.file.Path
+import java.nio.file.SimpleFileVisitor
+import java.nio.file.attribute.BasicFileAttributes
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
@@ -135,10 +142,7 @@ object VorteXSandbox {
             VorteXSandboxPrefs.setAgentAuthorized(context, false)
             // 仅清临时存储区（tmp/）。「必要更改区」(essential/) 持久保留，
             // 因为它只装 su/sudo 等伪装 ROOT 组件，跨会话保留无害且符合「最小快照持久化」。
-            try {
-                getTmpDir(context).deleteRecursively()
-            } catch (_: Throwable) {
-            }
+            deleteTreeNoFollow(getTmpDir(context))
         }
     }
 
@@ -412,10 +416,7 @@ object VorteXSandbox {
      * 「必要更改区」(essential/) 保留。供调试 / 手动重置调用。
      */
     fun resetSandbox(context: Context) {
-        try {
-            getTmpDir(context).deleteRecursively()
-        } catch (_: Throwable) {
-        }
+        deleteTreeNoFollow(getTmpDir(context))
         getTmpDir(context).mkdirs()
     }
 
@@ -447,6 +448,47 @@ object VorteXSandbox {
         Thread(r, "vortex-sandbox-purge").apply { isDaemon = true }
     }
 
+    /**
+     * 安全删除目录树：不跟随符号链接。
+     *
+     * 影子层会把 `$HOME` / `$PREFIX` 中的软链复制进 `tmp/shadow`，其中可能有指向
+     * 父目录甚至 `/` 的软链；Kotlin `deleteRecursively()` 会顺着目录软链继续下钻，
+     * 轻则删很久（关闭沙箱进度弹窗一直转圈），重则误入系统目录或死循环。
+     * 这里用 NIO `walkFileTree` 默认不跟随软链，只把软链本身当文件删掉。
+     */
+    private fun deleteTreeNoFollow(root: File) {
+        try {
+            val rootPath = root.toPath()
+            if (!Files.exists(rootPath, LinkOption.NOFOLLOW_LINKS)) return
+            Files.walkFileTree(rootPath, object : SimpleFileVisitor<Path>() {
+                override fun visitFile(file: Path, attrs: BasicFileAttributes): FileVisitResult {
+                    try {
+                        Files.deleteIfExists(file)
+                    } catch (_: Throwable) {
+                    }
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun postVisitDirectory(dir: Path, exc: IOException?): FileVisitResult {
+                    try {
+                        Files.deleteIfExists(dir)
+                    } catch (_: Throwable) {
+                    }
+                    return FileVisitResult.CONTINUE
+                }
+
+                override fun visitFileFailed(file: Path, exc: IOException?): FileVisitResult {
+                    try {
+                        Files.deleteIfExists(file)
+                    } catch (_: Throwable) {
+                    }
+                    return FileVisitResult.CONTINUE
+                }
+            })
+        } catch (_: Throwable) {
+        }
+    }
+
     /** 回收动作本体（在 [purgeExecutor] 上执行）：先摘 procwatch pidfile，再清 tmp/ 与哨兵。 */
     private fun doPurge(appContext: Context) {
         // 先摘 procwatch pidfile：后台 watcher 每 0.2s 自检，发现 pidfile
@@ -455,10 +497,7 @@ object VorteXSandbox {
             File(getRootDir(appContext), PROCWATCH_PIDFILE).delete()
         } catch (_: Throwable) {
         }
-        try {
-            getTmpDir(appContext).deleteRecursively()
-        } catch (_: Throwable) {
-        }
+        deleteTreeNoFollow(getTmpDir(appContext))
         // 告警哨兵与「已通知」标记一并清掉：空间已回收，下次会话是全新状态。
         try {
             File(getRootDir(appContext), NOTICE_FILE).delete()

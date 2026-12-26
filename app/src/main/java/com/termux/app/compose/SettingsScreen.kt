@@ -1080,20 +1080,21 @@ fun SettingsScreen(
             keywords = listOf("沙箱", "sandbox", "vortex", "隔离", "虚拟root", "测试环境", "演练"),
             render = {
                 var sandboxEnabled by remember { mutableStateOf(VorteXSandbox.isEnabled(context)) }
-                // null=空闲；true=正在开启（准备环境）；false=正在关闭
-                var sandboxBusy by remember { mutableStateOf<Boolean?>(null) }
+                var sandboxBusy by remember { mutableStateOf(false) }
+                var sandboxBusyText by remember { mutableStateOf("") }
                 SwitchPreference(
                     title = context.getString(R.string.vortex_sandbox_title),
                     summary = context.getString(R.string.vortex_sandbox_summary),
                     checked = sandboxEnabled,
-                    enabled = sandboxBusy == null,
+                    enabled = !sandboxBusy,
                     onCheckedChange = {
-                        if (sandboxBusy == null) {
+                        if (!sandboxBusy) {
                             sandboxEnabled = it
-                            sandboxBusy = it
+                            sandboxBusy = true
+                            sandboxBusyText = if (it) "正在准备环境" else "正在关闭沙箱"
                             VorteXSandbox.setEnabledAsync(context, it) {
                                 Handler(Looper.getMainLooper()).post {
-                                    sandboxBusy = null
+                                    sandboxBusy = false
                                 }
                             }
                         }
@@ -1101,8 +1102,8 @@ fun SettingsScreen(
                     startAction = { SettingIcon(painterResource(R.drawable.ic_sandbox), contentDescription = context.getString(R.string.vortex_sandbox_title)) }
                 )
                 OverlayDialog(
-                    title = context.getString(R.string.vortex_sandbox_title),
-                    show = sandboxBusy != null,
+                    title = null,
+                    show = sandboxBusy,
                     onDismissRequest = {},
                     content = {
                         Row(
@@ -1112,9 +1113,7 @@ fun SettingsScreen(
                             CircularProgressIndicator(
                                 modifier = Modifier.padding(end = 16.dp)
                             )
-                            Text(
-                                text = if (sandboxBusy == true) "正在准备环境" else "正在关闭沙盒"
-                            )
+                            Text(text = sandboxBusyText)
                         }
                     }
                 )
@@ -1788,8 +1787,8 @@ fun SettingsScreen(
                         var sandboxEnabled by remember {
                             mutableStateOf(VorteXSandbox.isEnabled(context))
                         }
-                        // null=空闲；true=正在开启（准备环境）；false=正在关闭
-                        var sandboxBusy by remember { mutableStateOf<Boolean?>(null) }
+                        var sandboxBusy by remember { mutableStateOf(false) }
+                        var sandboxBusyText by remember { mutableStateOf("") }
                         var sandboxIsolationSummary by remember { mutableStateOf<String?>(null) }
                         LaunchedEffect(sandboxEnabled) {
                             sandboxIsolationSummary = if (sandboxEnabled) {
@@ -1806,14 +1805,15 @@ fun SettingsScreen(
                             else
                                 context.getString(R.string.vortex_sandbox_summary),
                             checked = sandboxEnabled,
-                            enabled = sandboxBusy == null,
+                            enabled = !sandboxBusy,
                             onCheckedChange = {
-                                if (sandboxBusy == null) {
+                                if (!sandboxBusy) {
                                     sandboxEnabled = it
-                                    sandboxBusy = it
+                                    sandboxBusy = true
+                                    sandboxBusyText = if (it) "正在准备环境" else "正在关闭沙箱"
                                     VorteXSandbox.setEnabledAsync(context, it) {
                                         Handler(Looper.getMainLooper()).post {
-                                            sandboxBusy = null
+                                            sandboxBusy = false
                                         }
                                     }
                                 }
@@ -1826,8 +1826,8 @@ fun SettingsScreen(
                             }
                         )
                         OverlayDialog(
-                            title = context.getString(R.string.vortex_sandbox_title),
-                            show = sandboxBusy != null,
+                            title = null,
+                            show = sandboxBusy,
                             onDismissRequest = {},
                             content = {
                                 Row(
@@ -1837,9 +1837,7 @@ fun SettingsScreen(
                                     CircularProgressIndicator(
                                         modifier = Modifier.padding(end = 16.dp)
                                     )
-                                    Text(
-                                        text = if (sandboxBusy == true) "正在准备环境" else "正在关闭沙盒"
-                                    )
+                                    Text(text = sandboxBusyText)
                                 }
                             }
                         )
