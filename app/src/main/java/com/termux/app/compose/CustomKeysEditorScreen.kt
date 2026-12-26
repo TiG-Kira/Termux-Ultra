@@ -443,7 +443,7 @@ private fun VirtualKeyChip(
                     Text(
                         text = key.label,
                         color = textColor,
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium
                     )
                 }
@@ -452,7 +452,7 @@ private fun VirtualKeyChip(
             Text(
                 text = getKeyLabel(key),
                 color = textColor,
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 fontWeight = FontWeight.Medium,
                 textAlign = TextAlign.Center
             )

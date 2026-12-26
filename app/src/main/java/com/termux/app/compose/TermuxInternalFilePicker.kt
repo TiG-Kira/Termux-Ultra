@@ -155,7 +155,7 @@ fun TermuxInternalFilePicker(
                     Spacer(Modifier.width(12.dp))
                     Text(
                         text = toDisplayPath(currentDir),
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium,
                         color = MiuixTheme.colorScheme.onSurface,
                         modifier = Modifier.weight(1f)
@@ -171,7 +171,7 @@ fun TermuxInternalFilePicker(
                     ) {
                         Text(
                             text = "加载中...",
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }
@@ -186,7 +186,7 @@ fun TermuxInternalFilePicker(
                             text = if (fileExtensions.isNotEmpty())
                                 "当前目录没有匹配的文件 (${fileExtensions.joinToString("/") { ".$it" }})"
                                 else "当前目录为空",
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                     }

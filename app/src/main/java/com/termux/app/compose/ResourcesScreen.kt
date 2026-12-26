@@ -688,7 +688,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
     Box(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(KiRadius.card))
             .background(gradient)
             .padding(20.dp)
     ) {
@@ -768,7 +768,7 @@ fun EntryCard(
             Text(
                 text = title,
                 style = TextStyle(
-                    fontSize = 15.sp,
+                    fontSize = KiType.title,
                     fontWeight = FontWeight.Bold,
                     color = MiuixTheme.colorScheme.onSurface
                 ),
@@ -996,7 +996,7 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
                         Text(
                             text = "Termux Agent",
                             style = TextStyle(
-                                fontSize = 15.sp,
+                                fontSize = KiType.title,
                                 fontWeight = FontWeight.Bold,
                                 color = Color.White
                             )

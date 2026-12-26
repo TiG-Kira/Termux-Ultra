@@ -131,7 +131,7 @@ fun KeepAliveWarningCard(onClose: () -> Unit, horizontalMode: Boolean = false) {
                     )
                     Text(
                         text = stringResource(R.string.keep_alive_warning_title),
-                        fontSize = 15.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = textColor,
                         maxLines = 1
@@ -281,7 +281,7 @@ fun WelcomeCard(text: String, onClose: () -> Unit, horizontalMode: Boolean = fal
                     )
                     Text(
                         text = stringResource(R.string.terminal_welcome_title),
-                        fontSize = 15.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = textColor,
                         maxLines = 1
@@ -314,7 +314,7 @@ fun WelcomeCard(text: String, onClose: () -> Unit, horizontalMode: Boolean = fal
                     Text(
                         modifier = Modifier.fillMaxWidth(),
                         text = text,
-                        fontSize = 15.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Medium,
                         color = textColor,
                         lineHeight = 22.sp
@@ -491,7 +491,7 @@ fun ServiceStatusCard(
                     )
                     Text(
                         text = title,
-                        fontSize = 15.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = textColor,
                         maxLines = 1
@@ -709,7 +709,7 @@ fun LowAndroidWarningCard(horizontalMode: Boolean = false) {
                     )
                     Text(
                         text = title,
-                        fontSize = 15.sp,
+                        fontSize = KiType.title,
                         fontWeight = FontWeight.Bold,
                         color = textColor,
                         maxLines = 1
@@ -777,7 +777,7 @@ fun LowAndroidWarningCard(horizontalMode: Boolean = false) {
                                 Spacer(Modifier.width(6.dp))
                                 Text(
                                     text = stringResource(R.string.low_android_force_disable_button),
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     fontWeight = FontWeight.Bold,
                                     color = Color.White
                                 )
@@ -1071,7 +1071,7 @@ fun HorizontalTipCard(
                     }
                     Text(
                         text = description,
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         fontWeight = FontWeight.Medium,
                         color = descriptionColor,
                         lineHeight = 19.sp
@@ -1118,7 +1118,7 @@ fun ForceEnableCriticalDialog(
                             feature.label,
                             feature.requiredVersionLabel
                         ),
-                        fontSize = 13.sp,
+                        fontSize = KiType.label,
                         lineHeight = 20.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )

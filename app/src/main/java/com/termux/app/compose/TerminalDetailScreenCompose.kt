@@ -1325,7 +1325,7 @@ private fun ContextMenuItem(
         Spacer(Modifier.width(12.dp))
         Text(
             text = text,
-            fontSize = 15.sp,
+            fontSize = KiType.title,
             fontWeight = FontWeight.Normal,
             color = MiuixTheme.colorScheme.onSurface.copy(alpha = alpha),
             modifier = Modifier.weight(1f)

@@ -585,21 +585,21 @@ private fun ColorPickerDialog(
                 )
                 Spacer(Modifier.height(16.dp))
 
-                Text(stringResource(R.string.color_red), fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(stringResource(R.string.color_red), fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Slider(
                     value = r.toFloat(),
                     onValueChange = { r = it.roundToInt().coerceIn(0, 255) },
                     valueRange = 0f..255f,
                     steps = 254
                 )
-                Text(stringResource(R.string.color_green), fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(stringResource(R.string.color_green), fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Slider(
                     value = g.toFloat(),
                     onValueChange = { g = it.roundToInt().coerceIn(0, 255) },
                     valueRange = 0f..255f,
                     steps = 254
                 )
-                Text(stringResource(R.string.color_blue), fontSize = 13.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text(stringResource(R.string.color_blue), fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Slider(
                     value = b.toFloat(),
                     onValueChange = { b = it.roundToInt().coerceIn(0, 255) },
@@ -669,7 +669,7 @@ private fun TerminalPreviewCard(
 
             val baseTextStyle = TextStyle(
                 fontFamily = fontFamily,
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 lineHeight = 17.sp
             )
 

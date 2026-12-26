@@ -332,7 +332,7 @@ fun ComposeTerminalListScreen(
                     ) {
                         Text(
                             text = stringResource(labelRes),
-                            fontSize = 15.sp,
+                            fontSize = KiType.title,
                             fontWeight = if (selected) FontWeight.Bold else FontWeight.Normal,
                             color = if (selected) MiuixTheme.colorScheme.primary
                             else MiuixTheme.colorScheme.onSurface

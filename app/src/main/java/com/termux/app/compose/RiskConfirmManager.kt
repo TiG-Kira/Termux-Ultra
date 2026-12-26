@@ -1526,7 +1526,7 @@ fun RiskConfirmDialogHost(
                         Text(
                             text = "命令" + ":",
                             style = androidx.compose.ui.text.TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         )
@@ -1540,7 +1540,7 @@ fun RiskConfirmDialogHost(
                                 text = skip.command.ifBlank { "（未提供命令）" },
                                 modifier = Modifier.padding(8.dp),
                                 style = androidx.compose.ui.text.TextStyle(
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                                     color = MiuixTheme.colorScheme.onSurface
                                 ),
@@ -1577,7 +1577,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "取消",
                                     color = MiuixTheme.colorScheme.onSurface,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1593,7 +1593,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "确认通过",
                                     color = Color.White,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1612,7 +1612,7 @@ fun RiskConfirmDialogHost(
                         Text(
                             text = "命令" + ":",
                             style = androidx.compose.ui.text.TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         )
@@ -1626,7 +1626,7 @@ fun RiskConfirmDialogHost(
                                 text = state.command,
                                 modifier = Modifier.padding(8.dp),
                                 style = androidx.compose.ui.text.TextStyle(
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                                     color = MiuixTheme.colorScheme.onSurface
                                 ),
@@ -1652,7 +1652,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "${"否"}(${countdown}s)",
                                     color = MiuixTheme.colorScheme.onSurface,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1668,7 +1668,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "是，关机/重启",
                                     color = Color.White,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1687,7 +1687,7 @@ fun RiskConfirmDialogHost(
                         Text(
                             text = "命令" + ":",
                             style = androidx.compose.ui.text.TextStyle(
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         )
@@ -1701,7 +1701,7 @@ fun RiskConfirmDialogHost(
                                 text = state.command,
                                 modifier = Modifier.padding(8.dp),
                                 style = androidx.compose.ui.text.TextStyle(
-                                    fontSize = 13.sp,
+                                    fontSize = KiType.label,
                                     fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
                                     color = MiuixTheme.colorScheme.onSurface
                                 ),
@@ -1747,7 +1747,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "${"取消"}(${countdown}s)",
                                     color = MiuixTheme.colorScheme.onSurface,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }
@@ -1764,7 +1764,7 @@ fun RiskConfirmDialogHost(
                                 Text(
                                     text = "继续执行",
                                     color = Color.White,
-                                    fontSize = 15.sp,
+                                    fontSize = KiType.title,
                                     fontWeight = FontWeight.Medium
                                 )
                             }

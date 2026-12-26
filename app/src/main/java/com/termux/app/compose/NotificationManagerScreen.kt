@@ -226,7 +226,7 @@ fun NotificationManagerScreen(
                             )
                             Text(
                                 text = hintText,
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.primary
                             )
                         }

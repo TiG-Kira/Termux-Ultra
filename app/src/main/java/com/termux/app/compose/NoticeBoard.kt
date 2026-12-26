@@ -186,7 +186,7 @@ fun NoticeBoardPreviewCard() {
         Column(Modifier.fillMaxWidth().padding(16.dp)) {
             Text(
                 text = stringResource(R.string.notice_board_title),
-                fontSize = 15.sp,
+                fontSize = KiType.title,
                 fontWeight = FontWeight.Bold,
                 color = MiuixTheme.colorScheme.onSurface
             )
@@ -200,7 +200,7 @@ fun NoticeBoardPreviewCard() {
             }
             Text(
                 text = summaryText,
-                fontSize = 13.sp,
+                fontSize = KiType.label,
                 lineHeight = 18.sp,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                 maxLines = 3,

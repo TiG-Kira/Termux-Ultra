@@ -205,7 +205,7 @@ private fun WarningCard(text: String) {
     ) {
         Text(
             text = text,
-            fontSize = 13.sp,
+            fontSize = KiType.label,
             color = MiuixTheme.colorScheme.error,
             modifier = Modifier.padding(16.dp)
         )

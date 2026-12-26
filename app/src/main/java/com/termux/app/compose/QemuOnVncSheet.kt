@@ -351,7 +351,7 @@ private fun VmWizardContent(
                         Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                             Text(
                                 text = if (diskPath.isBlank()) "未选择磁盘文件" else diskPath,
-                                fontSize = 13.sp,
+                                fontSize = KiType.label,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                             Spacer(Modifier.height(8.dp))
@@ -398,7 +398,7 @@ private fun VmWizardContent(
                     Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                         Text(
                             text = if (isoPath.isBlank()) "未选择 ISO 文件" else isoPath,
-                            fontSize = 13.sp,
+                            fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
                         Spacer(Modifier.height(8.dp))

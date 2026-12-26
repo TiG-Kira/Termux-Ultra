@@ -126,7 +126,7 @@ fun ScriptDetectionDialog(
                                 ) {
                                     Text(
                                         text = "第 ${result.lineNumber} 行",
-                                        fontSize = 13.sp,
+                                        fontSize = KiType.label,
                                         fontWeight = FontWeight.Bold,
                                         color = MiuixTheme.colorScheme.onSurface
                                     )
