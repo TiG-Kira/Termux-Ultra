@@ -9,6 +9,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.core.view.WindowCompat
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.termux.app.compose.KiTerminalTheme
+import com.termux.app.compose.LocalGlassProgressiveBlur
+import com.termux.app.compose.LocalHyperGlassBackdrop
 import com.termux.app.compose.NavigationHelper
 import com.termux.app.compose.SoftwareSourceScreen
 
@@ -32,7 +34,23 @@ class SoftwareSourceActivity : ComponentActivity() {
                 LocalNavigationEventDispatcherOwner provides navDispatcherOwner
             ) {
                 KiTerminalTheme {
-                    SoftwareSourceScreen(onBack = { finish() })
+                    // 与 PackageTaskActivity / AiTermuxActivity 同源修复：柔光玻璃+ 下
+                    // HyperOS libhwui.so 的 MiBackgroundBlurBlend::preUpdateInfo 会在深层
+                    // RenderNode 树上递归 prepareTreeImpl，RenderThread 栈溢出（SIGSEGV）。
+                    // 软件源页的卡片列表内嵌多枚 GlassIconButton，且顶栏默认走渐进模糊带，
+                    // 进入页面即命中该路径。这里只对取景层模糊做局部豁免：
+                    // - 关 LocalGlassProgressiveBlur：顶栏跳过 SoftBandGlassTopBar 的
+                    //   progressiveBackdrop 与 progressiveTextureBlur，回落官方稳定
+                    //   GlassTopAppBar + bandBrush；
+                    // - 关 LocalHyperGlassBackdrop：列表卡片内的玻璃按钮不采样包含自身的
+                    //   取景层，改走 fill + 边缘描边 + 玻璃高光遮罩的静态底板。
+                    // 视觉仍是柔光玻璃，软件源编辑 / Ping / 删除逻辑不变。
+                    CompositionLocalProvider(
+                        LocalGlassProgressiveBlur provides false,
+                        LocalHyperGlassBackdrop provides null,
+                    ) {
+                        SoftwareSourceScreen(onBack = { finish() })
+                    }
                 }
             }
         }
