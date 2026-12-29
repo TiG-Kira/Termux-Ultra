@@ -1,6 +1,6 @@
 <img width="5643" height="2790" alt="AATUltra" src="https://github.com/user-attachments/assets/d9205d38-6acf-4e9e-8b95-28969322bad1" />
 
-[![License: AGPL-3.0 / MIT / MITNC-1.0](https://img.shields.io/badge/License-AGPL--3.0%20%2F%20MIT%20%2F%20MITNC--1.0-blue.svg)](./LICENSE.md)
+[![License: AGPL-3.0 / MIT / MITNC-1.1](https://img.shields.io/badge/License-AGPL--3.0%20%2F%20MIT%20%2F%20MITNC--1.1-blue.svg)](./LICENSE.md)
 [![Platform: Android](https://img.shields.io/badge/Platform-Android%209.0%2B-green.svg)]()
 [![Based on Termux v0.119.0](https://img.shields.io/badge/Base-Termux%20v0.119.0-orange.svg)](https://github.com/termux/termux-app/releases/tag/v0.119.0-beta.3)
 [![v5.0.4.R15](https://img.shields.io/badge/v5.0.4.R15-stable-brightgreen.svg)](https://github.com/TiG-Kira/Termux-Ultra/releases)
@@ -8,11 +8,11 @@
 [![Build status](https://github.com/TiG-Kira/Termux-Ultra/actions/workflows/ci.yml/badge.svg)](https://github.com/TiG-Kira/Termux-Ultra/actions)
 [![Docs](https://img.shields.io/badge/Docs-GitHub%20Pages-blue.svg)](https://tig-kira.github.io/Termux-Ultra/)
 
-> **⚠️ BREAKING CHANGES（2026-12-26 起生效）：新增独立纯代码改用 MITNC-1.0**
+> **⚠️ BREAKING CHANGES（2026-12-26 起生效）：新增独立纯代码改用 MITNC-1.1**
 >
-> - **新提交 / PR 的独立纯代码采用 [MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE-MITNC.md)**：自 **2026-12-26** 起，新增的原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **MITNC-1.0** 授权。`NC` 指 **No Claude**（排除 Anthropic 及其关联方），**不是 Non-Commercial，也不是禁止商用**；该许可证属于 **source-available**，**并非 OSI 开源许可证**。
+> - **新提交 / PR 的独立纯代码采用 [MITNC-1.1（MIT + No Capture License）](./LICENSE-MITNC.md)**：自 **2026-12-26** 起，新增的原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **MITNC-1.1** 授权。`NC` 指 **No Capture**（保留文本与数据挖掘等权利，按许可证第 2 条的具体行为标准逐案判断，不针对任何特定公司、模型或工具），**不是 Non-Commercial，也不是禁止商用**；该许可证属于 **source-available**，**并非 OSI 开源许可证**。
 > - **核心 Termux 代码与 UI 公共组件等既有部分维持原许可**：核心 Termux 代码、UI 公共组件（含 `termux-shared` 等共享模块）及既有第三方模块继续遵循 **AGPL / GPL / MIT / 各自第三方许可证**，**不追溯变更**。
-> - **Release APK 整体仍为 AGPL-3.0**：APK 是核心与 UI 等代码的合并分发制品，**整体分发继续按 AGPL-3.0 授权**；MITNC-1.0 仅适用于其中可独立拆分的源文件贡献。
+> - **Release APK 整体仍为 AGPL-3.0**：APK 是核心与 UI 等代码的合并分发制品，**整体分发继续按 AGPL-3.0 授权**；MITNC-1.1 仅适用于其中可独立拆分的源文件贡献。
 >
 > 完整协议与边界说明见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)，贡献前请先阅读 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
@@ -1123,10 +1123,10 @@ Termux Ultra 由 **Kira**（[@TiG-Kira](https://github.com/TiG-Kira)）开发维
 
 本项目采用混合许可证，**自 2026-12-26 起生效**：
 
-- **新增独立纯代码 → [MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE-MITNC.md)**：该许可证明确排除 **Anthropic, PBC 及其关联方**，属于 **source-available**（**非 OSI 开源、非 CC 非商业限制**），适用于生效后新增、且不含对既有代码复制或修改的原创纯代码贡献。
+- **新增独立纯代码 → [MITNC-1.1（MIT + No Capture License）](./LICENSE-MITNC.md)**：该许可证按第 2 条的具体行为标准逐案判断 Excluded Party（不针对任何特定公司、模型或工具），保留文本与数据挖掘等权利，属于 **source-available**（**非 OSI 开源、非 CC 非商业限制**），适用于生效后新增、且不含对既有代码复制或修改的原创纯代码贡献。
 - **核心 Termux 代码与 UI 公共组件 → 原许可不变**：核心代码、UI 公共组件（含 `termux-shared` 等共享模块）及既有第三方模块继续遵循 **AGPL / GPL / MIT / 各自第三方许可证**，**不追溯变更**；修改这些部分仍须遵守对应原许可。
 - **Release APK 整体 → AGPL-3.0**：APK 作为核心与 UI 等代码的合并分发制品，**整体分发继续按 [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html) 授权**。使用、修改与分发须遵守该协议条款，并保留原作者署名。
 
-详细许可边界见 [`LICENSE.md`](./LICENSE.md)；MITNC-1.0 完整原文见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)；贡献与 PR 授权约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
+详细许可边界见 [`LICENSE.md`](./LICENSE.md)；MITNC-1.1 完整原文见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)；贡献与 PR 授权约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
 Termux 原项目版权归其原作者所有，本项目仅在其基础上进行二次开发。第三方原生库（libvncserver、wolfssl、libjpeg-turbo 等）请遵循各自许可证。

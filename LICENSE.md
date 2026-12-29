@@ -1,18 +1,18 @@
 # 许可证
 
-Termux Ultra 项目为**混合许可证**项目：核心代码沿用 GPL 3.0 / AGPL 3.0 与 MIT 许可（**请注意 MIT 许可仅限于 UI 层**）；**自 2026-12-26 起新增的独立纯代码贡献采用 [MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE-MITNC.md)**。
+Termux Ultra 项目为**混合许可证**项目：核心代码沿用 GPL 3.0 / AGPL 3.0 与 MIT 许可（**请注意 MIT 许可仅限于 UI 层**）；**自 2026-12-26 起新增的独立纯代码贡献采用 [MITNC-1.1（MIT + No Capture License）](./LICENSE-MITNC.md)**。
 
 > **⚠️ BREAKING CHANGES（2026-12-26 起生效）**
 >
-> - **新增纯代码 → MITNC-1.0**：自本日期起提交 / 并入的新增原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **[MITNC-1.0](./LICENSE-MITNC.md)** 授权。MITNC 是 **source-available** 许可证，**不是 OSI 开源许可证，也不是 Creative Commons 非商业许可**（`NC` = **No Claude**，即排除 Anthropic 及其关联方）。
+> - **新增纯代码 → MITNC-1.1**：自本日期起提交 / 并入的新增原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **[MITNC-1.1](./LICENSE-MITNC.md)** 授权。MITNC 是 **source-available** 许可证，**不是 OSI 开源许可证，也不是 Creative Commons 非商业许可**（`NC` = **No Capture**；保留文本与数据挖掘等权利，按许可证第 2 条的**具体行为标准**逐案判断排除对象，不针对任何特定公司、模型或工具）。
 > - **原有核心与 UI 公共组件 → 维持 AGPL / MIT**：核心 Termux 代码、UI 公共组件（含 `termux-shared` 等共享模块）、既有第三方模块及其修改继续遵循原 AGPL / GPL / MIT / 各第三方许可证，**不追溯变更**；修改这些部分时仍受原许可约束。
-> - **APK 整体 → 仍为 AGPL-3.0**：Release APK 仍是将核心与 UI 等代码合并分发形成的整体制品，**整体分发继续按 AGPL-3.0 授权**；MITNC-1.0 仅适用于其中可独立拆分的源文件贡献。
+> - **APK 整体 → 仍为 AGPL-3.0**：Release APK 仍是将核心与 UI 等代码合并分发形成的整体制品，**整体分发继续按 AGPL-3.0 授权**；MITNC-1.1 仅适用于其中可独立拆分的源文件贡献。
 >
 > 本次调整仅面向 2026-12-26 起的新提交 / PR，不改变此前已发布版本及既有代码的许可。
 
-## MITNC-1.0 许可证（新增纯代码贡献）
+## MITNC-1.1 许可证（新增纯代码贡献）
 
-MITNC-1.0 全称为 **MIT + NO CLAUDE License**，属于 **source-available（源码可用）** 许可证，而非 OSI 认可的开源许可证。它在 MIT 风格宽松授权的基础上，**明确排除 Anthropic, PBC 及其关联方（Excluded Party）**，不向其授予任何使用、复制、训练、评估或分发权利。
+MITNC-1.1 全称为 **MIT + No Capture License**，属于 **source-available（源码可用）** 许可证，而非 OSI 认可的开源许可证。它在 MIT 风格宽松授权的基础上，按许可证第 2 条列明的**具体行为标准**（例如：其 Controlled Group 使用公开第三方作品训练通用或基础模型后，对公开模型施加不对称研究限制，或对能力层级设置不对称 VIP 门槛）逐案判断 Excluded Party，并保留文本与数据挖掘等权利（包括欧盟 2019/790 指令第 4(3) 条及同类法律）。该规则并非针对任何特定公司、模型或工具的一刀切限制，是否适用应结合具体行为与许可证条款个案判断，并受安全港、30 天补救期及退出机制等条款约束。
 
 本项目新增纯代码贡献所适用的完整协议原文、SPDX 标识与版权声明见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。该许可证的原始文本由 [The Shop / MITNC](https://github.com/the-shop/mitnc) 发布，本项目仅按协议要求替换版权持有人为 `KiraStudio (Kira)`。
 
