@@ -554,7 +554,8 @@ private fun GlassTerminalBarNarrow(
         contentColor
     }
     val fill = GlassTerminalBarDefaults.cardFill(bandColor, collapsed = true)
-    val shape = GlassShape(GlassTerminalBarDefaults.CardRadiusNarrow)
+    // 极窄胶囊的高度不足 2×圆角，关闭连续曲率，避免 SDF 描边被圆形圆角裁切。
+    val shape = GlassShape(GlassTerminalBarDefaults.CardRadiusNarrow, 0f)
     val stroke = GlassTerminalBarDefaults.cardStroke(isDark)
 
     AppearanceStyleExempt {
