@@ -2,11 +2,11 @@
 
 > **⚠️ BREAKING CHANGES（2026-12-26 起生效，提交 PR 前必读）**
 >
-> - **新增独立纯代码 → MITNC-1.0**：自 **2026-12-26** 起，新提交 / PR 中新增的原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **[MITNC-1.0（MIT + NO CLAUDE License）](./LICENSE-MITNC.md)** 授权。`NC` = **No Claude**（排除 Anthropic 及其关联方，**不是禁止商用**）；该许可证为 **source-available**，**不是 OSI 开源许可证**。
+> - **新增独立纯代码 → MITNC-1.1**：自 **2026-12-26** 起，新提交 / PR 中新增的原创纯代码（不含对既有 GPL / AGPL / MIT 代码的复制或修改）统一按 **[MITNC-1.1（MIT + No Capture License）](./LICENSE-MITNC.md)** 授权。`NC` = **No Capture**（保留文本与数据挖掘等权利，按许可证第 2 条的具体行为标准逐案判断排除对象，不针对任何特定公司、模型或工具，**不是禁止商用**）；该许可证为 **source-available**，**不是 OSI 开源许可证**。
 > - **核心 Termux 代码与 UI 公共组件 → 原 AGPL / MIT 不变**：核心 Termux 代码、UI 公共组件（含 `termux-shared` 等共享模块）及既有第三方代码继续按原许可处理，**不追溯变更**；修改这些文件时仍须遵守对应原许可。
-> - **Release APK 整体 → 仍为 AGPL-3.0**：APK 合并分发核心与 UI 代码，**整体继续按 AGPL-3.0 授权**；MITNC-1.0 仅覆盖其中可独立拆分的源文件贡献。
+> - **Release APK 整体 → 仍为 AGPL-3.0**：APK 合并分发核心与 UI 代码，**整体继续按 AGPL-3.0 授权**；MITNC-1.1 仅覆盖其中可独立拆分的源文件贡献。
 >
-> 提交 PR 即表示你同意：**本次新增的适用贡献按 MITNC-1.0 授权**，且你有权按该许可证提交；同时确认未删除或更改既有版权与许可声明。完整条款见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。
+> 提交 PR 即表示你同意：**本次新增的适用贡献按 MITNC-1.1 授权**，且你有权按该许可证提交；同时确认未删除或更改既有版权与许可声明。完整条款见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。
 
 > **术语说明（先读这一段，避免混淆）**
 >
@@ -135,7 +135,7 @@
   - 临时修复也可用 `fix-xxx` 形式。
 - **提交信息**：采用 `type(scope): 一句话描述` 风格（与仓库历史一致），例如 `fix(oobe): 权限页按真实状态渲染`。首字母大写、不写句号。
 - **变更范围**：纯文档（README / `docs/**`）改动不触发 `ci.yml` 与 `run_tests.yml`，但会触发 `gradle-wrapper-validation.yml`；改代码务必确保 CI 全绿。
-- **许可约定（2026-12-26 起）**：新增独立纯代码按 **MITNC-1.0** 授权；核心 Termux 代码、UI 公共组件等既有部分维持 **AGPL / MIT** 原许可，不追溯变更；Release APK 整体仍按 **AGPL-3.0** 分发。提交前请确认你的贡献属于哪一类，并保留既有版权与许可声明；详见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。
+- **许可约定（2026-12-26 起）**：新增独立纯代码按 **MITNC-1.1** 授权；核心 Termux 代码、UI 公共组件等既有部分维持 **AGPL / MIT** 原许可，不追溯变更；Release APK 整体仍按 **AGPL-3.0** 分发。提交前请确认你的贡献属于哪一类，并保留既有版权与许可声明；详见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。
 
 ### 2. PR 流程与 CI
 
@@ -179,5 +179,5 @@
 - 标签是描述**诉求类型**、**处理结论**和**缺陷严重度**，不要过度堆砌；
 - 缺陷类 Issue / PR 需带一个严重度标签（`Low` / `Medium` / `High` / `Critical`），安全类问题严重度不低于 `High`；涉及安全且 GHSA 评级 High 及以上、或功能缺陷确认大面积受影响需立即修复的，额外附加对应 `Sec-Mayday` / `Func-Mayday` 提示标签；
 - 拒绝类结论（`wontfix` / `improve + wontfix`）请在评论给出理由；
-- 自 2026-12-26 起，新增独立纯代码适用 **MITNC-1.0**；核心 Termux 代码与 UI 公共组件维持原 **AGPL / MIT** 许可，不追溯；Release APK 整体仍为 **AGPL-3.0**（详见顶部置顶说明）；
+- 自 2026-12-26 起，新增独立纯代码适用 **MITNC-1.1**；核心 Termux 代码与 UI 公共组件维持原 **AGPL / MIT** 许可，不追溯；Release APK 整体仍为 **AGPL-3.0**（详见顶部置顶说明）；
 - 版本号、tag、Release 说明三处保持一致；发版只走 tag + Release，不在 PR 里传 APK。
