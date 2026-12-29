@@ -368,7 +368,12 @@ private fun GlassTerminalBarCard(
     val cardFill = GlassTerminalBarDefaults.cardFill(animatedBandColor, collapsed)
     val cardBrush = remember(cardFill) { GlassTerminalBarDefaults.cardBrush(cardFill) }
     val cardStroke = GlassTerminalBarDefaults.cardStroke(isDark)
-    val cardShape = GlassShape(if (collapsed) GlassTerminalBarDefaults.CardRadiusCollapsed else GlassTerminalBarDefaults.CardRadiusExpanded)
+    // 收缩态高度贴近 2×圆角：GlassShape 的连续曲率 SDF 会在圆角处鼓出圆形轮廓，
+    // 被 glassPanel 图层的圆形圆角裁切切断 rim / edge 高光。收缩态改用圆形圆角，
+    // 让遮罩与裁切轮廓重合；展开态继续保留连续曲率。
+    val cardRadius = if (collapsed) GlassTerminalBarDefaults.CardRadiusCollapsed else GlassTerminalBarDefaults.CardRadiusExpanded
+    val cardSmoothing = if (collapsed) 0f else GlassDefaults.Smoothing
+    val cardShape = GlassShape(cardRadius, cardSmoothing)
     val buttonFill = GlassTerminalBarDefaults.buttonFill(isDark)
     val buttonStroke = GlassTerminalBarDefaults.buttonStroke(isDark)
 
