@@ -4,7 +4,7 @@ import android.content.Context
 import android.content.Intent
 import androidx.activity.ComponentActivity
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.border
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
@@ -12,7 +12,6 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material.icons.rounded.ExpandLess
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
@@ -24,14 +23,15 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.basic.Card as MiuixCard
@@ -842,256 +842,101 @@ fun WarningNoteCard(modifier: Modifier = Modifier) {
     }
 }
 
-/** AI Termux 资源中心入口卡片 */
+/**
+ * Termux Agent 入口卡片。
+ *
+ * 设计口径：使用主题主色做轻量着色 + 单枚实心图标锚点，不再使用三色渐变、
+ * 装饰气泡与嵌套「进入」按钮；横向与纵向共用同一内容排版，只在外层尺寸上
+ * 适配提示区的横版卡片（340×140）与竖版通栏。
+ */
 @Composable
 fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = false) {
     val context = LocalContext.current
-    val prefs = remember { context.getSharedPreferences("termux_prefs", android.content.Context.MODE_PRIVATE) }
-    var collapsed by remember { mutableStateOf(
-        if (horizontalMode) false else prefs.getBoolean("ai_termux_entry_collapsed", false)
-    ) }
+    val colors = MiuixTheme.colorScheme
+    val dark = isSystemInDarkTheme()
+    val shape = RoundedCornerShape(KiRadius.md)
+    val containerColor = colors.primary.copy(alpha = if (dark) 0.16f else 0.08f)
+    val borderColor = colors.primary.copy(alpha = if (dark) 0.28f else 0.16f)
+    val arrowContainerColor = colors.primary.copy(alpha = if (dark) 0.22f else 0.12f)
 
-    fun setCollapsed(value: Boolean) {
-        if (!horizontalMode) {
-            collapsed = value
-            prefs.edit().putBoolean("ai_termux_entry_collapsed", value).apply()
-        }
-    }
-
-    val gradient = Brush.linearGradient(
-        colors = listOf(
-            Color(0xFF6366F1),
-            Color(0xFF8B5CF6),
-            Color(0xFFEC4899)
-        )
-    )
-
-    // 横向模式：保持渐变设计但统一尺寸
-    if (horizontalMode) {
-        MiuixCard(
-            modifier = modifier
-                .width(340.dp)
-                .height(140.dp),
-            onClick = {
-                val intent = Intent(context, com.termux.app.activities.AiTermuxActivity::class.java)
-                context.startActivity(intent)
-            },
-            showIndication = true
-        ) {
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .clip(RoundedCornerShape(KiRadius.md))
-                    .background(gradient)
-                    .padding(16.dp)
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
-                    // 左侧图标
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(KiRadius.md))
-                            .background(Color.White.copy(alpha = 0.2f)),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_lightbulb),
-                            contentDescription = null,
-                            modifier = Modifier.size(32.dp),
-                            tint = Color.White
-                        )
-                    }
-
-                    // 右侧文本
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = "Termux Agent",
-                            style = TextStyle(
-                                fontSize = KiType.title,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = "与 Agent 沟通并帮您处理终端事务",
-                            style = TextStyle(
-                                fontSize = KiType.label,
-                                color = Color.White.copy(alpha = 0.9f),
-                                lineHeight = 19.sp
-                            ),
-                            maxLines = 2,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-                        )
-                    }
-                }
-            }
-        }
-        return
-    }
-
-    // 竖向模式保持原有设计
     MiuixCard(
-        modifier = modifier,
+        modifier = if (horizontalMode) {
+            modifier
+                .width(340.dp)
+                .height(140.dp)
+        } else {
+            modifier.fillMaxWidth()
+        },
+        cornerRadius = KiRadius.md,
         onClick = {
-            if (collapsed) {
-                setCollapsed(false)
-            } else {
-                val intent = Intent(context, com.termux.app.activities.AiTermuxActivity::class.java)
-                context.startActivity(intent)
-            }
+            context.startActivity(
+                Intent(context, com.termux.app.activities.AiTermuxActivity::class.java)
+            )
         },
         showIndication = true
     ) {
-        Box(modifier = Modifier.fillMaxWidth()) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .then(if (horizontalMode) Modifier.fillMaxHeight() else Modifier)
+                .clip(shape)
+                .background(containerColor)
+                .border(1.dp, borderColor, shape)
+                .padding(horizontal = KiSpace.xl, vertical = KiSpace.xl),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(KiSpace.lg)
+        ) {
             Box(
                 modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(KiRadius.md))
-                    .background(gradient)
-                    .drawWithCache {
-                        onDrawWithContent {
-                            if (!collapsed) {
-                                drawCircle(
-                                    color = Color.White.copy(alpha = 0.12f),
-                                    radius = 55.dp.toPx(),
-                                    center = androidx.compose.ui.geometry.Offset(
-                                        x = size.width - 15.dp.toPx(),
-                                        y = 5.dp.toPx()
-                                    )
-                                )
-                                drawCircle(
-                                    color = Color.White.copy(alpha = 0.08f),
-                                    radius = 30.dp.toPx(),
-                                    center = androidx.compose.ui.geometry.Offset(
-                                        x = 10.dp.toPx(),
-                                        y = size.height + 10.dp.toPx()
-                                    )
-                                )
-                            }
-                            drawContent()
-                        }
-                    }
-                    .padding(
-                        horizontal = if (collapsed) 14.dp else 16.dp,
-                        vertical = if (collapsed) 10.dp else 14.dp
-                    )
+                    .size(44.dp)
+                    .clip(RoundedCornerShape(KiRadius.sm))
+                    .background(colors.primary),
+                contentAlignment = Alignment.Center
             ) {
-                if (collapsed) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Icon(
-                            painter = painterResource(R.drawable.ic_lightbulb),
-                            contentDescription = null,
-                            modifier = Modifier.size(22.dp),
-                            tint = Color.White
-                        )
-                        Text(
-                            text = "Termux Agent",
-                            style = TextStyle(
-                                fontSize = KiType.title,
-                                fontWeight = FontWeight.Bold,
-                                color = Color.White
-                            )
-                        )
-                        Text(
-                            text = "与 Agent 沟通并帮您处理终端事务",
-                            style = TextStyle(
-                                fontSize = KiType.body,
-                                color = Color.White.copy(alpha = 0.85f),
-                            ),
-                            maxLines = 1,
-                            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-                            modifier = Modifier.weight(1f)
-                        )
-                    }
-                } else {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(14.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(60.dp)
-                                .clip(RoundedCornerShape(18.dp))
-                                .background(Color.White.copy(alpha = 0.18f)),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                painter = painterResource(R.drawable.ic_lightbulb),
-                                contentDescription = null,
-                                modifier = Modifier.size(32.dp),
-                                tint = Color.White
-                            )
-                        }
-
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Termux Agent",
-                                style = TextStyle(
-                                    fontSize = 19.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = Color.White
-                                )
-                            )
-                            Spacer(Modifier.height(3.dp))
-                            Text(
-                                text = "与 Agent 沟通并帮您处理终端事务",
-                                style = TextStyle(
-                                    fontSize = KiType.label,
-                                    color = Color.White.copy(alpha = 0.9f),
-                                    lineHeight = 19.sp
-                                )
-                            )
-                        }
-
-                        Box(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(999.dp))
-                                .background(Color.White.copy(alpha = 0.22f))
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-                                Text(
-                                    text = "进入",
-                                    style = TextStyle(fontSize = KiType.label, fontWeight = FontWeight.SemiBold, color = Color.White)
-                                )
-                                Icon(
-                                    imageVector = androidx.compose.material.icons.Icons.AutoMirrored.Rounded.ArrowForward,
-                                    contentDescription = null,
-                                    modifier = Modifier.size(16.dp),
-                                    tint = Color.White
-                                )
-                            }
-                        }
-                    }
-                }
+                Icon(
+                    painter = painterResource(R.drawable.ic_ai_agent),
+                    contentDescription = null,
+                    modifier = Modifier.size(24.dp),
+                    tint = colors.onPrimary
+                )
             }
-            if (!collapsed) {
-                Box(
-                    modifier = Modifier
-                        .align(Alignment.BottomStart)
-                        .offset(x = 6.dp, y = 4.dp)
-                        .size(20.dp)
-                        .clickable { setCollapsed(true) },
-                    contentAlignment = Alignment.Center
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.ExpandLess,
-                        contentDescription = null,
-                        tint = Color.White.copy(alpha = 0.7f),
-                        modifier = Modifier.size(18.dp)
-                    )
-                }
+
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(KiSpace.xxs)
+            ) {
+                Text(
+                    text = "Termux Agent",
+                    fontSize = KiType.title,
+                    fontWeight = FontWeight.Bold,
+                    color = colors.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+                Text(
+                    text = stringResource(R.string.overview_ai_termux_desc),
+                    fontSize = KiType.label,
+                    fontWeight = FontWeight.Medium,
+                    color = colors.onSurfaceVariantSummary,
+                    lineHeight = 18.sp,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+
+            Box(
+                modifier = Modifier
+                    .size(32.dp)
+                    .clip(CircleShape)
+                    .background(arrowContainerColor),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp),
+                    tint = colors.primary
+                )
             }
         }
     }
