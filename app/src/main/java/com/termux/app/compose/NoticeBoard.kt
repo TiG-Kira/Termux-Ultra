@@ -24,7 +24,6 @@ import androidx.compose.ui.unit.sp
 import com.termux.R
 import com.termux.app.activities.NoticeBoardActivity
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
@@ -34,6 +33,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.selects.select
+import kotlinx.coroutines.suspendCancellableCoroutine
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -106,14 +106,33 @@ object NoticeBoardRepository {
         scope.launch { fetchInternal() }
     }
 
-    /** 单源同步抓取：成功且正文非空返回正文，否则 null（供竞速协程在 IO 线程调用）。 */
-    private fun fetchOne(url: String): String? = try {
-        val request = okhttp3.Request.Builder().url(url).build()
-        client.newCall(request).execute().use { response ->
-            if (response.isSuccessful) response.body?.string()?.takeIf { it.isNotBlank() } else null
+    /** 单源异步抓取：成功且正文非空返回正文，否则 null；取消协程会同步取消底层 HTTP 调用。 */
+    private suspend fun fetchOne(url: String): String? {
+        val call = try {
+            val request = okhttp3.Request.Builder().url(url).build()
+            client.newCall(request)
+        } catch (_: Exception) {
+            return null
         }
-    } catch (_: Exception) {
-        null
+        return suspendCancellableCoroutine { continuation ->
+            continuation.invokeOnCancellation { call.cancel() }
+            call.enqueue(object : okhttp3.Callback {
+                override fun onFailure(call: okhttp3.Call, e: java.io.IOException) {
+                    if (continuation.isActive) continuation.resume(null, null)
+                }
+
+                override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    val body = try {
+                        response.use { res ->
+                            if (res.isSuccessful) res.body?.string()?.takeIf { content -> content.isNotBlank() } else null
+                        }
+                    } catch (_: Exception) {
+                        null
+                    }
+                    if (continuation.isActive) continuation.resume(body, null)
+                }
+            })
+        }
     }
 
     private suspend fun fetchInternal() {
@@ -130,7 +149,6 @@ object NoticeBoardRepository {
                         pending.forEach { it.onAwait { value -> it to value } }
                     }
                     pending.remove(d)
-                    pending.removeAll { it.isCompleted }
                     if (!v.isNullOrBlank()) body = v
                 }
                 pending.forEach { it.cancel() }
