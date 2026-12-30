@@ -42,6 +42,15 @@ class ComposeSessionManager private constructor(private val context: Context) {
     private val _currentSessionId = MutableStateFlow<Int>(-1)
     val currentSessionId: StateFlow<Int> = _currentSessionId.asStateFlow()
 
+    /**
+     * 已被用户手动重命名过标题的会话 id 集合。
+     *
+     * 这些会话始终显示用户设置的标题，不再跟随终端内部软件通过 OSC 0/2 发出的标题修改；
+     * 未重命名的会话则允许 OSC 标题覆盖默认会话名（见 [resolveSessionTitle]）。
+     */
+    private val _titleCustomizedSessionIds = MutableStateFlow<Set<Int>>(emptySet())
+    val titleCustomizedSessionIds: StateFlow<Set<Int>> = _titleCustomizedSessionIds.asStateFlow()
+
     /** 当前活跃会话（可能为 null） */
     val currentSession: TerminalSession?
         get() = _sessions.value.firstOrNull { it.session.id == _currentSessionId.value }?.session
@@ -333,6 +342,20 @@ class ComposeSessionManager private constructor(private val context: Context) {
     }
 
     /**
+     * 用户手动重命名指定会话。
+     *
+     * 标记该会话标题为「用户自定义」并写入新标题；此后终端内部软件的 OSC 标题变更
+     * 不再覆盖它，直到会话结束。
+     */
+    fun renameSession(sessionId: Int, newName: String) {
+        synchronized(sessionsLock) {
+            _titleCustomizedSessionIds.value = _titleCustomizedSessionIds.value + sessionId
+            _sessions.value.firstOrNull { it.session.id == sessionId }
+                ?.session?.sessionName?.value = newName
+        }
+    }
+
+    /**
      * 切换当前活跃会话。id 必须存在于 sessions 列表中。
      */
     fun switchTo(sessionId: Int) {
@@ -363,6 +386,7 @@ class ComposeSessionManager private constructor(private val context: Context) {
         synchronized(sessionsLock) {
             val remaining = _sessions.value.filter { it.session.id != sessionId }
             _sessions.value = remaining
+            _titleCustomizedSessionIds.value = _titleCustomizedSessionIds.value - sessionId
 
             // 右半屏固定的会话被结束时取消固定，UI 层自动回退到其余会话
             if (_rightPaneSessionId.value == sessionId) {
@@ -389,6 +413,7 @@ class ComposeSessionManager private constructor(private val context: Context) {
                 TerminalSessionCompat.unregister(it.session.id)
             }
             _sessions.value = emptyList()
+            _titleCustomizedSessionIds.value = emptySet()
             _currentSessionId.value = -1
             _rightPaneSessionId.value = -1
         }
