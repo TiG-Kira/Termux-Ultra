@@ -45,13 +45,9 @@ import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.overlay.OverlayDialog
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.preference.ArrowPreference
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** 欢迎文本脚本路径：login（bootstrap bin/login）在新会话时若存在则执行它，优先于 /usr/etc/motd。 */
@@ -88,6 +84,7 @@ fun ConsolePersonalizationScreen(onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = stringResource(R.string.console_personalization),
+                progressiveBlur = LocalGlassProgressiveBlur.current,
                 backdrop = glassPage.backdrop,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {
