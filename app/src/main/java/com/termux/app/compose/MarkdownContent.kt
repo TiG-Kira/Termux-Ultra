@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.withLink
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -501,11 +502,15 @@ private data class MdColors(
 fun MarkdownContent(
     text: String,
     modifier: Modifier = Modifier,
-    bodyFontSizeSp: Int = 13
+    bodyFontSizeSp: Int = 13,
+    bodyFontSize: TextUnit = bodyFontSizeSp.sp,
+    bodyLineHeight: TextUnit = TextUnit.Unspecified,
+    textColor: Color = Color.Unspecified,
 ) {
+    val resolvedTextColor = if (textColor == Color.Unspecified) MiuixTheme.colorScheme.onSurface else textColor
     val colors = MdColors(
-        text = MiuixTheme.colorScheme.onSurface,
-        heading = MiuixTheme.colorScheme.onSurface,
+        text = resolvedTextColor,
+        heading = resolvedTextColor,
         muted = MiuixTheme.colorScheme.onSurfaceVariantSummary,
         link = MiuixTheme.colorScheme.primary,
         codeBackground = MiuixTheme.colorScheme.surfaceVariant,
@@ -515,13 +520,18 @@ fun MarkdownContent(
         tableHeader = MiuixTheme.colorScheme.surfaceVariant
     )
     val blocks = remember(text) { parseMarkdownBlocks(text) }
+    val bodyStyle = TextStyle(
+        fontSize = bodyFontSize,
+        lineHeight = bodyLineHeight,
+        color = colors.text,
+    )
     Column(modifier = modifier) {
-        blocks.forEach { block -> RenderBlock(block, colors, bodyFontSizeSp) }
+        blocks.forEach { block -> RenderBlock(block, colors, bodyStyle) }
     }
 }
 
 @Composable
-private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
+private fun RenderBlock(block: MdBlock, colors: MdColors, bodyStyle: TextStyle) {
     when (block) {
         is MdBlock.Heading -> {
             val size = when (block.level) {
@@ -550,7 +560,7 @@ private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
             MarkdownRichText(
                 inline = block.inline,
                 colors = colors,
-                style = TextStyle(fontSize = bodySize.sp, color = colors.text),
+                style = bodyStyle,
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 2.dp)
@@ -599,7 +609,7 @@ private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
                         .weight(1f)
                         .padding(start = 10.dp)
                 ) {
-                    block.children.forEach { child -> RenderBlock(child, colors, bodySize) }
+                    block.children.forEach { child -> RenderBlock(child, colors, bodyStyle) }
                 }
             }
         }
@@ -618,13 +628,13 @@ private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
                             } else {
                                 item.marker
                             },
-                            style = TextStyle(fontSize = bodySize.sp, color = colors.muted),
+                            style = bodyStyle.copy(color = colors.muted),
                             modifier = Modifier.padding(end = 6.dp)
                         )
                         MarkdownRichText(
                             inline = item.inline,
                             colors = colors,
-                            style = TextStyle(fontSize = bodySize.sp, color = colors.text),
+                            style = bodyStyle,
                             modifier = Modifier.weight(1f)
                         )
                     }
@@ -632,7 +642,7 @@ private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
             }
         }
 
-        is MdBlock.Table -> RenderTable(block, colors, bodySize)
+        is MdBlock.Table -> RenderTable(block, colors, bodyStyle)
 
         MdBlock.Divider -> {
             Box(
@@ -647,12 +657,13 @@ private fun RenderBlock(block: MdBlock, colors: MdColors, bodySize: Int) {
 }
 
 @Composable
-private fun RenderTable(block: MdBlock.Table, colors: MdColors, bodySize: Int) {
+private fun RenderTable(block: MdBlock.Table, colors: MdColors, bodyStyle: TextStyle) {
     val columnCount = block.header.size.coerceAtLeast(1)
     Column(
         modifier = Modifier
             .fillMaxWidth()
             .padding(vertical = 4.dp)
+            .clip(RoundedCornerShape(8.dp))
     ) {
         Row(
             modifier = Modifier
@@ -665,13 +676,11 @@ private fun RenderTable(block: MdBlock.Table, colors: MdColors, bodySize: Int) {
                 MarkdownRichText(
                     inline = cell,
                     colors = colors,
-                    style = TextStyle(
-                        fontSize = bodySize.sp,
-                        fontWeight = FontWeight.Bold,
-                        color = colors.text
-                    ),
+                    style = bodyStyle.copy(fontWeight = FontWeight.Bold, color = colors.text),
                     textAlign = tableAlign(block.align.getOrElse(index) { ALIGN_NONE }),
-                    modifier = Modifier.weight(1f)
+                    modifier = Modifier
+                        .weight(1f)
+                        .padding(horizontal = 4.dp)
                 )
             }
         }
@@ -691,9 +700,11 @@ private fun RenderTable(block: MdBlock.Table, colors: MdColors, bodySize: Int) {
                     MarkdownRichText(
                         inline = row.getOrElse(index) { emptyList() },
                         colors = colors,
-                        style = TextStyle(fontSize = bodySize.sp, color = colors.text),
+                        style = bodyStyle,
                         textAlign = tableAlign(block.align.getOrElse(index) { ALIGN_NONE }),
-                        modifier = Modifier.weight(1f)
+                        modifier = Modifier
+                            .weight(1f)
+                            .padding(horizontal = 4.dp)
                     )
                 }
             }
