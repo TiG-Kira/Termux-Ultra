@@ -91,6 +91,7 @@ import com.termux.app.terminal.shell.ComposeTerminalSettings
 import com.termux.app.settings.properties.TermuxAppSharedProperties
 import com.termux.shared.termux.extrakeys.ExtraKeyButton
 import com.termux.app.terminal.shell.ComposeTerminalScreen
+import com.termux.app.terminal.shell.rememberSessionDisplayTitle
 import com.awkoo.libterminal.engine.TerminalSession as LibTerminalSession
 import com.awkoo.libterminal.view.ExtraKeysModifierSnapshot
 import com.awkoo.libterminal.view.TerminalView as LibTerminalView
@@ -139,9 +140,12 @@ fun TerminalDetailScreenCompose(
     // 订阅 sessionManager 的 sessions 列表和当前 id
     val allSessions by sessionManager.sessions.collectAsState()
     val currentSessionId by sessionManager.currentSessionId.collectAsState()
+    val titleCustomizedIds by sessionManager.titleCustomizedSessionIds.collectAsState()
 
     // 当前活跃会话（sessionManager 管理的 currentSession）
-    val currentSession = allSessions.firstOrNull { it.session.id == currentSessionId }?.session ?: session
+    val currentSessionInfo = allSessions.firstOrNull { it.session.id == currentSessionId }
+        ?: allSessions.firstOrNull { it.session.id == session.id }
+    val currentSession = currentSessionInfo?.session ?: session
 
     ComposeTerminalSettings.init(context)
     LaunchPrefs.init(context)
@@ -238,16 +242,16 @@ fun TerminalDetailScreenCompose(
         }
     }
 
-    val rawSessionName by currentSession.sessionName.collectAsState(initial = "")
-    val oscTitle by currentSession.titleState.collectAsState(initial = null)
     // 完全照搬 Java 版逻辑：用在会话列表中的 index + 1 当序号，不是 session.id + 1！
     val currentSessionIndex = allSessions.indexOfFirst { it.session.id == currentSession.id }
     val sessionDisplayNumber = if (currentSessionIndex >= 0) currentSessionIndex + 1 else 1
-    val currentSessionName = when {
-        rawSessionName.isNotEmpty() -> rawSessionName
-        !oscTitle.isNullOrBlank() -> oscTitle!!
-        else -> context.getString(R.string.session_display_number, sessionDisplayNumber)
-    }
+    val currentSessionName = rememberSessionDisplayTitle(
+        session = currentSession,
+        defaultName = currentSessionInfo?.name.orEmpty(),
+        fallbackTitle = context.getString(R.string.session_display_number, sessionDisplayNumber),
+        titleCustomized = currentSession.id in titleCustomizedIds,
+    )
+    val currentIsSandbox = currentSessionInfo?.name == context.getString(R.string.vortex_sandbox_session_title)
 
     // pid 语义与 Java 版一致：0=未初始化（不算已结束），-1=已结束。
     // pid 是普通字段不触发重组，收集 sessionExited 流保证会话结束的瞬间
@@ -262,7 +266,8 @@ fun TerminalDetailScreenCompose(
     // 两者都会走 onSessionEnded，这里做幂等保护（purgeAll 重复调用无副作用）。
     LaunchedEffect(sessionExited, currentSessionIsDead) {
         if (currentSessionIsDead) {
-            VorteXSandbox.onSessionEnded(context, currentSessionName)
+            // 沙箱回收以建会话时的默认名为锚点，不能传当前显示名（可能已被 OSC / 用户改名）
+            VorteXSandbox.onSessionEnded(context, currentSessionInfo?.name.orEmpty())
         }
     }
 
@@ -454,7 +459,11 @@ fun TerminalDetailScreenCompose(
 
     fun renameSession(newName: String) {
         val fallbackNumber = allSessions.indexOfFirst { it.session.id == currentSession.id }.let { if (it >= 0) it + 1 else 1 }
-        currentSession.sessionName.value = newName.ifEmpty { context.getString(R.string.session_fallback_number, fallbackNumber) }
+        // 标记为用户自定义标题：此后忽略 shell OSC 标题修改
+        sessionManager.renameSession(
+            currentSession.id,
+            newName.ifEmpty { context.getString(R.string.session_fallback_number, fallbackNumber) }
+        )
         showRenameDialog = false
     }
 
@@ -656,9 +665,14 @@ fun TerminalDetailScreenCompose(
     /** 右半屏会话名标签：分屏时帮助用户区分左右两个会话。 */
     @Composable
     fun RightPaneLabel(session: LibTerminalSession) {
-        val name by session.sessionName.collectAsState(initial = "")
+        val name = rememberSessionDisplayTitle(
+            session = session,
+            defaultName = allSessions.firstOrNull { it.session.id == session.id }?.name.orEmpty(),
+            fallbackTitle = context.getString(R.string.terminal),
+            titleCustomized = session.id in titleCustomizedIds,
+        )
         Text(
-            text = name.ifEmpty { context.getString(R.string.terminal) },
+            text = name,
             fontSize = 11.sp,
             color = Color.White,
             maxLines = 1,
@@ -688,8 +702,8 @@ fun TerminalDetailScreenCompose(
                 onClick = { updateInteractionTime(); showSessionList = true },
                 onLongClick = {
                     updateInteractionTime()
-                    // 沙箱会话禁止重命名：清理逻辑以标题「沙箱会话」为锚点
-                    if (currentSessionName != context.getString(R.string.vortex_sandbox_session_title)) {
+                    // 沙箱会话禁止重命名：清理逻辑以默认名「沙箱会话」为锚点
+                    if (!currentIsSandbox) {
                         renameValue = currentSessionName
                         showRenameDialog = true
                     }
@@ -1027,14 +1041,13 @@ fun TerminalDetailScreenCompose(
                                     else -> MiuixTheme.colorScheme.onSurface
                                 }
                                 // 每个会话独立订阅 sessionName 和 titleState，确保重命名和 shell OSC 都能实时更新
-                                val sessionName by s.sessionName.collectAsState()
-                                val sessionOscTitle by s.titleState.collectAsState(initial = null)
                                 val sessionIndexInList = allSessions.indexOfFirst { it.session.id == s.id }
-                                val displayName = when {
-                                    sessionName.isNotEmpty() -> sessionName
-                                    !sessionOscTitle.isNullOrBlank() -> sessionOscTitle!!
-                                    else -> "Session ${if (sessionIndexInList >= 0) sessionIndexInList + 1 else 1}"
-                                }
+                                val displayName = rememberSessionDisplayTitle(
+                                    session = s,
+                                    defaultName = info.name,
+                                    fallbackTitle = "Session ${if (sessionIndexInList >= 0) sessionIndexInList + 1 else 1}",
+                                    titleCustomized = s.id in titleCustomizedIds,
+                                )
 
                                 Card(
                                     modifier = Modifier
@@ -1272,7 +1285,7 @@ fun TerminalDetailScreenCompose(
 
             // VorteX 沙箱告警宿主：沙箱内访问 Android 内存储等事件以 Snackbar 提示
             com.termux.app.vortex.VorteXSandboxNoticeHost(
-                enabled = currentSessionName == context.getString(R.string.vortex_sandbox_session_title),
+                enabled = currentIsSandbox,
                 snackbarHostState = snackbarHostState,
             )
 

@@ -40,6 +40,7 @@ import com.termux.app.terminal.shell.ComposeSessionManager
 import com.termux.app.terminal.shell.pid
 import com.termux.app.terminal.shell.pidState
 import com.termux.app.terminal.shell.lastCommandState
+import com.termux.app.terminal.shell.rememberSessionDisplayTitle
 import com.termux.shared.termux.TermuxConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -102,6 +103,7 @@ fun ComposeTerminalListScreen(
     val sessionManager = remember { ComposeSessionManager.getInstance(context) }
     val allSessions by sessionManager.sessions.collectAsState()
     val currentSessionId by sessionManager.currentSessionId.collectAsState()
+    val titleCustomizedIds by sessionManager.titleCustomizedSessionIds.collectAsState()
 
     val coroutineScope = rememberCoroutineScope()
     // 沙箱「准备中」状态：首次进入需后台复制约 95MB 的 $PREFIX 影子层
@@ -124,11 +126,21 @@ fun ComposeTerminalListScreen(
                 .getInt("terminal_session_sort_mode", SESSION_SORT_OPEN_ORDER)
         )
     }
-    // 名字经 collectAsState 聚合成快照：排序模式下重命名后顺序立即跟随，
+    // 名字经 collectAsState 聚合成快照：排序/搜索/重命名预填在标题变更后立即跟随，
     // 也避免直接读 Flow.value（非快照读不会触发重组）。必须在组合上下文里构建。
-    val nameSnapshot = allSessions.map { info ->
-        info to info.session.sessionName.collectAsState(initial = "").value
+    // 未自定义标题的会话允许 shell OSC 标题覆盖默认名；用户重命名后固定显示用户标题。
+    val nameSnapshot = allSessions.mapIndexed { index, info ->
+        val title = key(info.session.id) {
+            rememberSessionDisplayTitle(
+                session = info.session,
+                defaultName = info.name,
+                fallbackTitle = context.getString(R.string.session_display_number, index + 1),
+                titleCustomized = info.session.id in titleCustomizedIds,
+            )
+        }
+        info to title
     }
+    val titleById = nameSnapshot.associate { (info, title) -> info.session.id to title }
 
     /** 打开沙盒会话（原顶栏沙盒按钮逻辑，收进「更多」菜单） */
     fun openSandboxSession() {
@@ -348,8 +360,7 @@ fun ComposeTerminalListScreen(
                 .padding(padding)
         ) {
             val filteredSessions = allSessions.filter { info ->
-                val sessionName by info.session.sessionName.collectAsState(initial = "")
-                val name = sessionName.ifEmpty { info.name }
+                val name = titleById[info.session.id].orEmpty()
                 name.contains(searchQuery, ignoreCase = true) || searchQuery.isEmpty()
             }
 
@@ -430,9 +441,10 @@ fun ComposeTerminalListScreen(
                                 verticalArrangement = Arrangement.spacedBy(8.dp)
                             ) {
                                 filteredSessions.forEach { info ->
-                                    val sessionName by info.session.sessionName.collectAsState(initial = "")
                                     val searchNumber = allSessions.indexOfFirst { it.session.id == info.session.id } + 1
-                                    val displayName = sessionName.ifEmpty { info.name.ifEmpty { context.getString(R.string.session_display_number, searchNumber) } }
+                                    val displayName = titleById[info.session.id]
+                                        .orEmpty()
+                                        .ifEmpty { info.name.ifEmpty { context.getString(R.string.session_display_number, searchNumber) } }
                                     Row(
                                         modifier = Modifier
                                             .fillMaxWidth()
@@ -528,12 +540,13 @@ fun ComposeTerminalListScreen(
                             }
                             itemsIndexed(displaySessions, key = { _, info -> info.session.id }) { index, info ->
                                 val isCurrent = info.session.id == currentSessionId
-                                val sessionName by info.session.sessionName.collectAsState(initial = "")
+                                val sessionTitle = titleById[info.session.id].orEmpty()
                                 ComposeTerminalCard(
                                     modifier = Modifier.appListItemEntrance(index = index),
                                     info = info,
                                     sessionNumber = index + 1,
                                     isCurrent = isCurrent,
+                                    titleCustomized = info.session.id in titleCustomizedIds,
                                     onClick = {
                                         sessionManager.switchTo(info.session.id)
                                         val intent = Intent(context, TermuxActivity::class.java)
@@ -543,13 +556,13 @@ fun ComposeTerminalListScreen(
                                         sessionManager.killSession(info.session.id)
                                     },
                                     onRename = {
-                                        // 沙箱会话禁止重命名：清理逻辑以标题
+                                        // 沙箱会话禁止重命名：清理逻辑以默认名
                                         // 「沙箱会话」为锚点，改名会导致会话结束时
                                         // 影子空间（~95MB）无法被回收。
                                         val sandboxTitle = context.getString(R.string.vortex_sandbox_session_title)
-                                        if (sessionName == sandboxTitle) return@ComposeTerminalCard
+                                        if (info.name == sandboxTitle) return@ComposeTerminalCard
                                         renameTargetId = info.session.id
-                                        newName = sessionName.ifEmpty { info.name }
+                                        newName = sessionTitle.ifEmpty { info.name }
                                         showRenameDialog = true
                                     }
                                 )
@@ -590,7 +603,17 @@ fun ComposeTerminalListScreen(
                                 text = stringResource(R.string.ok),
                                 onClick = {
                                     val target = allSessions.firstOrNull { it.session.id == renameTargetId }
-                                    target?.session?.sessionName?.value = newName
+                                    if (target != null) {
+                                        val fallbackNumber = allSessions.indexOfFirst { it.session.id == target.session.id }
+                                            .let { if (it >= 0) it + 1 else 1 }
+                                        val resolvedName = newName.ifEmpty {
+                                            target.name.ifEmpty {
+                                                context.getString(R.string.session_fallback_number, fallbackNumber)
+                                            }
+                                        }
+                                        // 标记为用户自定义标题：此后忽略 shell OSC 标题修改
+                                        sessionManager.renameSession(target.session.id, resolvedName)
+                                    }
                                     showRenameDialog = false
                                 },
                                 modifier = Modifier.weight(1f),
@@ -692,26 +715,25 @@ private fun ComposeTerminalCard(
     modifier: Modifier = Modifier,
     sessionNumber: Int,
     isCurrent: Boolean,
+    titleCustomized: Boolean,
     onClick: () -> Unit,
     onStop: () -> Unit,
     onRename: () -> Unit
 ) {
     val session = info.session
     val context = LocalContext.current
-    val sessionName by session.sessionName.collectAsState(initial = "")
-    val oscTitle by session.titleState.collectAsState(initial = null)
 
     // Compose TerminalSession pid 语义与 Java 版一致: 0=未初始化, >0=运行中, -1=已结束
     // pid 是普通字段不触发重组，收集 pidState 流保证状态（未初始化/运行中/已结束）实时刷新
     val sessionPid by session.pidState.collectAsState()
     val isDead = sessionPid == -1
     val isUninitialized = sessionPid == 0
-    val displayName = when {
-        sessionName.isNotEmpty() -> sessionName
-        !oscTitle.isNullOrBlank() -> oscTitle!!
-        info.name.isNotEmpty() -> info.name
-        else -> context.getString(R.string.session_display_number, sessionNumber)
-    }
+    val displayName = rememberSessionDisplayTitle(
+        session = session,
+        defaultName = info.name,
+        fallbackTitle = context.getString(R.string.session_display_number, sessionNumber),
+        titleCustomized = titleCustomized,
+    )
 
     val titleColor = if (isDead) MiuixTheme.colorScheme.error else MiuixTheme.colorScheme.onSurface
     // 当前会话高亮：主题主色的低浓度叠层，亮暗两套自动跟随，不再写死灰值。
