@@ -1,5 +1,8 @@
 package com.termux.app.activities
 
+import com.termux.app.compose.Slider
+import com.termux.app.compose.Switch
+import com.termux.app.compose.TextField
 import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
@@ -109,7 +112,6 @@ import com.termux.app.compose.GlassTopAppBar
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.basic.*
@@ -3647,13 +3649,8 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
         }
 
         // 玻璃「更多」菜单：挂在根 Box，避免被顶栏裁剪 / 坐标错位；
-        // GlassMenuDismissal 提供外点与返回手势关闭（GlassTransformPopup 本体无此逻辑）
-        GlassMenuDismissal(
-            show = showMoreMenu,
-            onDismissRequest = { showMoreMenu = false },
-            modifier = Modifier.fillMaxSize(),
-        )
-        GlassTransformPopup(
+        // GlassMenu 统一协调关闭层与面板层级（外点 / 返回手势都能稳定收起）
+        GlassMenu(
             show = showMoreMenu,
             onDismissRequest = { showMoreMenu = false },
             anchor = moreAnchor,
@@ -3661,7 +3658,6 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
             anchorContent = {
                 Icon(MiuixIcons.Glass.More, null, Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurface)
             },
-            simplified = true,
         ) {
             GlassPopupItem(text = "Agent 设置", onClick = { showMoreMenu = false; onOpenSetup() })
             GlassPopupItem(

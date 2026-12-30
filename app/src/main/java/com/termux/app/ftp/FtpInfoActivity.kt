@@ -1,5 +1,6 @@
 package com.termux.app.ftp
 
+import com.termux.app.compose.TextField
 import com.termux.app.compose.pagePaddingWithoutTop
 import com.termux.app.compose.LocalGlassProgressiveBlur
 import com.termux.app.compose.topBarClearance
@@ -36,7 +37,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Scaffold
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward

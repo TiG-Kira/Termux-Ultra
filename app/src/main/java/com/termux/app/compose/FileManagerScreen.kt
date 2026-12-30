@@ -31,15 +31,10 @@ import androidx.core.app.NotificationCompat
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.BreadcrumbBar
 import top.yukonga.miuix.kmp.basic.BreadcrumbItem
-import top.yukonga.miuix.kmp.basic.Checkbox
 import androidx.compose.ui.state.ToggleableState
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.unit.IntOffset
-import androidx.compose.ui.unit.round
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -68,16 +63,13 @@ import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Paste
 import top.yukonga.miuix.kmp.icon.glass.Rename
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.LinearProgressIndicator
 import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
-import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
 import top.yukonga.miuix.kmp.theme.MiuixTheme
@@ -537,7 +529,7 @@ fun FileManagerScreen(
                                     )
                                 }
                                 Spacer(modifier = Modifier.width(KiSpace.xs))
-                                top.yukonga.miuix.kmp.basic.Switch(
+                                Switch(
                                     checked = isSftpEnabled,
                                     onCheckedChange = { toggleSftp() }
                                 )
@@ -568,55 +560,42 @@ fun FileManagerScreen(
     }
 
     // 窄屏导航菜单：锚点在全局顶栏里，弹层挂在页面会被顶栏压住，故经 onPopupContent
-    // 槽提升到 MainScreen 根层级渲染（与终端页「更多」菜单同一套坐标系对齐写法）。
+    // 槽提升到 MainScreen 根层级渲染；与终端页「更多」菜单共用 GlassMenu 的关闭层与层级。
     SideEffect {
         if (active) {
             onPopupContent {
-                var popupHostOrigin by remember { mutableStateOf(IntOffset.Zero) }
-                Box(
-                    modifier = Modifier.onGloballyPositioned {
-                        popupHostOrigin = it.positionInRoot().round()
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset { IntOffset(-popupHostOrigin.x, -popupHostOrigin.y) }
+                GlassMenu(
+                    show = showNavMenu,
+                    onDismissRequest = { showNavMenu = false },
+                    anchor = navMenuAnchor,
+                    backdrop = null,
+                    anchorContent = {
+                        Icon(MiuixIcons.Glass.More, null, Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurface)
+                    },
                 ) {
-                    GlassTransformPopup(
-                        show = showNavMenu,
-                        onDismissRequest = { showNavMenu = false },
-                        anchor = navMenuAnchor,
-                        backdrop = null,
-                        anchorContent = {
-                            Icon(MiuixIcons.Glass.More, null, Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurface)
-                        },
-                        simplified = true,
-                    ) {
-                        GlassPopupItem(
-                            text = "返回上级",
-                            icon = MiuixIcons.Glass.Back,
-                            onClick = {
-                                showNavMenu = false
-                                if (canGoUp) {
-                                    forwardHistory = forwardHistory + currentPath
-                                    currentPath = currentPath.parentFile!!
-                                }
+                    GlassPopupItem(
+                        text = "返回上级",
+                        icon = MiuixIcons.Glass.Back,
+                        onClick = {
+                            showNavMenu = false
+                            if (canGoUp) {
+                                forwardHistory = forwardHistory + currentPath
+                                currentPath = currentPath.parentFile!!
                             }
-                        )
-                        GlassPopupItem(
-                            text = "前进",
-                            icon = MiuixIcons.Glass.Forward,
-                            onClick = {
-                                showNavMenu = false
-                                if (forwardHistory.isNotEmpty()) {
-                                    val nextPath = forwardHistory.last()
-                                    forwardHistory = forwardHistory.dropLast(1)
-                                    currentPath = nextPath
-                                }
+                        }
+                    )
+                    GlassPopupItem(
+                        text = "前进",
+                        icon = MiuixIcons.Glass.Forward,
+                        onClick = {
+                            showNavMenu = false
+                            if (forwardHistory.isNotEmpty()) {
+                                val nextPath = forwardHistory.last()
+                                forwardHistory = forwardHistory.dropLast(1)
+                                currentPath = nextPath
                             }
-                        )
-                    }
+                        }
+                    )
                 }
             }
         }

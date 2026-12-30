@@ -1,5 +1,8 @@
 package com.termux.app.x11
 
+import com.termux.app.compose.Slider
+import com.termux.app.compose.TextField
+import com.termux.app.compose.SwitchPreference
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
@@ -45,11 +48,9 @@ import com.termux.app.compose.standaloneContentPadding
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.basic.Slider
 import top.yukonga.miuix.kmp.basic.SmallTitle
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import com.termux.app.compose.GlassIconButton
 import com.termux.app.compose.GlassTopAppBar
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
@@ -57,7 +58,6 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import com.termux.app.compose.OverlayDialog
 import top.yukonga.miuix.kmp.preference.ArrowPreference
 import com.termux.app.compose.OverlayDropdownPreference
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import kotlin.math.roundToInt

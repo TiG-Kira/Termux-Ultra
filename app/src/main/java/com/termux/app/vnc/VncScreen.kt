@@ -1,5 +1,6 @@
 package com.termux.app.vnc
 
+import com.termux.app.compose.TextField
 import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -31,7 +32,6 @@ import top.yukonga.miuix.kmp.basic.IconButton
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
-import top.yukonga.miuix.kmp.basic.TextField
 import com.termux.app.compose.OverlayDialog
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 

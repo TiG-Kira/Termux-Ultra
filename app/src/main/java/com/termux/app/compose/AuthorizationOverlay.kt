@@ -31,9 +31,7 @@ import com.termux.R
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
 /**
  * Agent 敏感操作授权遮罩页（风险命令确认流程的宿主页面，与 VorteX 调整弹窗无关）。
  */

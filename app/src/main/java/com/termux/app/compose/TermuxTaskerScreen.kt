@@ -18,11 +18,9 @@ import com.termux.R
 import top.yukonga.miuix.kmp.basic.*
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.foundation.background
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.termux.app.compose.pagePaddingWithoutTop
-
 @Composable
 fun TermuxTaskerScreen(
     onBack: () -> Unit,

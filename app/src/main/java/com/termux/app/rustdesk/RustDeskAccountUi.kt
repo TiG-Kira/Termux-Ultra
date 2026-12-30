@@ -1,5 +1,7 @@
 package com.termux.app.rustdesk
 
+import com.termux.app.compose.TextField
+import com.termux.app.compose.SwitchPreference
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -39,8 +41,6 @@ import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /** RustDesk 标签页顶部的账户卡片：未登录给两个入口，已登录显示账号与退出。 */
