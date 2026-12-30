@@ -402,7 +402,7 @@ fun HyperGlassBottomSheet(
     style: HyperGlassStyle,
     backdrop: Backdrop?,
     title: String? = null,
-    cornerRadius: Dp = 28.dp,
+    cornerRadius: Dp = miuixDialogCornerRadius(),
     dragHandleColor: Color = MiuixTheme.colorScheme.onSurfaceVariantActions,
     onDismissRequest: (() -> Unit)? = null,
     onDismissFinished: (() -> Unit)? = null,
@@ -493,7 +493,7 @@ fun HyperGlassCard(
 ) {
     val cornerRadius = when (style) {
         is HyperGlassStyle.Soft -> style.cornerRadius
-        HyperGlassStyle.Liquid -> 26.dp
+        HyperGlassStyle.Liquid -> DefaultCardCornerRadius
         HyperGlassStyle.Default -> DefaultCardCornerRadius
     }
     Card(

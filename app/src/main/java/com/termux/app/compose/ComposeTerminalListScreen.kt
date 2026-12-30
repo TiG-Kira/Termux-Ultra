@@ -247,11 +247,7 @@ fun ComposeTerminalListScreen(
                             // 待用户手动点击该终端卡片进入终端控制台时再初始化。
                             val createdSession = sessionManager.createDefaultSession(startImmediately = false)
                             val count = sessionManager.sessions.value.indexOfFirst { it.session.id == createdSession.id }
-                            createdSession.sessionName.value = if (com.termux.app.LocaleHelper.isChinese(context)) {
-                                context.getString(R.string.session_count_plus, count + 1)
-                            } else {
-                                context.getString(R.string.session_count_plus, count + 1)
-                            }
+                            createdSession.sessionName.value = context.getString(R.string.session_count_plus, count + 1)
                         }) {
                             Icon(
                                 imageVector = MiuixIcons.Glass.Add,

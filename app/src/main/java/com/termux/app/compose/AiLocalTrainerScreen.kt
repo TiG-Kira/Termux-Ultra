@@ -153,7 +153,7 @@ private fun NoLocalModelHint(modifier: Modifier) {
     ) {
         Text("尚未配置本地模型，无法训练。", fontWeight = FontWeight.SemiBold, color = MiuixTheme.colorScheme.onSurface)
         Spacer(Modifier.height(8.dp))
-        Text("请先前往设置页 → Termux Agent → 选择本地模型（llama 或 Ollama）。",
+        Text("请在 设置 → Termux Agent 中选择本地模型（llama 或 Ollama）。",
              fontSize = 12.sp)
     }
 }
@@ -379,7 +379,7 @@ private fun TopInfoCard(
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text("训练老师（谁来出题+评分）：", fontSize = 12.sp)
+            Text("训练方式（出题与评分）：", fontSize = 12.sp)
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 val online = session.teacher == "online_fallback" && onlineReady
@@ -472,10 +472,10 @@ private fun ControlBar(
                 Text(btnText)
             }
             Spacer(Modifier.width(8.dp))
-            TextButton(text = "重开", onClick = onReset, modifier = Modifier.height(48.dp))
+            TextButton(text = "重新开始", onClick = onReset, modifier = Modifier.height(48.dp))
             Spacer(Modifier.width(2.dp))
             TextButton(
-                text = "清空教训", onClick = onClearMemory, modifier = Modifier.height(48.dp)
+                text = "清空经验", onClick = onClearMemory, modifier = Modifier.height(48.dp)
             )
         } else {
             Button(
@@ -484,10 +484,10 @@ private fun ControlBar(
                 Text("暂停")
             }
             Spacer(Modifier.width(8.dp))
-            TextButton(text = "重开", onClick = onReset, modifier = Modifier.height(48.dp))
+            TextButton(text = "重新开始", onClick = onReset, modifier = Modifier.height(48.dp))
             Spacer(Modifier.width(2.dp))
             TextButton(
-                text = "清空教训", onClick = onClearMemory, modifier = Modifier.height(48.dp)
+                text = "清空经验", onClick = onClearMemory, modifier = Modifier.height(48.dp)
             )
         }
     }
@@ -537,9 +537,9 @@ private fun StepsTab(
                     verticalArrangement = Arrangement.Center,
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("训练还没有开始。")
+                    Text("训练尚未开始。")
                     Spacer(Modifier.height(6.dp))
-                    Text("选择总轮数和老师类型，点击「开始训练」。", fontSize = 12.sp,
+                    Text("选择总轮数与训练方式后，点击「开始训练」。", fontSize = 12.sp,
                          color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
             }
@@ -688,7 +688,7 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
             ) {
                 Text("⚠️ 需要先配置备用在线大模型", fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(6.dp))
-                Text("前往 设置 → Termux Agent → 备用在线模型 配置后即可使用", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text("请在 设置 → Termux Agent → 备用在线模型中完成配置。", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
             return@Column
         }
@@ -701,9 +701,9 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
             ) {
                 Text("👨‍🏫 在线老师", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                 Spacer(Modifier.height(8.dp))
-                Text("和老师聊聊你想怎么训练本地大模型吧", fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text("与老师交流训练思路", fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 Spacer(Modifier.height(4.dp))
-                Text("比如：我想练习 root 权限控制、Ollama 部署等", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
+                Text("例如：ROOT 权限控制、Ollama 部署等", fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             }
         } else {
             LazyColumn(
@@ -764,7 +764,7 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
                 value = input.value,
                 onValueChange = { input.value = it },
                 modifier = Modifier.weight(1f).heightIn(min = 44.dp),
-                label = "问老师一个训练问题…"
+                label = "向老师提问…"
             )
             Spacer(Modifier.width(8.dp))
             Button(
@@ -776,7 +776,7 @@ private fun TeacherChatTab(ctx: Context, onlineReady: MutableState<Boolean>, ref
                     isLoading.value = true
                     scope.launch(Dispatchers.IO) {
                         val reply = runCatching { AiLocalTrainer.chatWithTeacher(ctx, msg) }
-                            .getOrElse { "❌ 与老师对话失败: ${it.message}" }
+                            .getOrElse { "与老师对话失败：${it.message}" }
                         withContext(Dispatchers.Main) {
                             messages.add("assistant" to reply)
                             isLoading.value = false
@@ -818,9 +818,9 @@ private fun LessonsTab(ctx: Context, refreshKey: Int) {
                 contentAlignment = Alignment.Center
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text("暂无经验教训", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
+                    Text("暂无经验", fontWeight = FontWeight.SemiBold, fontSize = 16.sp)
                     Spacer(Modifier.height(6.dp))
-                    Text("开始训练后，老师会自动生成教训条目；\n也可以在与老师对话中说「归纳教训」来手动整理。",
+                    Text("训练开始后，老师会自动整理经验；也可在与老师对话中发送「归纳教训」手动整理。",
                          fontSize = 12.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                 }
             }
@@ -829,7 +829,7 @@ private fun LessonsTab(ctx: Context, refreshKey: Int) {
                 Modifier.fillMaxWidth().padding(vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text("共 ${lessons.value.size} 条教训", fontSize = 12.sp)
+                Text("共 ${lessons.value.size} 条经验", fontSize = 12.sp)
                 Spacer(Modifier.weight(1f))
                 TextButton(
                     text = "全部清空",
@@ -908,15 +908,15 @@ private fun LessonsTab(ctx: Context, refreshKey: Int) {
         WindowDialog(
             show = true,
             onDismissRequest = { editingLesson = null },
-            title = "编辑教训",
-            summary = "修改后的教训会同步更新到训练记忆块和 Agent 的 System Prompt。",
+            title = "编辑经验",
+            summary = "修改后将同步写入训练记忆与 Agent 系统提示词。",
             content = {
                 Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
                     TextField(
                         value = editingText,
                         onValueChange = { editingText = it },
                         modifier = Modifier.fillMaxWidth().heightIn(min = 120.dp),
-                        label = "教训内容（以 • 开头）"
+                        label = "经验内容（以 • 开头）"
                     )
                     Spacer(Modifier.height(12.dp))
                     Row(
@@ -964,11 +964,11 @@ private fun ManualRatingDialog(
     WindowDialog(
         show = show,
         onDismissRequest = { setShow(false); onDismiss() },
-        title = "给学生本轮回答打分",
-        summary = "本地模型没有配置备用在线大模型，因此需要您手动给出评分与改进建议。",
+        title = "为本轮回答评分",
+        summary = "未配置备用在线模型，请手动评分并填写改进建议。",
         content = {
             Column(Modifier.verticalScroll(rememberScrollState()).padding(vertical = 4.dp)) {
-                Text("本地模型没有配置备用在线大模型，因此需要您手动给出评分与改进建议。系统已基于启发式提供了参考评分和建议补丁，可直接修改。", fontSize = 12.sp)
+                Text("未配置备用在线模型，请手动评分并填写改进建议。系统已基于启发式提供参考评分与建议补丁，可直接修改。", fontSize = 12.sp)
                 Spacer(Modifier.height(10.dp))
                 Text("题目：", fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
                 Text(data.question, fontSize = 12.sp)
@@ -990,15 +990,15 @@ private fun ManualRatingDialog(
                     )
                 }
                 Spacer(Modifier.height(4.dp))
-                Text("批评/批改理由（可直接修改）", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("评语或修改建议（可直接修改）", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(2.dp))
                 TextField(
                     value = critique, onValueChange = { critique = it },
                     modifier = Modifier.fillMaxWidth().heightIn(min = 140.dp),
-                    label = "详细指出优缺点、正确命令应该是什么..."
+                    label = "指出优缺点并给出正确命令（可选）"
                 )
                 Spacer(Modifier.height(8.dp))
-                Text("教训记忆（追加到 System Prompt 末尾）", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
+                Text("经验记忆（追加到系统提示词末尾）", fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
                 Spacer(Modifier.height(2.dp))
                 TextField(
                     value = patch, onValueChange = { patch = it },

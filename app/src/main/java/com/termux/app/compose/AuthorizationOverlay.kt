@@ -57,7 +57,7 @@ fun AuthorizationMask() {
                 .padding(padding)
         ) {
             Text(
-                text = "敏感操作需要得到你的授权来继续",
+                text = "此操作需要你的授权才能继续",
                 fontSize = 14.sp,
                 color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.6f),
                 modifier = Modifier
@@ -91,7 +91,7 @@ fun DisableWarningMask() {
         onDismissRequest = {
             RiskConfirmManager.hideDisableWarning()
         },
-        title = "调整VorteX Guard Engine模式？",
+        title = "调整 VorteX 防护模式？",
         summary = stringResource(summaryRes),
         content = {
             Column(
@@ -180,7 +180,7 @@ private fun launchDisableBiometricAuth(
         return
     }
 
-    val title = "请验证您的身份以继续"
+    val title = "请验证身份以继续"
     val subtitle = "确认调整"
 
     activity.startClass2BiometricOrCredentialAuthentication(

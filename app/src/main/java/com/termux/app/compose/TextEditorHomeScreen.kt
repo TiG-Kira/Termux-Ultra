@@ -150,14 +150,14 @@ fun TextEditorHomeScreen(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Rounded.Add,
                         title = stringResource(R.string.text_editor_new_file),
-                        subtitle = "创建一个空白文件",
+                        subtitle = "新建空白文件",
                         onClick = onNewFile
                     )
                     ActionCard(
                         modifier = Modifier.weight(1f),
                         icon = Icons.Rounded.FolderOpen,
                         title = stringResource(R.string.text_editor_open_file),
-                        subtitle = "浏览 Termux 文件",
+                        subtitle = "选择 Termux 中的文件",
                         onClick = onPickFile
                     )
                 }
@@ -276,8 +276,9 @@ private fun RecentFileItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .appClickable(pressedScale = 0.985f) { onClick() }
+            .clip(RoundedCornerShape(KiRadius.md))
+            .appClickable(pressedScale = 0.985f) { onClick() },
+        cornerRadius = KiRadius.md,
     ) {
         Row(
             modifier = Modifier

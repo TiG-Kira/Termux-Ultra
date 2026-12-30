@@ -135,7 +135,7 @@ private fun VmWizardContent(
     // 复制进度状态
     var showCopyProgress by remember { mutableStateOf(false) }
     var copyProgress by remember { mutableFloatStateOf(0f) }
-    var copyProgressText by remember { mutableStateOf("正在复制到虚拟机目录...") }
+    var copyProgressText by remember { mutableStateOf("正在复制到虚拟机目录…") }
 
     // 文件来源选择："disk"=选择磁盘文件；"iso"=选择ISO文件；null=不显示
     var fileSourceTarget by remember { mutableStateOf<String?>(null) }
@@ -158,7 +158,7 @@ private fun VmWizardContent(
         coroutineScope.launch {
             showCopyProgress = true
             copyProgress = 0f
-            copyProgressText = "正在复制到虚拟机目录..."
+            copyProgressText = "正在复制到虚拟机目录…"
             val result = withContext(Dispatchers.IO) {
                 copyToSharedDir(context, uri, defaultName) { p ->
                     copyProgress = p
@@ -271,7 +271,7 @@ private fun VmWizardContent(
                 onGenerate = {
                     val cfg = AiTermuxPrefs.getConfig(context)
                     if (!cfg.isConfigured) {
-                        agentError = "Agent 未配置，请先在「设置 → AI Agent」中配置 API Key 和模型"
+                        agentError = "Agent 未配置，请先在「设置 → Termux Agent」中配置 API Key 和模型"
                         return@AgentVmConfigTab
                     }
                     agentLoading = true
@@ -288,19 +288,19 @@ private fun VmWizardContent(
                             )
                             agentLoading = false
                             if (result.error != null) {
-                                agentError = "Agent 调用失败: ${result.error?.message}"
+                                agentError = "Agent 调用失败：${result.error?.message}"
                             } else {
                                 val text = result.choices.firstOrNull()?.message?.content ?: ""
                                 val parsed = parseAgentVmSuggestion(text)
                                 if (parsed != null) {
                                     agentSuggestion = parsed
                                 } else {
-                                    agentError = "Agent 返回内容无法解析，原始回复: ${text.take(200)}"
+                                    agentError = "Agent 返回内容无法解析，原始回复：${text.take(200)}"
                                 }
                             }
                         } catch (e: Exception) {
                             agentLoading = false
-                            agentError = "Agent 调用异常: ${e.message}"
+                            agentError = "Agent 调用异常：${e.message}"
                         }
                     }
                 }
@@ -452,7 +452,7 @@ private fun VmWizardContent(
                     PreferenceDivider()
                     // CPU 类型：用户可选，支持自定义（留空则用 QEMU 默认）
                     val cpuModels = listOf("不指定（QEMU 自动）", "host", "max", "qemu64", "qemu64-v2", "epyc", "epyc-v2", "epyc-v3", "x86_64-v2", "x86_64-v3", "x86_64-v4", "kvm64")
-                    val cpuModelLabels = listOf("不指定（QEMU 自动）", "host (宿主机直通)", "max (最大特性)", "qemu64 (基础 x86_64)", "qemu64-v2 (基础+)", "EPYC (AMD)", "EPYC-v2 (AMD Zen2)", "EPYC-v3 (AMD Zen3)", "x86_64-v2 (Haswell)", "x86_64-v3 (Broadwell)", "x86_64-v4 (Skylake)", "kvm64 (KVM 默认)")
+                    val cpuModelLabels = listOf("不指定（QEMU 自动）", "host（宿主机直通）", "max（最大特性）", "qemu64（基础 x86_64）", "qemu64-v2（基础+）", "EPYC（AMD）", "EPYC-v2（AMD Zen2）", "EPYC-v3（AMD Zen3）", "x86_64-v2（Haswell）", "x86_64-v3（Broadwell）", "x86_64-v4（Skylake）", "kvm64（KVM 默认）")
                     val currentCpuModelIndex = if (cpuModelOverride.isBlank()) 0 else cpuModels.indexOf(cpuModelOverride).coerceAtLeast(0)
                     OverlayDropdownPreference(
                         title = "CPU 类型",
@@ -478,7 +478,7 @@ private fun VmWizardContent(
                 Column {
                     OverlayDropdownPreference(
                         title = "虚拟PC类型",
-                        items = listOf("Q35 (现代PC)", "PC (i440fx 传统PC)", "ISA PC (老式PC)"),
+                        items = listOf("Q35（现代 PC）", "PC（i440fx 传统 PC）", "ISA PC（老式 PC）"),
                         selectedIndex = listOf("q35", "pc", "isapc").indexOf(machineType).coerceAtLeast(0),
                         onSelectedIndexChange = {
                             machineType = listOf("q35", "pc", "isapc")[it]
@@ -487,7 +487,7 @@ private fun VmWizardContent(
                     PreferenceDivider()
                     OverlayDropdownPreference(
                         title = "硬盘连接方式",
-                        items = listOf("IDE (兼容性最好)", "VirtIO (高性能)", "SATA (AHCI)", "SCSI (virtio-scsi)"),
+                        items = listOf("IDE（兼容性最好）", "VirtIO（高性能）", "SATA（AHCI）", "SCSI（virtio-scsi）"),
                         selectedIndex = listOf("ide", "virtio", "sata", "scsi").indexOf(diskInterface).coerceAtLeast(0),
                         onSelectedIndexChange = {
                             diskInterface = listOf("ide", "virtio", "sata", "scsi")[it]
@@ -1062,7 +1062,7 @@ private fun AgentVmConfigTab(
         SettingCard {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                 Text(
-                    text = "Agent 会根据你的描述自动推荐合适的硬件配置",
+                    text = "Agent 将根据描述推荐合适的硬件配置",
                     fontSize = 12.sp,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                 )
@@ -1070,12 +1070,12 @@ private fun AgentVmConfigTab(
                 TextField(
                     value = agentPrompt,
                     onValueChange = onAgentPromptChange,
-                    label = "例如: Windows 11 虚拟机，用于轻度办公",
+                    label = "例如：Windows 11 虚拟机，用于轻度办公",
                     modifier = Modifier.fillMaxWidth()
                 )
                 Spacer(Modifier.height(8.dp))
                 TextButton(
-                    text = if (agentLoading) "正在分析..." else "让 Agent 帮我配置",
+                    text = if (agentLoading) "正在分析…" else "让 Agent 生成配置",
                     onClick = onGenerate,
                     modifier = Modifier.fillMaxWidth(),
                     enabled = !agentLoading && agentPrompt.isNotBlank(),
@@ -1106,7 +1106,7 @@ private fun AgentVmConfigTab(
                     LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        text = "Agent 正在分析需求...",
+                        text = "Agent 正在分析需求…",
                         fontSize = 12.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
@@ -1153,7 +1153,7 @@ private fun AgentVmConfigTab(
                     }
                     Spacer(Modifier.height(4.dp))
                     Text(
-                        text = "应用后会自动切换回「手动配置」Tab，方便你调整声音/ISO/磁盘等个性设置",
+                        text = "应用后将返回「手动配置」，可继续调整音频、ISO、磁盘等选项",
                         fontSize = 11.sp,
                         color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                     )
@@ -1166,10 +1166,10 @@ private fun AgentVmConfigTab(
             SettingCard {
                 Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp)) {
                     listOf(
-                        "• 在上方用一句话描述你的虚拟机用途",
-                        "• Agent 会推荐合适的机器类型 / CPU / 内存等硬件",
-                        "• 点击「应用建议」后切换到手动 Tab 调整声音/ISO/磁盘",
-                        "• Agent 不会替你决定声音、磁盘文件、ISO 镜像"
+                        "• 在上方描述虚拟机的用途",
+                        "• Agent 将推荐合适的机型、CPU、内存等配置",
+                        "• 点击「应用建议」后可在手动配置中调整音频、ISO 与磁盘",
+                        "• Agent 不会代为决定音频、磁盘文件与 ISO 镜像"
                     ).forEach { line ->
                         Text(
                             text = line,

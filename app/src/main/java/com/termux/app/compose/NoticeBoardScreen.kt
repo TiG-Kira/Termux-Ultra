@@ -143,7 +143,7 @@ fun NoticeBoardScreen(onBack: () -> Unit) {
                 NoticeBoardState.Failed -> {
                     item(key = "notice_failed") {
                         KiEmptyState(
-                            title = stringResource(R.string.notice_board_empty),
+                            title = stringResource(R.string.notice_board_failed),
                             icon = MiuixIcons.Glass.Refresh,
                             actionLabel = stringResource(R.string.github_retry),
                             onAction = { NoticeBoardRepository.refresh() },

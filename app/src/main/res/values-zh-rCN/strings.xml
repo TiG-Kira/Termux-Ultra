@@ -6,8 +6,8 @@
     <string name="title_activity_termux_settings">终端设置</string>
 
     <string name="oobe_title">欢迎使用 Termux Ultra</string>
-    <string name="oobe_description">要使用 Termux Ultra，您需要授予必要的权限。\n这将允许应用访问文件并正常运行。</string>
-    <string name="oobe_permission_progress">权限进度：</string>
+    <string name="oobe_description">Termux Ultra 需要以下权限，用于访问文件并正常运行。</string>
+    <string name="oobe_permission_progress">授权进度</string>
     <string name="oobe_permission_all_granted">所有权限已授予</string>
     <string name="oobe_permission_status_unavailable">无法读取权限状态</string>
     <string name="oobe_grant_permissions">授予权限</string>
@@ -55,7 +55,7 @@
     <string name="developer_username">@TiG-Kira</string>
     <string name="open_source_projects">开源项目</string>
     <string name="check_update">检查更新</string>
-    <string name="about_content">Termux Ultra 是基于 Termux 的 Android 终端模拟器。它提供了现代化的用户界面，使用 Miuix 设计组件。</string>
+    <string name="about_content">Termux Ultra 是基于 Termux 的 Android 终端模拟器，采用现代化界面设计。</string>
 
     <string name="permission_run_command_description">允许在终端中运行命令</string>
     <string name="permission_run_command_label">运行命令</string>
@@ -105,7 +105,7 @@
 
 
     <string name="termux_native_about_title">Termux 报告</string>
-    <string name="termux_native_about_summary">查看Termux 生成的完整关于本机和软件的报告</string>
+    <string name="termux_native_about_summary">查看 Termux 生成的设备与软件报告</string>
 
     <string name="about_preference_title">关于</string>
     <string name="donate_preference_title">捐赠</string>
@@ -115,7 +115,7 @@
 
     <string name="termux_logging_header">日志</string>
     <string name="termux_log_level_title">日志级别</string>
-    <string name="log_level_desc">调整 Termux 的输出日志级别，更详细的 Log 日志有助于分析问题</string>
+    <string name="log_level_desc">调整日志输出级别；级别越高，记录越详细。</string>
 
 
     <string name="copy_text">复制</string>
@@ -147,16 +147,16 @@
 
     <string name="terminal">终端</string>
     <string name="console_settings">控制台设置</string>
-    <string name="console_settings_desc">字体大小、光标、文本闪烁、滚动缓冲区</string>
+    <string name="console_settings_desc">字体、光标、闪烁与滚动缓冲区</string>
     <string name="cursor_settings">光标设置</string>
     <string name="text_settings">文本设置</string>
     <string name="model_params_settings">模型参数</string>
     <string name="key_settings">按键设置</string>
-    <string name="key_settings_desc">软键盘、物理键盘、自定义按键布局</string>
+    <string name="key_settings_desc">软键盘、物理键盘与自定义布局</string>
     <string name="console_log">控制台日志</string>
-    <string name="console_log_desc">终端按键日志、日志级别</string>
+    <string name="console_log_desc">按键日志与日志级别</string>
     <string name="console_personalization">控制台个性化</string>
-    <string name="console_personalization_desc">自动启动控制台、编辑器工具、欢迎文本</string>
+    <string name="console_personalization_desc">自动启动、编辑器工具与欢迎文本</string>
     <string name="vnc">VNC</string>
     <string name="remote">远程</string>
 
@@ -228,16 +228,16 @@
     <string name="appearance_title">外观</string>
     <string name="appearance_settings_description">视觉外观设置</string>
     <string name="pref_material_you_title">使用 Material You 配色</string>
-    <string name="pref_material_you_summary">跟随系统壁纸提取的主色动态调整界面配色，与系统主题色调保持一致（需 Android 12 及以上）</string>
+    <string name="pref_material_you_summary">使用系统壁纸提取的主题色（需 Android 12 及以上）</string>
     <string name="pref_launch_page_title">启动页面</string>
-    <string name="pref_launch_page_summary">打开应用时先进入哪个页面</string>
+    <string name="pref_launch_page_summary">启动后首先显示的页面</string>
     <string name="pref_launch_page_overview">总览页</string>
     <string name="pref_launch_page_terminal">终端页</string>
-    <string name="pref_launch_page_locked_summary">已开启「自动启动终端控制台」，启动页面固定为总览页</string>
+    <string name="pref_launch_page_locked_summary">已开启「自动启动终端控制台」，启动页固定为总览</string>
     <string name="pref_auto_start_console_title">自动启动终端控制台</string>
-    <string name="pref_auto_start_console_summary">启动时自动新建一个终端会话并直接进入其控制台</string>
+    <string name="pref_auto_start_console_summary">启动时自动新建会话并进入控制台</string>
     <string name="pref_further_collapse_title">进一步折叠控制栏</string>
-    <string name="pref_further_collapse_summary">控制台由 TopBar 开始收缩时，自动收为仅居中显示终端标题的极窄横条，点击恢复</string>
+    <string name="pref_further_collapse_summary">顶栏收缩时进一步收为仅显示标题的窄条，点击恢复</string>
     <string name="style_title">样式</string>
     <string name="style_settings_description">终端样式</string>
 
@@ -251,12 +251,12 @@
     <string name="termux_widget">Termux:Widget</string>
     <string name="termux_widget_description">桌面小部件</string>
     <string name="donate">捐赠</string>
-    <string name="language_description">更改应用语言</string>
-    <string name="about_description">关于 Termux Ultra</string>
+    <string name="language_description">应用显示语言</string>
+    <string name="about_description">版本、许可与贡献者</string>
     <string name="clear_history">清除历史</string>
     <string name="clear_history_description">清除终端历史</string>
     <string name="reset_settings">重置设置</string>
-    <string name="reset_settings_description">将所有设置重置为默认值</string>
+    <string name="reset_settings_description">恢复所有设置为默认值</string>
     <string name="update">更新</string>
     <string name="update_description">检查更新</string>
     <string name="help">帮助</string>
@@ -271,7 +271,7 @@
     <string name="based_on_termux_version">基于 Termux 版本</string>
     <string name="items">项</string>
     <string name="termux_settings">终端设置</string>
-    <string name="termux_settings_description">打开终端设置界面</string>
+    <string name="termux_settings_description">终端行为与外观设置</string>
     <string name="copy">复制</string>
     <string name="cut">剪切</string>
     <string name="paste">粘贴</string>
@@ -296,8 +296,8 @@
     <string name="resource_python_env_desc">配置 Python 与 Poetry</string>
     <string name="info">详情</string>
     <string name="execute">执行</string>
-    <string name="terminal_welcome_message">第一次进入终端页，请先立即创建新的会话并进入来完成 Termux 配置。</string>
-    <string name="files_warning_message">请谨慎操作文件，误操作可能会影响 Termux 容器内以外的文件。</string>
+    <string name="terminal_welcome_message">请先新建会话并进入终端，完成 Termux 初始配置。</string>
+    <string name="files_warning_message">请谨慎操作文件，误操作可能影响 Termux 容器外的文件。</string>
     <string name="termux_report">Termux 报告</string>
     <string name="new_version_found">发现新版本</string>
     <string name="up_to_date">已是最新版本</string>
@@ -306,19 +306,19 @@
     <string name="developer_avatar">开发者头像</string>
     <string name="arrow">箭头</string>
 
-    <string name="memory_warning_title">内存占用过大预警</string>
-    <string name="memory_warning_message">会话内进程的占用内存过大，请立刻保存会话内的所有工作，并减少部分占用较大的进程以免被会话异常终止。</string>
+    <string name="memory_warning_title">内存占用过高</string>
+    <string name="memory_warning_message">会话进程占用内存过高。请立即保存工作，并关闭占用较大的进程以免会话被终止。</string>
     <string name="memory_kill_title">内存占用已达上限</string>
-    <string name="memory_kill_message">会话内进程的占用内存大小已达系统支持的上限，Termux 已将会话冻结以防止丢失数据。</string>
+    <string name="memory_kill_message">会话内存占用已达上限，Termux 已冻结会话以保护数据。</string>
     <string name="service_status_normal">终端状态正常</string>
-    <string name="service_status_normal_desc">Termux 服务检测将持续检查终端运行状态。当前未开启唤醒锁，会话的后台留存能力偏弱，如需要加强后台留存能力，请开启唤醒锁。</string>
+    <string name="service_status_normal_desc">未开启唤醒锁，后台会话容易被系统回收。如需保持运行，请开启唤醒锁。</string>
     <string name="service_status_wake_lock">唤醒锁已开启</string>
-    <string name="service_status_wake_lock_desc">Termux 服务检测将持续检查终端运行状态。</string>
+    <string name="service_status_wake_lock_desc">唤醒锁已开启，服务正在监控终端状态。</string>
     <string name="service_status_stopped">服务未运行</string>
-    <string name="service_status_stopped_desc">当前未运行 Termux 服务，请新建会话以启动服务。若服务是意外停止的，您可能会丢失未保存的更改。</string>
+    <string name="service_status_stopped_desc">Termux 服务未运行。新建会话可重新启动服务；若意外停止，未保存的更改可能丢失。</string>
     <string name="service_status_killed">有会话被系统关闭</string>
-    <string name="service_status_killed_desc">检测到%1$s被系统关闭，此会话内未保存的更改会丢失。</string>
-    <string name="shell_script_warning">请谨慎运行脚本，先查看脚本内是否存在针对设备的危险操作，特别是以 ROOT 权限执行脚本，执行危险脚本有可能导致内核 Panic 或设备无法启动。请记住：能力越大，责任越大。Termux 原作者或 Termux Ultra 开发人员不对用户执行未知脚本造成的软硬件损坏或数据丢失负责。</string>
+    <string name="service_status_killed_desc">检测到 %1$s 被系统关闭，会话内未保存的更改可能丢失。</string>
+    <string name="shell_script_warning">运行脚本前请确认其内容可信，尤其是以 ROOT 权限执行的脚本。高危脚本可能导致内核崩溃或设备无法启动。因执行未知脚本造成的损坏或数据丢失，Termux 原作者与 Termux Ultra 开发者概不负责。</string>
     <string name="copy_exec_command">复制执行命令</string>
     <string name="session_frozen">会话已冻结</string>
     <string name="session_thaw">解冻会话</string>
@@ -340,36 +340,36 @@
     <string name="file_type_unknown">文件</string>
 
     <!-- Keep-alive & tmux -->
-    <string name="keep_alive_warning_title">请注意会话保活问题</string>
-    <string name="keep_alive_warning_message">在 Android 12 及以上版本中，Termux 的会话将会因系统调度原因被频繁杀死，请尝试使用 tmux 工具保活，资源页提供安装。若 tmux 失效，您可能需要自主找寻其他方式保活终端。</string>
+    <string name="keep_alive_warning_title">会话保活提示</string>
+    <string name="keep_alive_warning_message">Android 12 及以上版本会频繁回收后台会话。建议安装并使用 tmux 保持任务运行。</string>
     <string name="tmux_resource_title">tmux</string>
-    <string name="tmux_resource_description">对容器等项目进行保活</string>
-    <string name="tmux_not_installed">请先安装 tmux 工具</string>
-    <string name="tmux_install_hint">需要先安装 tmux 工具才能执行此操作，请前往资源页安装。</string>
+    <string name="tmux_resource_description">后台运行任务，避免终端关闭时中断进程</string>
+    <string name="tmux_not_installed">请先安装 tmux</string>
+    <string name="tmux_install_hint">请先前往功能中心安装 tmux。</string>
 
     <!-- VNC -->
-    <string name="vnc_description">启用VNC远程桌面功能</string>
+    <string name="vnc_description">启用 VNC 远程桌面</string>
     <string name="vnc_restart_required">重启应用后生效</string>
     <string name="restart_required">需要重启</string>
     <string name="restart_now">立即重启</string>
     <string name="restart_later">暂不重启</string>
-    <string name="restart_message">修改VNC设置需要重启应用才能生效。</string>
-    <string name="vnc_repeater_caption">仅当您使用 UltraVNC 类型中继器时，才输入中继器地址</string>
+    <string name="restart_message">VNC 设置变更需重启应用后生效。</string>
+    <string name="vnc_repeater_caption">仅在使用 UltraVNC 中继器时填写</string>
     <string name="vnc_settings">VNC 设置</string>
-    <string name="vnc_settings_desc">配置 VNC 连接参数和显示设置</string>
+    <string name="vnc_settings_desc">连接参数与显示设置</string>
 
     <string name="rustdesk">RustDesk</string>
-    <string name="rustdesk_description">启用内嵌 RustDesk 远程桌面，会话直接在本应用内运行（仅 arm64-v8a）</string>
-    <string name="rustdesk_abi_unsupported">内嵌 RustDesk 核心仅提供 arm64-v8a，本机架构不可用</string>
+    <string name="rustdesk_description">启用内嵌 RustDesk 远程桌面（仅 arm64-v8a）</string>
+    <string name="rustdesk_abi_unsupported">内嵌核心仅支持 arm64-v8a，当前设备不兼容</string>
     <string name="rustdesk_settings">RustDesk 设置</string>
-    <string name="rustdesk_settings_desc">配置连接记录、会话操控与内嵌核心</string>
+    <string name="rustdesk_settings_desc">连接记录、操控方式与内嵌核心</string>
     <string name="rustdesk_settings_connection">连接</string>
     <string name="rustdesk_settings_security">安全</string>
     <string name="rustdesk_settings_client">核心与兜底</string>
     <string name="rustdesk_empty">没有 RustDesk 连接</string>
-    <string name="rustdesk_empty_hint">添加连接后点一下卡片即可在本应用内发起会话</string>
+    <string name="rustdesk_empty_hint">添加连接后，点按卡片即可发起会话</string>
     <string name="rustdesk_client_missing_title">RustDesk 不可用</string>
-    <string name="rustdesk_client_missing_summary">本机架构没有内嵌核心，且未安装官方 RustDesk 应用作为兜底。请安装官方客户端后重试。</string>
+    <string name="rustdesk_client_missing_summary">当前架构无内嵌核心，且未安装官方 RustDesk 客户端。请安装后重试。</string>
     <string name="rustdesk_download">下载 RustDesk</string>
     <string name="rustdesk_download_desc">打开官方下载页（可选兜底）</string>
     <string name="rustdesk_field_name">名称</string>
@@ -421,17 +421,17 @@
     <string name="rustdesk_account_title">RustDesk 账户</string>
     <string name="rustdesk_account_signed_in">已登录：%1$s</string>
     <string name="rustdesk_account_user_unknown">未知用户</string>
-    <string name="rustdesk_account_signed_out">未登录，登录后可直接使用账户与快速登录</string>
+    <string name="rustdesk_account_signed_out">未登录；登录后可使用账户与快速登录</string>
     <string name="rustdesk_account_sign_in">账户登录</string>
     <string name="rustdesk_account_quick_sign_in">快速登录</string>
     <string name="rustdesk_account_sign_out">退出登录</string>
     <string name="rustdesk_account_login_title">登录 RustDesk 账户</string>
-    <string name="rustdesk_account_login_summary">登录请求由 RustDesk 核心以原生身份发起，本应用只负责打开授权页面。</string>
+    <string name="rustdesk_account_login_summary">授权由 RustDesk 核心发起，本应用仅负责打开授权页面。</string>
     <string name="rustdesk_account_provider">登录方式</string>
     <string name="rustdesk_account_custom_op">自定义登录方式（op）</string>
     <string name="rustdesk_account_custom_op_start">使用自定义</string>
     <string name="rustdesk_account_remember">保持登录状态</string>
-    <string name="rustdesk_account_remember_desc">由核心保存登录状态，下次免登录</string>
+    <string name="rustdesk_account_remember_desc">保存登录状态，下次无需重新登录</string>
     <string name="rustdesk_account_progress_title">账户登录</string>
     <string name="rustdesk_account_state_requesting">正在请求授权…</string>
     <string name="rustdesk_account_state_waiting">请在浏览器中完成授权…</string>
@@ -481,21 +481,21 @@
 
     <!-- Navigation Bar Style -->
     <string name="navigation_bar_style">导航栏样式</string>
-    <string name="navigation_bar_style_description">选择导航栏样式</string>
+    <string name="navigation_bar_style_description">底栏外观与布局</string>
     <string name="navigation_bar_default">经典</string>
     <string name="navigation_bar_floating">浮动</string>
     <string name="navigation_bar_liquid_glass">玻璃</string>
     <string name="navigation_bar_os4">柔光</string>
-    <string name="navigation_bar_restart_message">导航栏样式变更将在重启应用后完全生效，是否现在重启？</string>
-    <string name="glass_nav_bar_fallback_toast">玻璃导航栏在当前设备渲染失败，已自动切换为经典导航栏。</string>
+    <string name="navigation_bar_restart_message">导航栏样式需重启应用后生效，是否立即重启？</string>
+    <string name="glass_nav_bar_fallback_toast">当前设备无法渲染玻璃导航栏，已切换为经典样式。</string>
 
     <!-- UI 外观样式 -->
     <string name="ui_appearance_style">UI 外观样式</string>
-    <string name="ui_appearance_style_description">切换分组卡片、弹窗与顶栏的玻璃外观；不影响导航栏样式设置</string>
-    <string name="ui_style_soft">默认 (柔光玻璃+)</string>
+    <string name="ui_appearance_style_description">调整卡片、弹窗与顶栏的玻璃质感，不影响导航栏样式</string>
+    <string name="ui_style_soft">柔光玻璃（默认）</string>
     <string name="ui_style_liquid">液态玻璃</string>
     <string name="ui_style_default">经典</string>
-    <string name="ui_style_restart_message">UI 外观样式变更将在重启应用后完全生效，是否现在重启？</string>
+    <string name="ui_style_restart_message">外观样式需重启应用后生效，是否立即重启？</string>
     <string name="ui_style_requires_android13">该外观样式需要 Android 13 及以上版本。</string>
 
     <!-- PullToRefresh -->
@@ -571,18 +571,18 @@
 
     <!-- 资源中心 -->
     <string name="resources_center">功能中心</string>
-    <string name="feature_center_desc">探索无限可能</string>
+    <string name="feature_center_desc">工具与扩展</string>
     <string name="overview_feature_center_label">功能中心</string>
     <string name="utility_center">实用功能中心</string>
     <string name="third_party_center">第三方资源中心</string>
-    <string name="utility_center_desc">官方维护的实用工具：MS-DOS 模拟器、QEMU with VNC、Debian QEMU、Ubuntu 容器、tmux、QEMU 安装等</string>
+    <string name="utility_center_desc">官方维护的实用工具与运行环境</string>
 
     <!-- MS-DOS 模拟器 -->
     <string name="msdos_title">MS-DOS 模拟器</string>
-    <string name="msdos_entry_desc">在 QEMU 中运行开源的 MS-DOS 4.00，支持 Termux 控制台与内置 VNC 两种入口；磁盘按需下载，可把 Termux 文件夹挂载为数据盘</string>
+    <string name="msdos_entry_desc">在 QEMU 中运行 MS-DOS 4.00，支持控制台与内置 VNC 入口，可挂载 Termux 文件夹为数据盘。</string>
     <string name="msdos_section_runtime">运行环境</string>
     <string name="msdos_asset_checking">正在检查磁盘资产…</string>
-    <string name="msdos_asset_ready">系统盘已就绪（FAT16 可启动镜像，SHA-256 已校验）</string>
+    <string name="msdos_asset_ready">系统盘已就绪（SHA-256 已校验）</string>
     <string name="msdos_asset_missing">尚未下载系统盘</string>
     <string name="msdos_asset_downloading">正在下载…</string>
     <string name="msdos_asset_extracting">正在校验并解压…</string>
@@ -601,55 +601,55 @@
     <string name="msdos_mount_pick_desc">未选择，点击浏览 Termux 内部目录</string>
     <string name="msdos_port">VNC 端口</string>
     <string name="msdos_port_desc">仅绑定本机回环，被占用时自动顺延</string>
-    <string name="msdos_hint">磁盘来自 Prerelease 资产 Release，每次进入页面会比对远端 SHA-256。挂载盘是启动时的目录快照，目录内容变化需重新启动才生效。控制台模式需要 80x25 终端，建议横屏并调小字号。QEMU 为纯软件模拟（TCG），Android 15+ 走 proot 容器。</string>
+    <string name="msdos_hint">磁盘按需下载并校验 SHA-256。挂载盘为启动时的目录快照，修改后需重启生效。控制台模式需 80×25 终端，建议横屏并调小字号。QEMU 使用软件模拟，Android 15+ 通过 proot 容器运行。</string>
     <string name="msdos_launch_failed">MS-DOS 会话启动失败</string>
     <string name="msdos_vnc_timeout">VNC 端口未就绪，请查看终端日志</string>
     <string name="msdos_asset_failed_detail">%1$s：%2$s</string>
     <string name="msdos_container_missing">Android 15+ 需先安装 Linux 容器：实用功能中心 → Ubuntu 容器安装</string>
     <string name="msdos_port_exhausted">5900-5999 无空闲 VNC 端口，请停用其他虚拟机后重试</string>
     <string name="msdos_mount_invalid">请选择文件夹，不要选文件</string>
-    <string name="third_party_center_desc">由第三方开发者维护的脚本资源，可自行添加、删除、修改。注意风险评估。</string>
-    <string name="click_to_enter">👉 点击进入</string>
-    <string name="resource_center_warning">实用功能中心的功能由 Termux Ultra 官方维护；第三方资源中心的脚本由第三方开发者维护，使用前请自行评估安全性。</string>
+    <string name="third_party_center_desc">第三方开发者提供的脚本，可自行增删改。使用前请评估风险。</string>
+    <string name="click_to_enter">进入</string>
+    <string name="resource_center_warning">实用功能由官方维护；第三方脚本由开发者提供，使用前请自行评估风险。</string>
     <string name="resource_quick_entry">快速入口</string>
     <string name="resource_tips">使用提示</string>
-    <string name="resource_center_welcome_subtitle">探索 Termux 的新可能</string>
-    <string name="resource_center_welcome_desc">汇集官方维护工具与第三方脚本资源，按需选择，安全使用。</string>
+    <string name="resource_center_welcome_subtitle">常用工具与扩展脚本</string>
+    <string name="resource_center_welcome_desc">官方工具与第三方脚本，按需选用。</string>
     <string name="enter">进入</string>
     <string name="official_maintained_short">官方维护</string>
     <string name="third_party_maintained_short">社区资源</string>
     <string name="official_maintained">官方维护的实用功能</string>
-    <string name="official_maintained_desc">以下工具由 Termux Ultra 团队维护，保证可用性和兼容性。</string>
+    <string name="official_maintained_desc">由 Termux Ultra 团队维护。</string>
     <string name="third_party_maintained">第三方开发者维护</string>
-    <string name="third_party_maintained_desc">以下资源由第三方开发者提供，Termux Ultra 不对其内容及安全性负责。请自行评估风险后使用。</string>
+    <string name="third_party_maintained_desc">由第三方开发者提供。本应用不对其内容与安全性负责，请自行评估风险。</string>
     <string name="no_third_party_resources">尚未添加任何第三方资源</string>
-    <string name="add_custom_script">点击右上角 + 按钮添加自定义脚本</string>
+    <string name="add_custom_script">点击右上角 + 添加脚本</string>
     <string name="delete_resource">删除资源</string>
-    <string name="delete_resource_confirm">确定删除「%1$s」吗？该操作不可恢复（不会删除相关文件）。</string>
+    <string name="delete_resource_confirm">删除「%1$s」？此操作不可恢复，相关文件不会被删除。</string>
     <string name="add_third_party_resource">添加第三方资源</string>
     <string name="edit_third_party_resource">编辑第三方资源</string>
     <string name="resource_name">名称</string>
     <string name="resource_description_optional">描述（可选）</string>
-    <string name="resource_script">脚本内容（将在 bash -c 中执行）</string>
+    <string name="resource_script">脚本内容（通过 bash -c 执行）</string>
     <string name="resource_reference_link">参考链接（可选）</string>
     <string name="resource_script_label">脚本: %1$s</string>
     <string name="execute_resource">执行</string>
     <string name="added_resource_toast">已添加 %1$s</string>
     <string name="copy_resource">复制</string>
-    <string name="copy_to_clipboard_toast">指令已复制到剪贴板</string>
-    <string name="need_container_first">需先安装 Ubuntu 容器</string>
+    <string name="copy_to_clipboard_toast">已复制到剪贴板</string>
+    <string name="need_container_first">请先安装 Ubuntu 容器</string>
     <string name="view_reference">说明</string>
     <string name="advanced_options">高级选项</string>
     <string name="option_need_container">需要 Linux 容器</string>
     <string name="option_copy_to_clipboard">复制到剪贴板（不执行）</string>
     <string name="resource_moe">TMOE Linux Manager</string>
-    <string name="resource_moe_desc">TMOE Linux 管理器，一键配置 chroot/PRoot 容器、安装各种 Linux 发行版</string>
+    <string name="resource_moe_desc">TMOE Linux 管理器：管理 chroot/PRoot 容器与 Linux 发行版</string>
     <string name="resource_lightpanel">朱雀面板</string>
-    <string name="resource_lightpanel_desc">一款专为轻量 Linux 设备设计的极致轻量服务器管理面板，单二进制、零依赖、无 Docker，支持应用商店、进程守护、日志管理、系统监控等功能，完美适配 OpenWrt、Termux、ARM 设备等所有 Linux 环境</string>
-    <string name="tmux_help_title">Tmux 使用办法</string>
-    <string name="tmux_help_new">新建任务容器：tmux new -s my_task（my_task 可以改为您的任务名，比如「挂脚本」）</string>
-    <string name="tmux_help_detach">容器挂到后台：按「Ctrl + B」，再按「D」，就能关掉窗口，后台继续运行脚本。</string>
-    <string name="tmux_help_attach">回到任务容器：tmux attach -t my_task</string>
+    <string name="resource_lightpanel_desc">轻量服务器管理面板，单文件、零依赖，支持应用商店、进程守护、日志与系统监控。</string>
+    <string name="tmux_help_title">Tmux 使用说明</string>
+    <string name="tmux_help_new">新建会话：tmux new -s my_task（将 my_task 替换为自定义名称）</string>
+    <string name="tmux_help_detach">转到后台：按 Ctrl+B，再按 D，即可关闭终端而任务继续运行。</string>
+    <string name="tmux_help_attach">重新连接：tmux attach -t my_task</string>
     <string name="collapse">收起</string>
     <string name="select_execution_method">选择执行方式</string>
 
@@ -786,13 +786,13 @@
 
     <!-- AI Termux 开发者模式 -->
     <string name="ai_developer_mode">开发者模式</string>
-    <string name="ai_developer_mode_desc">允许编辑 System Prompt、管理自定义技能、查看完整对话记录</string>
+    <string name="ai_developer_mode_desc">自定义系统提示词、技能与对话记录</string>
     <string name="ai_edit_system_prompt">编辑 System Prompt</string>
-    <string name="ai_edit_system_prompt_desc">自定义 AI 的系统指令（高级功能，谨慎修改）</string>
+    <string name="ai_edit_system_prompt_desc">自定义系统指令，请谨慎修改</string>
     <string name="ai_custom_skills">自定义技能</string>
-    <string name="ai_custom_skills_desc">创建和管理用户自定义技能卡（官方技能不可修改）</string>
+    <string name="ai_custom_skills_desc">管理自定义技能，官方技能不可修改</string>
     <string name="ai_full_history">完整对话记录</string>
-    <string name="ai_full_history_desc">查看包含 System 提示在内的完整对话历史</string>
+    <string name="ai_full_history_desc">查看含系统提示词的完整对话</string>
     <string name="ai_no_custom_skills">暂无自定义技能</string>
     <string name="ai_no_chat_history">暂无对话记录</string>
     <string name="ai_add_skill">添加技能</string>
@@ -802,7 +802,7 @@
     <string name="ai_skill_json">技能 JSON 定义</string>
     <string name="ai_skill_prompt">附加 System Prompt</string>
     <string name="ai_copy_all">复制全部</string>
-    <string name="ai_system_prompt_warning">修改需谨慎，错误配置可能导致 AI 行为异常。</string>
+    <string name="ai_system_prompt_warning">配置有误可能导致 AI 行为异常。</string>
 
     <!-- Update checker & APK downloader -->
     <string name="check_updates">检查更新</string>
@@ -819,7 +819,7 @@
     <string name="manual">手动</string>
     <string name="download">下载</string>
     <string name="downloading">下载中...</string>
-    <string name="is_latest">当前已是最新版本。版本号:</string>
+    <string name="is_latest">已是最新版本 · 版本号</string>
     <string name="download_failed">下载失败</string>
     <string name="install_failed">安装失败</string>
     <string name="response_body_empty">响应体为空</string>
@@ -838,36 +838,36 @@
     <string name="workflow_cli_cannot_update">此版本由 Workflow CLI 生成，无法检查新版本。</string>
 
     <!-- 风险命令确认弹窗 -->
-    <string name="risk_command_dialog_title">即将执行风险命令</string>
-    <string name="risk_command_dialog_disclaimer">该命令可能造成不可恢复的数据丢失、系统损坏或安全问题。您执行高危命令所造成的任何后果，本应用不承担任何责任，且不受理因高危操作产生的 Issue。</string>
+    <string name="risk_command_dialog_title">确认执行高危命令</string>
+    <string name="risk_command_dialog_disclaimer">该命令可能导致数据丢失、系统损坏或安全问题。由此产生的一切后果由您自行承担，本应用不提供相关技术支持。</string>
     <string name="risk_command_label">命令</string>
-    <string name="risk_command_warning">警告：这是一项高危操作，可能导致不可逆的后果。</string>
-    <string name="risk_command_confirm_checkbox">我自愿承担执行此命令的全部风险，继续执行</string>
+    <string name="risk_command_warning">此操作风险较高，后果可能不可逆。</string>
+    <string name="risk_command_confirm_checkbox">我已知晓风险并愿意承担后果</string>
     <string name="risk_command_continue">继续执行</string>
     <string name="access_denied">Access Denied(权限拒绝)</string>
-    <string name="risk_command_container_sudo_warning">检测到容器/SSH/虚拟机环境内提权，请注意使用安全</string>
+    <string name="risk_command_container_sudo_warning">检测到在容器 / SSH / 虚拟机环境中提权，请谨慎操作</string>
     <!-- 环境特定的风险警告 -->
     <string name="risk_command_env_container_title">高危命令 - 容器环境</string>
-    <string name="risk_command_env_container_warning">此命令正在容器环境中执行，可能会对容器系统造成不可逆的损害，包括但不限于：容器数据丢失、容器系统损坏、容器无法重新启动等。请在执行前仔细评估此命令的必要性和安全性。</string>
+    <string name="risk_command_env_container_warning">该命令将在容器环境中执行，可能导致容器数据丢失或系统损坏。</string>
     <string name="risk_command_env_vm_title">高危命令 - 虚拟机环境</string>
-    <string name="risk_command_env_vm_warning">此命令正在虚拟机环境中执行，可能会对虚拟机系统造成不可逆的损害，包括但不限于：虚拟机数据丢失、虚拟机系统损坏、虚拟机无法启动等。请在执行前仔细评估此命令的必要性和安全性。</string>
+    <string name="risk_command_env_vm_warning">该命令将在虚拟机中执行，可能导致虚拟机数据丢失或系统损坏。</string>
     <string name="risk_command_env_ssh_title">高危命令 - 远程系统 (SSH)</string>
-    <string name="risk_command_env_ssh_warning">此命令正在通过 SSH 连接的远程系统上执行，可能会对远程系统造成不可逆的损害，包括但不限于：远程数据丢失、远程系统损坏、服务中断等。如果远程系统为生产环境，执行此命令可能导致服务中断、数据丢失，甚至带来法律风险。请在执行前仔细评估此命令的必要性和安全性。</string>
-    <string name="risk_command_env_ssh_disk_warning">此磁盘级命令将在通过 SSH 连接的远程系统上执行。dd、mkfs、fdisk 和 parted 等操作可能会覆盖原始磁盘、破坏分区表并永久擦除所有数据。错误指定设备路径可能导致远程主机完全无法启动，且损坏的数据几乎无法恢复。如果远程系统为生产环境，执行此命令可能导致服务中断、大规模数据丢失，甚至带来法律风险。请在执行前仔细检查目标设备路径并评估执行的必要性。</string>
-    <string name="risk_command_env_ssh_disk_windows_warning">此磁盘级命令将在通过 SSH 连接的远程 Windows 系统上执行。format、diskpart、bcdedit 等操作可格式化分区、擦除磁盘分区表、修改或删除系统启动配置。diskpart 的 clean / clean all 指令会清除磁盘全部分区信息，clean-all 将覆写磁盘全部扇区，数据几乎无法恢复。错误指定磁盘号、盘符会造成整块磁盘数据丢失；即使系统正在运行，管理员权限仍可摧毁非系统卷数据。如果远程系统为生产环境，执行此命令将造成大规模数据丢失、业务中断甚至系统无法启动，并可能带来法律风险。请在执行前仔细核对磁盘编号、盘符，评估执行必要性。</string>
+    <string name="risk_command_env_ssh_warning">该命令将在 SSH 远程主机上执行，可能导致远程数据丢失或服务中断。</string>
+    <string name="risk_command_env_ssh_disk_warning">该磁盘级命令将通过 SSH 在远程主机上执行，可能覆盖磁盘、破坏分区表并永久擦除数据。请核对目标设备路径后再继续。</string>
+    <string name="risk_command_env_ssh_disk_windows_warning">该磁盘级命令将在远程 Windows 主机上执行，可能格式化分区、清除分区表或修改启动配置。请核对磁盘号与盘符后再继续。</string>
     <!-- SSH 电源操作弹窗 -->
     <string name="risk_command_ssh_power_title">远程电源操作确认</string>
-    <string name="risk_command_ssh_power_warning">您即将对通过 SSH 连接的远程系统执行关机或重新启动。\n\n您确认后，远程主机将终止全部正在运行的程序与服务并断开 SSH 会话。如您选择关机，如果没有相关人员物理接触此远程设备或此设备不具备网络开机能力，系统将要持续离线，您无法通过远程方式恢复运行。\n\n若此环境为生产环境，此操作会造成服务中断与可能的业务损失。\n\n请确认确实需要执行电源操作后再继续。</string>
+    <string name="risk_command_ssh_power_warning">即将对 SSH 远程主机关机或重启，将终止其上的程序与服务并断开连接。关机后若无法现场操作或网络唤醒，主机可能持续离线。请确认确有需要后继续。</string>
     <string name="risk_command_ssh_power_confirm_yes">是，关机/重启</string>
     <string name="risk_command_ssh_power_confirm_no">否</string>
-    <string name="risk_command_disable_title">调整 VorteX 防护引擎模式？</string>
-    <string name="risk_command_disable_off_message">关闭后高危命令将不再经过二次确认直接执行，您将失去防止意外数据丢失或系统损坏的安全屏障。强烈建议保持开启。继续操作即表示您已知晓风险，并同意本应用不承担任何后果。</string>
-    <string name="risk_command_disable_warn_message">降级到仅提示模式后，高危命令只会显示 Snackbar 提示但不会被拦截。您仍可能在不小心时执行危险操作。继续操作即表示您已知晓风险。</string>
-    <string name="risk_command_disable_off_checkbox">我清楚风险，确认关闭VorteX 防护引擎模式；可在设置中重新开启</string>
-    <string name="risk_command_disable_warn_checkbox">我清楚风险，确认降级到仅提示模式；可在设置中调整</string>
+    <string name="risk_command_disable_title">调整 VorteX 防护模式？</string>
+    <string name="risk_command_disable_off_message">关闭后高危命令将直接执行，不再二次确认。建议保持开启。继续即表示您已知晓并承担相应风险。</string>
+    <string name="risk_command_disable_warn_message">改为仅提示后，高危命令只显示 Snackbar 而不会被拦截。请确认您已了解风险。</string>
+    <string name="risk_command_disable_off_checkbox">我已知晓风险，确认关闭 VorteX 防护</string>
+    <string name="risk_command_disable_warn_checkbox">我已知晓风险，确认改为仅提示</string>
     <string name="risk_command_disable_confirm">确认调整</string>
-    <string name="risk_command_biometric_prompt">请验证您的身份以继续</string>
-    <string name="risk_command_biometric_not_set">设备未设置生物验证或屏幕锁。已跳过验证。建议在系统设置中设置屏幕锁（PIN/图案）或生物验证以获得更好的安全性。</string>
+    <string name="risk_command_biometric_prompt">请验证身份以继续</string>
+    <string name="risk_command_biometric_not_set">设备未设置屏幕锁或生物识别，已跳过验证。建议在系统设置中启用锁屏以提升安全性。</string>
     <string name="risk_confirm_toggle_title">高危命令二次确认</string>
     <string name="risk_confirm_toggle_summary">执行高危命令（dd、su/sudo、mkfs、rm -rf / 等）前弹出确认弹窗，防止意外数据丢失</string>
 
@@ -879,15 +879,15 @@
     <!-- VorteX 防护引擎模式 -->
     <string name="protection_level_title">VorteX 防护引擎模式</string>
     <string name="protection_level_summary">当前：%1$s — %2$s</string>
-    <string name="protection_level_dialog_summary">选择危险命令的处理力度。等级越高防护越强，但可能更频繁地中断操作。</string>
+    <string name="protection_level_dialog_summary">选择危险命令的处理方式；等级越高，拦截越严格。</string>
     <string name="protection_level_off">关闭</string>
-    <string name="protection_level_off_desc">不检测，所有命令直接通过</string>
+    <string name="protection_level_off_desc">不检测命令</string>
     <string name="protection_level_warn_only">仅提示</string>
-    <string name="protection_level_warn_only_desc">仅 Snackbar 提示，不拦截命令</string>
+    <string name="protection_level_warn_only_desc">仅提示，不拦截</string>
     <string name="protection_level_warn_verify">警告并验证</string>
-    <string name="protection_level_warn_verify_desc">完整弹窗 + 倒计时 + 生物识别验证</string>
+    <string name="protection_level_warn_verify_desc">弹窗确认、倒计时与生物识别</string>
     <string name="protection_level_auto_block">自动拦截</string>
-    <string name="protection_level_auto_block_desc">直接拦截危险命令执行</string>
+    <string name="protection_level_auto_block_desc">直接拦截危险命令</string>
 
     <!-- 脚本检测 -->
     <string name="script_detection_title">脚本安全检查</string>
@@ -900,30 +900,30 @@
 
     <!-- ROOT 防护 -->
     <string name="root_protection_title">ROOT 防护</string>
-    <string name="root_protection_summary">为 ROOT 用户提供VorteX 防护引擎</string>
-    <string name="root_status_detected">检测到 ROOT - 已启用VorteX 防护引擎</string>
+    <string name="root_protection_summary">为 ROOT 环境启用 VorteX 防护</string>
+    <string name="root_status_detected">检测到 ROOT，已启用 VorteX 防护</string>
     <string name="root_status_not_detected">未检测到 ROOT</string>
     <string name="root_warning_title">检测到 ROOT 环境</string>
-    <string name="root_warning_message">本设备检测到 ROOT 权限。为确保您的安全，Termux Ultra 在 ROOT 环境下自动启用最高防护等级（Level 3 - 自动拦截），防止意外系统损坏。您可以在设置中调整。</string>
+    <string name="root_warning_message">检测到 ROOT 环境，已自动启用最高防护等级（自动拦截）以防止误操作损坏系统。可在设置中调整。</string>
     <string name="root_manage_title">ROOT 管理</string>
     <string name="root_manage_grant_root">授予 ROOT 权限</string>
     <string name="root_manage_loose_mode">宽松模式（取消自动拦截）</string>
 
     <!-- VorteX 沙箱 -->
     <string name="vortex_sandbox_title">VorteX 沙箱</string>
-    <string name="vortex_sandbox_summary">带虚拟 ROOT 的隔离测试环境，会话结束自动重置</string>
+    <string name="vortex_sandbox_summary">带虚拟 ROOT 的隔离测试环境，会话结束后自动重置</string>
     <string name="vortex_sandbox_agent_title">授权 Termux Agent 使用沙箱</string>
-    <string name="vortex_sandbox_agent_summary">允许 Termux Agent 在隔离沙箱内运行（总开关关闭时不可用）</string>
+    <string name="vortex_sandbox_agent_summary">允许 Termux Agent 在隔离沙箱内运行</string>
     <string name="vortex_sandbox_plugin_title">使用 VorteX 沙箱运行</string>
     <string name="vortex_sandbox_plugin_summary">本插件执行的所有终端命令均在沙箱内运行</string>
-    <string name="vortex_sandbox_plugin_disabled_summary">请在设置中开启 VorteX 沙箱后使用此选项</string>
+    <string name="vortex_sandbox_plugin_disabled_summary">请先在设置中开启 VorteX 沙箱</string>
     <string name="vortex_sandbox_session_title">沙箱会话</string>
     <string name="vortex_sandbox_disabled_toast">VorteX 沙箱未开启</string>
     <string name="vortex_sandbox_preparing">正在准备沙箱环境…</string>
 
     <!-- 卡片布局 -->
     <string name="card_layout_title">提示卡片布局</string>
-    <string name="card_layout_summary">开启后主页的提示/状态卡片以横向滑动形式展示</string>
+    <string name="card_layout_summary">总览页的提示与状态卡片改为横向滑动展示</string>
     <string name="card_layout_vertical">竖向（列表）</string>
     <string name="card_layout_horizontal">横向（滑动）</string>
 
@@ -1013,6 +1013,7 @@
     <string name="notice_board_hint">更多请点击</string>
     <string name="notice_board_loading">加载中…</string>
     <string name="notice_board_empty">暂无公告</string>
+    <string name="notice_board_failed">公告加载失败</string>
 
     <!-- Terminal top bar more menu -->
     <string name="menu_more">更多</string>
@@ -1026,8 +1027,8 @@
     <string name="cleanup_uninitialized_toast" formatted="true">已清理 %1$d 个未初始化会话</string>
     <string name="overview_memory_used">已用：%1$s</string>
     <string name="overview_cpu_cores">核心：%1$d</string>
-    <string name="overview_ai_termux_desc">与 Agent 沟通并帮您处理终端事务</string>
-    <string name="overview_tips_desc">实用提示和快捷入口</string>
+    <string name="overview_ai_termux_desc">与 Agent 对话，处理终端事务</string>
+    <string name="overview_tips_desc">实用提示与快捷入口</string>
     <string name="overview_card_settings">卡片设置</string>
     <string name="overview_card_position">位置</string>
     <string name="overview_card_size">尺寸</string>
@@ -1124,24 +1125,24 @@
 
     <!-- 通知管理 -->
     <string name="notification_management">通知管理</string>
-    <string name="notification_management_desc">配置 Termux 的通知行为</string>
+    <string name="notification_management_desc">终端、Agent 与软件包通知</string>
     <string name="notification_category">通知</string>
     <string name="notification_terminal">终端会话通知</string>
-    <string name="notification_terminal_desc">当终端会话运行时显示通知</string>
+    <string name="notification_terminal_desc">终端会话运行时显示</string>
     <string name="notification_agent">Agent 通知</string>
-    <string name="notification_agent_desc">当 Termux Agent 正在执行任务时显示通知</string>
+    <string name="notification_agent_desc">Termux Agent 执行任务时显示</string>
     <string name="notification_package">软件包状态通知</string>
-    <string name="notification_package_desc">当软件包安装/卸载进行中时显示通知</string>
+    <string name="notification_package_desc">安装或卸载软件包时显示</string>
     <string name="notification_mode_category">通知方式</string>
     <string name="notification_mode_normal">普通通知</string>
-    <string name="notification_mode_normal_desc">传统 Android 通知样式</string>
+    <string name="notification_mode_normal_desc">标准 Android 通知</string>
     <string name="notification_mode_live_update">LiveUpdate</string>
-    <string name="notification_mode_live_update_desc">Android 16+ 系统级上岛样式（药丸提示）</string>
+    <string name="notification_mode_live_update_desc">Android 16+ 系统胶囊通知</string>
     <string name="notification_mode_focus">焦点通知</string>
-    <string name="notification_mode_focus_desc">HyperOS 2+ 超级岛 / 流体云焦点通知</string>
+    <string name="notification_mode_focus_desc">HyperOS 2+ 焦点通知</string>
     <string name="notification_mode_not_available">（不可用）</string>
-    <string name="notification_focus_hint">HyperOS 焦点通知可能受小米服务框架（XMSF）白名单限制。若通知无法正常显示，您可能需要暂时解除 XMSF 的网络权限或在使用时临时断网。</string>
-    <string name="notification_live_update_hint">LiveUpdate 可能触发超级岛、流体云或药丸等系统 UI（具体取决于厂商皮肤）。若觉打扰，建议切换为普通通知。</string>
+    <string name="notification_focus_hint">焦点通知可能受小米服务框架（XMSF）白名单限制。若无法显示，可临时解除 XMSF 的网络限制或断网使用。</string>
+    <string name="notification_live_update_hint">LiveUpdate 会调用系统实时通知样式，具体外观取决于系统。若不希望打扰，可改用普通通知。</string>
 
     <!-- 日志管理 -->
     <string name="log_management">日志管理</string>
@@ -1192,25 +1193,25 @@
     <string name="about_license">Termux Ultra 使用 GPL 3.0 以及 MIT 许可。\nTermux 团队拥有 Termux Ultra 终端模块的版权，VNC 功能模块的版权所属 ©2020 Gaurav Ujjwal，感谢开源贡献。</string>
     <string name="about_upstream_copyright">RustDesk 核心 © RustDesk 项目及其贡献者，依 AGPL-3.0 许可。本应用对其做了裁剪与修改，仅内嵌控制端；对应源码：github.com/TiG-Kira/rustdesk-core。</string>
     <string name="agent_permissions_examples">GET_CURRENT_SESSION、CLIPBOARD_READ、CLIPBOARD_WRITE、FILE_READ、FILE_WRITE、FILE_DELETE 等</string>
-    <string name="fallback_desc">当本地大模型调用失败或无响应时，若已开启开关，会先提示错误原因，然后自动切换到该在线模型完成问答。参数与标准 OpenAI 兼容接口一致。</string>
+    <string name="fallback_desc">本地模型失败或无响应时，自动切换至备用在线模型。接口与 OpenAI 兼容。</string>
 
-    <string name="custom_prompt_pick_md">请选择一个 .md 文件作为自定义 System Prompt。\n此文件将完全替代官方默认 System Prompt。</string>
-    <string name="custom_extra_instructions_desc">自定义额外的系统指令，将附加在官方 System Prompt 之后。\n修改需谨慎，错误配置可能导致 AI 行为异常。</string>
+    <string name="custom_prompt_pick_md">选择 .md 文件作为自定义系统提示词，将完全替代默认内容。</string>
+    <string name="custom_extra_instructions_desc">附加在默认系统提示词之后。配置有误可能导致 AI 行为异常。</string>
 
-    <string name="chat_history_full_desc">包含 System 系统提示在内的完整对话历史。仅显示 Termux Agent 保存的最近 100 条消息。</string>
-    <string name="training_online_full_auto">在线全自动 · 配置了备用在线大模型：出题+批改+评分+自动把教训追加到 System Prompt（推荐）</string>
-    <string name="unrestricted_mode_desc">放开所有安全限制，允许 Agent 执行任意命令、SSH 连接、ROOT 提权等，需生物验证二次确认</string>
+    <string name="chat_history_full_desc">包含系统提示词的完整对话记录，仅保留最近 100 条消息。</string>
+    <string name="training_online_full_auto">在线全自动：使用备用模型出题、批改、评分，并自动将经验写入系统提示词（推荐）</string>
+    <string name="unrestricted_mode_desc">解除 Agent 的安全限制，需生物识别确认</string>
     <string name="model_name_hint">模型名称（例如 deepseek-chat / gpt-4o-mini / qwen-plus）</string>
     <string name="impl_example_prefix">示例：%1$s</string>
     <string name="api_base_url_hint">API Base URL（例如 https://api.deepseek.com/v1）</string>
-    <string name="restore_official_prompt_confirm">确定要切换回官方默认 System Prompt 吗？\n您的自定义文件将不再被使用。</string>
-    <string name="whitelist_warning">仅勾选完全信任的技能。自动执行表示 AI 可跳过人工确认直接触发操作。</string>
-    <string name="custom_skill_manage_desc">管理用户自定义的技能卡。官方技能不可修改，仅支持添加、编辑和删除您自己创建的技能。</string>
-    <string name="fallback_enabled_desc">已开启：放开全部限制，允许任意命令和 SSH 连接，ROOT 设备自动提权</string>
-    <string name="skill_impl_detail_hint">详细说明该技能如何实现，会注入到 System Prompt 中指导 AI</string>
-    <string name="root_auto_su_desc">检测到 ROOT 时，Agent 自动使用 su 执行命令，无需手动确认</string>
-    <string name="developer_mode_desc">允许编辑 System Prompt、管理自定义技能、启用无限制模式</string>
-    <string name="custom_skill_create_desc">创建一个供 AI 调用的自定义技能。技能将作为系统指令的一部分注入。</string>
+    <string name="restore_official_prompt_confirm">切换回默认系统提示词？当前自定义文件将不再使用。</string>
+    <string name="whitelist_warning">仅勾选完全信任的技能；自动执行将跳过人工确认。</string>
+    <string name="custom_skill_manage_desc">管理自定义技能。官方技能不可修改。</string>
+    <string name="fallback_enabled_desc">已开启：允许任意命令与 SSH 连接，ROOT 设备自动提权</string>
+    <string name="skill_impl_detail_hint">说明技能的实现方式，将注入系统提示词。</string>
+    <string name="root_auto_su_desc">检测到 ROOT 时，Agent 自动使用 su 执行命令，无需确认。</string>
+    <string name="developer_mode_desc">允许编辑系统提示词、管理自定义技能并开启无限制模式。</string>
+    <string name="custom_skill_create_desc">创建供 AI 调用的自定义技能，将并入系统提示词。</string>
     <string name="training_manual_mode">手动模式 · 用户手动评分，给出启发式参考评分+建议（无在线模型）</string>
     <string name="kill_process_pid">结束进程 (PID %1$s)</string>
     <string name="agent_entry_card_desc">开启后显示终端页 Termux Agent 入口卡片及相关设置</string>
@@ -1225,7 +1226,7 @@
     <string name="load_prompt_from_file">从文件加载 System Prompt（支持 .md 文件）</string>
     <string name="whitelist_select_desc">选择允许自动执行的技能。未选择任何技能时，信任白名单将关闭。</string>
     <string name="unrestricted_mode_banner">此模式将彻底放开 Termux Agent 的所有安全限制</string>
-    <string name="fallback_off_desc">关闭时仅使用本地大模型，出错时直接返回错误（不自动切换）</string>
+    <string name="fallback_off_desc">关闭：仅使用本地模型，失败时不切换</string>
     <string name="fallback_enabled_ready">已开启：本地推理失败时将自动切换到备用在线模型完成问答</string>
     <string name="custom_prompt_hint">在此输入自定义 System Prompt 内容...</string>
     <string name="capture_output_desc">CAPTURE_OUTPUT — 执行命令并捕获输出</string>
@@ -1233,10 +1234,10 @@
     <string name="exit_code_info">退出代码:%1$s</string>
     <string name="exit_code_short">退出代码:%1$s</string>
     <string name="exit_code_dead">退出代码:N</string>
-    <string name="clear_agent_history_desc">清空当前 Termux Agent 的全部聊天记录</string>
+    <string name="clear_agent_history_desc">清空 Termux Agent 的全部对话记录</string>
     <string name="skill_invocation_desc">调用方式（原生 skill 工具的 name + arguments JSON）</string>
     <string name="session_display_number">会话 %1$s</string>
-    <string name="overview_horizontal_cards_desc">开启后总览页的提示/状态卡片以横向滑动形式展示</string>
+    <string name="overview_horizontal_cards_desc">总览页的提示与状态卡片改为横向滑动展示</string>
     <string name="custom_skill_create_manage">创建和管理用户自定义技能卡（官方技能不可修改）</string>
     <string name="view_full_history_desc">查看包含 System 提示在内的完整对话历史</string>
     <string name="back_to_config_desc">返回配置页面修改 API Key、模型等参数</string>
@@ -1280,11 +1281,11 @@
     <string name="lines_1000">1000 行</string>
     <string name="lines_5000">5000 行</string>
     <string name="reconfigure_ai">重置配置状态</string>
-    <string name="reset_config_desc">清除当前 LLM 配置、Profiles、对话历史等，将 Agent 恢复到未配置状态</string>
-    <string name="reset_config_warning_title">确定重置 Agent 配置状态？</string>
-    <string name="reset_config_warning_message">这将清除所有 LLM 配置、Profiles、对话历史和训练记忆，且无法恢复。</string>
-    <string name="reset_config_warning_hint">如果只是想进入 Agent 设置页调整参数，请从 Agent 对话页面的「更多操作」菜单进入。</string>
-    <string name="reset_config_confirm_btn">全部重置并前往设置</string>
+    <string name="reset_config_desc">清除模型配置、配置档、对话记录与训练记忆，恢复为未配置状态。</string>
+    <string name="reset_config_warning_title">重置 Agent 配置？</string>
+    <string name="reset_config_warning_message">将清除所有模型配置、配置档、对话记录与训练记忆，无法恢复。</string>
+    <string name="reset_config_warning_hint">若只需调整参数，请从 Agent 对话页的「更多操作」进入设置。</string>
+    <string name="reset_config_confirm_btn">重置并前往设置</string>
     <string name="backup_online_llm">备用在线大模型</string>
     <string name="clear_chat_title">清空对话记录？</string>
     <string name="add_custom_skill">添加自定义技能</string>
@@ -1597,15 +1598,15 @@
     <string name="upgrade_complete">升级完成</string>
     <string name="upgrade_all_packages">升级所有包</string>
     <string name="refresh_sources">刷新软件源</string>
-    <string name="index_update_failed">包索引更新失败，可能网络异常</string>
+    <string name="index_update_failed">包索引更新失败，请检查网络</string>
     <string name="pkg_manager_busy">包管理器被占用</string>
     <string name="pkg_view_mode">软件包管理显示方式</string>
-    <string name="pkg_view_mode_desc">更改软件包管理页面的展示方式</string>
+    <string name="pkg_view_mode_desc">软件包列表的展示方式</string>
     <string name="pkg_view_mode_category">分类视图</string>
     <string name="pkg_view_mode_list">列表视图</string>
     <string name="pkg_mgmt_category">软件包管理</string>
     <string name="pkg_edit_sources">编辑软件源</string>
-    <string name="pkg_edit_sources_desc">查看、编辑、新增或删除 apt 软件源</string>
+    <string name="pkg_edit_sources_desc">管理 apt 软件源</string>
     <string name="pkg_sources_title">软件源</string>
     <string name="pkg_sources_empty">暂未配置软件源</string>
     <string name="pkg_source_add">新增软件源</string>
@@ -1780,7 +1781,7 @@
     <string name="agent_online_config_saved">在线模型配置已保存</string>
     <string name="agent_memory_cleared">长期记忆已清空</string>
     <string name="agent_memory_saved">长期记忆已保存</string>
-    <string name="agent_memory_empty">暂无记忆条目。确认过的偏好会记录在此。</string>
+    <string name="agent_memory_empty">暂无记忆。确认后的偏好会记录在此。</string>
 
 
     <!-- 插件中心：翻新 UI、分享与 AI 生成 -->
@@ -1826,35 +1827,35 @@
     <!-- AgentPaw 设置页 -->
     <string name="agentpaw_settings_title">AgentPaw 设置</string>
     <string name="agentpaw_auto_switch_title">自动切换到 AgentPaw</string>
-    <string name="agentpaw_auto_switch_desc">对话中识别到需要操控手机的任务时临时交给 AgentPaw，完成后自动切回</string>
+    <string name="agentpaw_auto_switch_desc">识别到需要操控手机的任务时交由 AgentPaw 处理，完成后自动切回</string>
     <string name="agentpaw_perm_category">系统权限</string>
     <string name="agentpaw_accessibility_title">无障碍服务</string>
-    <string name="agentpaw_accessibility_desc">执行界面点击、滑动、截屏的基础通道</string>
+    <string name="agentpaw_accessibility_desc">点击、滑动与截屏的基础通道</string>
     <string name="agentpaw_accessibility_on">已开启</string>
     <string name="agentpaw_accessibility_off">未开启</string>
     <string name="agentpaw_shizuku_title">Shizuku 提权（可选）</string>
-    <string name="agentpaw_shizuku_desc">已授权时优先通过 Shizuku 执行按键操作，未开启时自动使用无障碍通道</string>
+    <string name="agentpaw_shizuku_desc">已授权时优先经由 Shizuku 执行操作，否则使用无障碍服务</string>
     <string name="agentpaw_shizuku_granted">已授权</string>
     <string name="agentpaw_shizuku_authorize">授权</string>
     <string name="agentpaw_shizuku_open">打开 Shizuku</string>
     <string name="agentpaw_shizuku_not_ready">Shizuku 未就绪，请先启动 Shizuku 服务</string>
     <string name="agentpaw_shizuku_not_installed">未检测到 Shizuku 应用</string>
     <string name="agentpaw_overlay_title">悬浮窗停止按钮</string>
-    <string name="agentpaw_overlay_desc">AgentPaw 操控手机时显示可拖拽的停止按钮，点击随时中止</string>
+    <string name="agentpaw_overlay_desc">操控手机时显示可拖动的停止按钮，点击即可中止</string>
     <string name="agentpaw_overlay_granted">已授权</string>
     <string name="agentpaw_overlay_denied">未授权</string>
     <string name="agentpaw_go_enable">去开启</string>
     <string name="agentpaw_go_grant">去授权</string>
     <string name="agentpaw_sampling_category">采样参数</string>
     <string name="agentpaw_temperature_label">Temperature</string>
-    <string name="agentpaw_temperature_desc">控制回复的随机性。取值 0–2，默认 0.7：数值越大越有创意但可能跑偏，越小越严谨、越稳定。</string>
+    <string name="agentpaw_temperature_desc">取值 0–2，默认 0.7。数值越高回复越多样，越低越稳定。</string>
     <string name="agentpaw_top_p_label">Top-P</string>
-    <string name="agentpaw_top_p_desc">核采样阈值，决定每步保留多少候选词。取值 0–1，默认 1.0：越小只从高概率词中采样、回复越聚焦，1.0 表示不裁剪候选。</string>
+    <string name="agentpaw_top_p_desc">取值 0–1，默认 1.0。数值越低候选范围越窄，回复越集中。</string>
     <string name="agentpaw_max_tokens_label">单轮回复最大 Token</string>
-    <string name="agentpaw_max_tokens_desc">单次回复允许生成的最大长度。取值 256–32768，默认 2048：超出会被截断，数值越大耗时与消耗越高。</string>
+    <string name="agentpaw_max_tokens_desc">单次回复的最大长度，范围 256–32768，默认 2048。</string>
     <string name="agentpaw_system_prompt_category">系统提示词</string>
     <string name="agentpaw_system_prompt_label">留空使用 AgentPaw 内置提示词</string>
-    <string name="agentpaw_system_prompt_desc">每次请求都会作为系统级指令发给模型，可用于约束操作风格、语言或禁止某些动作；留空则使用内置提示词，修改后从下一次会话开始生效。</string>
+    <string name="agentpaw_system_prompt_desc">每次请求都会作为系统指令发送；留空则使用内置提示词，修改将在下次会话生效。</string>
     <string name="agentpaw_vision_category">视觉策略</string>
     <string name="agentpaw_generation_page_title">生成参数</string>
     <string name="agentpaw_control_page_title">手机控制与权限</string>
@@ -1862,13 +1863,13 @@
     <string name="agentpaw_control_nav_summary">执行策略、视觉与系统权限</string>
     <string name="agentpaw_exec_category">执行策略</string>
     <string name="agentpaw_max_tool_rounds_label">最大执行步数（工具调用轮数）</string>
-    <string name="agentpaw_max_tool_rounds_desc">一次任务最多执行多少轮界面操作与工具调用。取值 1–100，默认 15：达到上限后 Agent 会收尾并汇报结果，可避免陷入无效循环。</string>
+    <string name="agentpaw_max_tool_rounds_desc">单个任务最多执行的工具调用轮数，范围 1–100，默认 15。</string>
     <string name="agentpaw_timeout_label">请求超时（秒）</string>
-    <string name="agentpaw_timeout_desc">单次模型请求的连接 / 读取 / 写入超时。取值 10–300，默认 60：本地慢模型或长回复可调大，端点不通时调小可更快失败。</string>
+    <string name="agentpaw_timeout_desc">单次模型请求的超时时间，范围 10–300 秒，默认 60 秒。</string>
     <string name="agentpaw_relaxed_tool_rounds_title">放宽到安全上限</string>
-    <string name="agentpaw_relaxed_tool_rounds_desc">0.3.1 起引擎不再接受「真·无上限」（防死循环硬顶 100 步）。开启后步数直接顶到这个安全上限；关闭时沿用上方的最大执行步数。</string>
+    <string name="agentpaw_relaxed_tool_rounds_desc">开启后直接使用安全上限 100 步；关闭时沿用上方的最大执行步数。</string>
     <string name="agentpaw_vision_mode_title">截屏分辨率模式</string>
-    <string name="agentpaw_vision_mode_desc">决定操控手机时截屏的清晰度：越清晰识别越准，但截屏与上传更慢、每步消耗更多 Token。</string>
+    <string name="agentpaw_vision_mode_desc">截屏清晰度。高清晰度识别更准确，但耗时与 Token 消耗更高。</string>
     <string name="agentpaw_vision_mode_auto">AUTO</string>
     <string name="agentpaw_vision_mode_auto_desc">由 Agent 自动选择</string>
     <string name="agentpaw_vision_mode_fast">FAST</string>
@@ -1876,54 +1877,54 @@
     <string name="agentpaw_vision_mode_high">HIGH</string>
     <string name="agentpaw_vision_mode_high_desc">清晰度更高，但速度较慢</string>
     <string name="agentpaw_stream_title">流式输出</string>
-    <string name="agentpaw_stream_desc">开启时逐字实时显示模型输出；关闭后等待完整回复再一次性显示</string>
+    <string name="agentpaw_stream_desc">开启后实时显示模型输出；关闭时等待完整回复。</string>
     <string name="agentpaw_field_not_saved">当前取值无效，未保存，仍沿用上次保存的值</string>
     <string name="agentpaw_save_failed">AgentPaw 设置保存失败</string>
 
     <!-- v0.2.0: 执行通道优先级 (PhoneControlMode) -->
     <string name="agentpaw_control_mode_category">执行通道</string>
     <string name="agentpaw_control_mode_title">执行通道优先级</string>
-    <string name="agentpaw_control_mode_desc">AgentPaw 在点击、滑动、截屏和按键事件时使用的执行通道。AUTO 会自动挑选当前可用的最优通道；强制锁定某个通道适合测试，或在某些设备上某个通道更稳定时使用。</string>
+    <string name="agentpaw_control_mode_desc">点击、滑动、截屏与按键使用的通道。AUTO 会自动选择当前可用通道。</string>
     <string name="agentpaw_control_mode_auto">自动（推荐）</string>
-    <string name="agentpaw_control_mode_auto_desc">优先 ROOT → 其次 Shizuku → 最后无障碍</string>
+    <string name="agentpaw_control_mode_auto_desc">ROOT → Shizuku → 无障碍</string>
     <string name="agentpaw_control_mode_root">仅 ROOT</string>
-    <string name="agentpaw_control_mode_root_desc">只走 ROOT (su) 提权；ROOT 不可用时执行直接失败</string>
+    <string name="agentpaw_control_mode_root_desc">仅使用 ROOT（su），不可用时直接失败</string>
     <string name="agentpaw_control_mode_shizuku">仅 Shizuku</string>
-    <string name="agentpaw_control_mode_shizuku_desc">只走 Shizuku；不可用时回退到无障碍</string>
+    <string name="agentpaw_control_mode_shizuku_desc">仅使用 Shizuku，不可用时回退到无障碍</string>
     <string name="agentpaw_control_mode_accessibility">仅无障碍</string>
-    <string name="agentpaw_control_mode_accessibility_desc">只走无障碍服务（所有设备通用）</string>
+    <string name="agentpaw_control_mode_accessibility_desc">仅使用无障碍服务，兼容所有设备</string>
 
     <!-- v0.2.0: AI 智能步间节奏 -->
     <string name="agentpaw_adaptive_pacing_title">AI 智能步间节奏</string>
-    <string name="agentpaw_adaptive_pacing_desc">在每次点击 / 滑动 / 启动应用后，AI 会根据工具类型和上下文自动插入一小段自适应延时，让动画、键盘、网络加载有时间稳定下来再执行下一步——避免慢设备或重应用上漏点、漏操作。</string>
+    <string name="agentpaw_adaptive_pacing_desc">在点击、滑动或启动应用后自动等待片刻，待界面稳定后再执行下一步。</string>
 
     <!-- v0.2.0: ROOT 权限状态 -->
     <!-- v0.3.1：高级（高危）设置页 -->
     <string name="agentpaw_advanced_page_title">高级设置</string>
-    <string name="agentpaw_advanced_nav_summary">传输安全与技能高危开关</string>
+    <string name="agentpaw_advanced_nav_summary">传输安全与技能权限</string>
     <string name="agentpaw_go_open">去打开</string>
     <string name="agentpaw_transport_category">传输安全</string>
     <string name="agentpaw_allow_http_title">允许明文 HTTP</string>
-    <string name="agentpaw_allow_http_desc">0.3.1 起所有 http:// 端点都会被拦截，本机与局域网也不例外。连接本地明文模型服务时需要打开它（API Key 与对话内容将明文传输）。</string>
+    <string name="agentpaw_allow_http_desc">允许连接明文 HTTP 端点（含本机与局域网）。API Key 与对话内容将明文传输。</string>
     <string name="agentpaw_allow_public_http_title">允许公网明文 HTTP</string>
-    <string name="agentpaw_allow_public_http_desc">在上面开关的基础上放行公网地址。API Key 与对话内容可被链路上的任何人截获，仅在自担风险时开启。</string>
+    <string name="agentpaw_allow_public_http_desc">在上一项基础上允许公网 HTTP 端点。API Key 与对话内容可能被截获，请谨慎开启。</string>
     <string name="agentpaw_skill_risk_category">技能高危开关</string>
     <string name="agentpaw_allow_shell_skills_title">允许技能执行 ROOT 命令</string>
-    <string name="agentpaw_allow_shell_skills_desc">允许技能步骤执行 su shell 命令，仅在执行通道为 AUTO 或 ROOT 时才真正生效。技能遇到高风险步骤仍会先暂停请示。</string>
+    <string name="agentpaw_allow_shell_skills_desc">允许技能执行 su 命令，仅在通道为 AUTO 或 ROOT 时生效。高风险步骤仍会暂停确认。</string>
     <string name="agentpaw_allow_sensitive_screen_title">在敏感页面继续执行</string>
-    <string name="agentpaw_allow_sensitive_screen_desc">默认遇到支付 / 密码页面会暂停。开启后技能可继续操作并截屏——支付流程进行中请勿开启。</string>
+    <string name="agentpaw_allow_sensitive_screen_desc">默认在支付或密码页面暂停。开启后技能可继续操作并截屏，支付流程中请勿开启。</string>
 
     <!-- v0.3.1：小米澎湃OS / MIUI 排障 -->
     <string name="agentpaw_xiaomi_category">小米澎湃OS 适配</string>
     <string name="agentpaw_xiaomi_app_details_title">解除受限设置</string>
-    <string name="agentpaw_xiaomi_app_details_desc">Android 13+ 澎湃OS 对非商店安装的 APK 会置灰无障碍开关。请打开应用详情，点右上角菜单里的「允许受限设置」。</string>
+    <string name="agentpaw_xiaomi_app_details_desc">Android 13+ 澎湃 OS 会置灰非商店安装应用的无障碍开关。请打开应用详情，在右上角菜单选择「允许受限设置」。</string>
     <string name="agentpaw_xiaomi_perm_title">后台弹出界面与悬浮窗</string>
-    <string name="agentpaw_xiaomi_perm_desc">澎湃OS 默认拦截后台启动 Activity。需开启「后台弹出界面」，AgentPaw 才能自行拉起目标应用。</string>
+    <string name="agentpaw_xiaomi_perm_desc">澎湃 OS 默认拦截后台启动界面。需开启「后台弹出界面」，AgentPaw 才能自行拉起目标应用。</string>
     <string name="agentpaw_developer_options_title">USB 调试（安全设置）</string>
-    <string name="agentpaw_developer_options_desc">用 Shizuku 通道操控手机时必需；未开启时 input 注入会被系统拦截，点击永远落不下去。</string>
+    <string name="agentpaw_developer_options_desc">使用 Shizuku 通道操控手机时必需；未开启时输入注入会被系统拦截。</string>
 
     <string name="agentpaw_root_title">ROOT（超级用户）</string>
-    <string name="agentpaw_root_desc">特权通道，支持高速截屏、monkey 级输入和系统级控制。非必需，但强烈推荐。</string>
+    <string name="agentpaw_root_desc">特权通道，支持高速截屏与系统级输入控制，建议开启。</string>
     <string name="agentpaw_root_granted">可用</string>
     <string name="agentpaw_root_not_granted">不可用</string>
     <string name="agentpaw_root_retest">重新检测</string>
@@ -1931,4 +1932,38 @@
     <!-- Sixel 图形预览（Issue #401） -->
     <string name="sixel_image_preview">Sixel 图像预览（点按关闭）</string>
 
+    <string name="settings_search_hint">搜索设置项</string>
+    <string name="settings_no_results">没有找到匹配的设置项</string>
+    <string name="agentpaw_settings_summary">手机操控 Agent，模型沿用 Termux Agent 配置</string>
+    <string name="agent_script_judge_title">脚本执行前由 Agent 判定</string>
+    <string name="agent_script_judge_hint_protection_off">需先开启 VorteX 防护</string>
+    <string name="agent_script_judge_hint_model_missing">请先在 Termux Agent 中配置模型</string>
+    <string name="agent_script_judge_enabled_summary">已启用：执行前由 Agent 判定，超时后回退到本地检测</string>
+    <string name="agent_script_judge_history_title">Agent 判定历史</string>
+    <string name="agent_script_judge_history_empty">暂无判定记录</string>
+    <string name="agent_script_judge_history_count">共 %1$d 条，仅包含经 Agent 判定的脚本</string>
+    <string name="agent_script_judge_history_dialog_summary">共 %1$d 条，显示最近记录</string>
+    <string name="agent_script_judge_clear_history">清空历史</string>
+    <string name="agent_script_judge_danger">危险</string>
+    <string name="agent_script_judge_safe">安全</string>
+    <string name="sandbox_preparing">正在准备沙箱…</string>
+    <string name="sandbox_closing">正在关闭沙箱…</string>
+    <string name="sandbox_requires_master">请先开启 VorteX 沙箱</string>
+    <string name="reset_runtime_env_title_aborted">重置运行环境：清除未开始</string>
+    <string name="reset_runtime_env_title_manual">重置运行环境：需手动清除</string>
+    <string name="qemu_vnc_title">QEMU with VNC</string>
+    <string name="qemu_vnc_desc">在 Termux 中通过 VNC 运行虚拟机，支持创建、导入磁盘，可自定义 CPU、内存、光驱、共享目录与启动顺序</string>
+    <string name="debian_qemu_title">Debian QEMU</string>
+    <string name="debian_qemu_desc">在 Termux 的 QEMU 中安装 Debian Linux 稳定版，支持 Docker</string>
+    <string name="ubuntu_container_title">Ubuntu 容器</string>
+    <string name="ubuntu_container_desc">安装 Ubuntu Linux 容器（PRoot），为 QEMU 及其他服务提供运行环境</string>
+    <string name="qemu_install_title">QEMU 安装</string>
+    <string name="qemu_install_desc">在 Linux 容器中安装 QEMU 虚拟化套件</string>
+    <string name="resource_header_title">扩展 Termux 的能力</string>
+    <string name="execute_in_new_session">在新会话执行</string>
+    <string name="execute_in_tmux_session">在 tmux 会话执行</string>
+    <string name="execute_in_running_session">在运行中的会话内执行</string>
+    <string name="container_install_required">请先在功能中心安装 Ubuntu 容器</string>
+    <string name="copied_to_clipboard">指令已复制到剪贴板</string>
+    <string name="action_configure">配置</string>
 </resources>

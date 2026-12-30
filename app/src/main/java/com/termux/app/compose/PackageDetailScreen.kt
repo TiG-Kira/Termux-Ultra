@@ -764,7 +764,7 @@ fun PackageDetailScreen(
                             text = if (cascade.isEmpty()) {
                                 "确定要卸载 $self 吗？此操作不可撤销。"
                             } else {
-                                "确定要卸载 $self 吗？此操作将连带卸载 ${cascade.size} 个反向依赖包，极可能影响 Termux 环境的稳定性，请慎重决断！"
+                                "确定卸载 $self 吗？此操作将一并卸载 ${cascade.size} 个反向依赖包，可能影响 Termux 环境稳定性，请谨慎操作。"
                             },
                             fontSize = KiType.body,
                             color = colorScheme.onSurface,
@@ -818,7 +818,7 @@ fun PackageDetailScreen(
                             ) {
                                 Column {
                                     Text(
-                                        text = "⚠️ 严重警告：将卸载软件包管理的核心组件！",
+                                        text = "警告：将卸载软件包管理核心组件",
                                         fontSize = KiType.label,
                                         color = kiStatusColor(KiStatus.Danger),
                                         fontWeight = FontWeight.SemiBold,
@@ -826,7 +826,7 @@ fun PackageDetailScreen(
                                     )
                                     Spacer(Modifier.height(KiSpace.sm))
                                     Text(
-                                        text = "此次卸载将移除以下关键包，软件包管理功能依赖它们才能正常运行：",
+                                        text = "此次卸载将移除以下关键包，软件包管理依赖它们才能正常运行：",
                                         fontSize = KiType.label,
                                         color = colorScheme.onSurface.copy(alpha = 0.85f),
                                         lineHeight = 18.sp
@@ -842,7 +842,7 @@ fun PackageDetailScreen(
                                     }
                                     Spacer(Modifier.height(KiSpace.sm))
                                     Text(
-                                        text = "卸载后，软件包管理功能将无法使用，直到 apt 链路被手动恢复（重新安装上述包或重装 Termux）。请务必确认！",
+                                        text = "卸载后软件包管理将不可用，需重新安装上述软件包或重装 Termux 才能恢复 apt 链路。",
                                         fontSize = KiType.label,
                                         color = kiStatusColor(KiStatus.Danger),
                                         lineHeight = 18.sp
@@ -895,8 +895,8 @@ fun PackageDetailScreen(
                 if (allRemovePkgs.isNotEmpty()) {
                     OverlayDialog(
                         show = showConflictConfirm,
-                        title = if (criticalHits.isNotEmpty()) "⚠ 严重警告：将卸载软件包管理核心组件"
-                                else "⚠ 严重警告：将卸载多个软件包",
+                        title = if (criticalHits.isNotEmpty()) "警告：将卸载软件包管理核心组件"
+                                else "警告：将卸载多个软件包",
                         summary = "",
                         onDismissRequest = { showConflictConfirm = false },
                         content = {
@@ -904,9 +904,9 @@ fun PackageDetailScreen(
                                 // 顶部简短警示语
                                 Text(
                                     text = if (criticalHits.isNotEmpty()) {
-                                        "${if (upgradeMode) "升级" else "安装"} ${pkg.name} 将强制卸载软件包管理的核心组件！此操作不可撤销，卸载后软件包管理功能将无法使用，直到 apt 链路被手动恢复。"
+                                        "${if (upgradeMode) "升级" else "安装"} ${pkg.name} 将强制卸载软件包管理核心组件。此操作不可撤销，卸载后软件包管理将不可用，需手动恢复 apt 链路。"
                                     } else {
-                                        "${if (upgradeMode) "升级" else "安装"} ${pkg.name} 将强制卸载以下已安装的软件包，此操作不可撤销且极可能破坏 Termux 环境的稳定性！"
+                                        "${if (upgradeMode) "升级" else "安装"} ${pkg.name} 将强制卸载以下已安装软件包。此操作不可撤销，并可能影响 Termux 环境稳定性。"
                                     },
                                     fontSize = KiType.body,
                                     color = colorScheme.onSurface,
@@ -1028,7 +1028,7 @@ fun PackageDetailScreen(
                                     ) {
                                         Column {
                                             Text(
-                                                text = "⚠️ 严重警告：将卸载软件包管理的核心组件！",
+                                                text = "警告：将卸载软件包管理核心组件",
                                                 fontSize = KiType.label,
                                                 color = kiStatusColor(KiStatus.Danger),
                                                 fontWeight = FontWeight.SemiBold,
@@ -1036,7 +1036,7 @@ fun PackageDetailScreen(
                                             )
                                             Spacer(Modifier.height(KiSpace.sm))
                                             Text(
-                                                text = "此次${if (upgradeMode) "升级" else "安装"}将连带移除以下关键包，软件包管理功能依赖它们才能正常运行：",
+                                                text = "此次${if (upgradeMode) "升级" else "安装"}将连带移除以下关键包，软件包管理依赖它们才能正常运行：",
                                                 fontSize = KiType.label,
                                                 color = colorScheme.onSurface.copy(alpha = 0.85f),
                                                 lineHeight = 18.sp
@@ -1052,7 +1052,7 @@ fun PackageDetailScreen(
                                             }
                                             Spacer(Modifier.height(KiSpace.sm))
                                             Text(
-                                                text = "${if (upgradeMode) "升级" else "安装"}完成后，软件包管理功能将无法使用，直到 apt 链路被手动恢复（重新安装上述包或重装 Termux）。请务必确认！",
+                                                text = "${if (upgradeMode) "升级" else "安装"}完成后软件包管理将不可用，需重新安装上述包或重装 Termux 以恢复 apt 链路。",
                                                 fontSize = KiType.label,
                                                 color = kiStatusColor(KiStatus.Danger),
                                                 lineHeight = 18.sp
@@ -1075,9 +1075,9 @@ fun PackageDetailScreen(
                                 ) {
                                     Text(
                                         text = if (criticalHits.isNotEmpty())
-                                            "强烈建议取消${if (upgradeMode) "升级" else "安装"}！软件包管理核心组件一旦被移除，恢复难度大、耗时长。请仔细评估后果后再操作。"
+                                            "建议取消${if (upgradeMode) "升级" else "安装"}：核心组件被移除后恢复较困难，请确认后再继续。"
                                         else
-                                            "建议先取消${if (upgradeMode) "升级" else "安装"}，在终端中执行 pkg install ${pkg.name} 仔细审阅 apt 的输出，确认无误后再操作。",
+                                            "建议先取消${if (upgradeMode) "升级" else "安装"}，在终端执行 pkg install ${pkg.name} 并核对 apt 输出后再继续。",
                                         fontSize = KiType.label,
                                         color = kiStatusColor(KiStatus.Danger),
                                         fontWeight = FontWeight.Medium,
@@ -1159,8 +1159,8 @@ private fun PackageInstallStatusCard(
         else -> if (upgradeMode) "已准备好升级" else "已准备好安装"
     }
     val desc = when {
-        hardBlock -> if (upgradeMode) "$pkgName 有依赖或冲突项无法满足，暂无法升级，请检查"
-                     else "$pkgName 有依赖或冲突项无法满足，请检查"
+        hardBlock -> if (upgradeMode) "$pkgName 存在无法满足的依赖或冲突，暂无法升级，请检查"
+                     else "$pkgName 存在无法满足的依赖或冲突，请检查"
         needsConflictWarn -> buildString {
             append(pkgName)
             append(if (upgradeMode) " 可升级，但 apt 将移除 " else " 可安装，但 apt 将移除 ")
@@ -1177,10 +1177,10 @@ private fun PackageInstallStatusCard(
                 }
                 append("）")
             }
-            append("，极可能影响 Termux 稳定性，点击${if (upgradeMode) "升级" else "安装"}按钮前请仔细审阅")
+            append("，可能影响 Termux 稳定性，请核对后继续")
         }
-        else -> if (upgradeMode) "点击升级按钮开始升级$pkgName，如有需要的依赖也将一并升级"
-                else "点击安装按钮开始安装$pkgName，如有需要的依赖也将一并安装"
+        else -> if (upgradeMode) "点击升级将更新 $pkgName 及其所需依赖"
+                else "点击安装将安装 $pkgName 及其所需依赖"
     }
 
     Card(modifier = Modifier.fillMaxWidth()) {

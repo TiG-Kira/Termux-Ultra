@@ -83,7 +83,7 @@ fun ResourcesScreen(
         topBar = {
             GlassTopAppBar(
                 progressiveBlur = LocalGlassProgressiveBlur.current,
-                title = "功能中心",
+                title = stringResource(R.string.resources_center),
                 backdrop = glassPage.backdrop,
                 navigationIcon = {
                     if (showBackButton) {
@@ -121,7 +121,7 @@ fun ResourcesScreen(
 
                 item {
                     SmallTitle(
-                        text = "快速入口",
+                        text = stringResource(R.string.resource_quick_entry),
                         modifier = Modifier.padding(top = KiSpace.md)
                     )
                 }
@@ -134,8 +134,8 @@ fun ResourcesScreen(
                         horizontalArrangement = Arrangement.spacedBy(KiSpace.gutter)
                     ) {
                         EntryCard(
-                            title = "实用功能中心",
-                            subtitle = "官方维护",
+                            title = stringResource(R.string.utility_center),
+                            subtitle = stringResource(R.string.official_maintained_short),
                             iconRes = R.drawable.ic_server,
                             iconBackground = MiuixTheme.colorScheme.primary.copy(alpha = 0.15f),
                             iconTint = MiuixTheme.colorScheme.primary,
@@ -147,8 +147,8 @@ fun ResourcesScreen(
                             modifier = Modifier.weight(1f)
                         )
                         EntryCard(
-                            title = "第三方资源中心",
-                            subtitle = "社区资源",
+                            title = stringResource(R.string.third_party_center),
+                            subtitle = stringResource(R.string.third_party_maintained_short),
                             iconRes = R.drawable.ic_code,
                             iconBackground = Color(0xFF7C4DFF).copy(alpha = 0.15f),
                             iconTint = Color(0xFF7C4DFF),
@@ -164,8 +164,8 @@ fun ResourcesScreen(
 
                 item {
                     EntryCard(
-                        title = "插件中心",
-                        subtitle = "扩展 Termux Ultra 功能的插件系统",
+                        title = stringResource(R.string.plugin_center),
+                        subtitle = stringResource(R.string.plugin_center_desc),
                         iconRes = R.drawable.ic_extension,
                         iconBackground = Color(0xFF00BCD4).copy(alpha = 0.15f),
                         iconTint = Color(0xFF00BCD4),
@@ -181,7 +181,7 @@ fun ResourcesScreen(
                 }
 
                 item {
-                    SmallTitle(text = "使用提示")
+                    SmallTitle(text = stringResource(R.string.resource_tips))
                 }
 
                 item {
@@ -319,7 +319,7 @@ fun ResourceCard(
                                 color = MiuixTheme.colorScheme.surfaceVariant
                             )
                         ) {
-                            Text(text = "说明", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                            Text(text = stringResource(R.string.view_reference), fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                         }
                     }
 
@@ -328,9 +328,9 @@ fun ResourceCard(
                             onClick = {
                                 if (isFeatureDisabled) { showDisabledDialog {}; return@Button }
                                 val clipboard = context.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
-                                val clip = android.content.ClipData.newPlainText("执行指令", item.scriptUrl)
+                                val clip = android.content.ClipData.newPlainText(context.getString(R.string.execute_resource), item.scriptUrl)
                                 clipboard.setPrimaryClip(clip)
-                                SnackbarHelper.show(context, "指令已复制到剪贴板", Snackbar.LENGTH_SHORT)
+                                SnackbarHelper.show(context, context.getString(R.string.copy_to_clipboard_toast), Snackbar.LENGTH_SHORT)
                             },
                             modifier = Modifier.clip(RoundedCornerShape(KiRadius.xs)),
                             colors = ButtonDefaults.buttonColors(
@@ -339,16 +339,16 @@ fun ResourceCard(
                         ) {
                             Icon(
                                 painter = painterResource(R.drawable.ic_copy),
-                                contentDescription = "复制指令",
+                                contentDescription = stringResource(R.string.copy_resource),
                                 modifier = Modifier.size(16.dp),
                                 tint = if (isFeatureDisabled) disabledTextColor else Color.White
                             )
-                            Text(text = "复制指令", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
+                            Text(text = stringResource(R.string.copy_resource), fontSize = KiType.label, fontWeight = FontWeight.Bold, color = if (isFeatureDisabled) disabledTextColor else Color.White)
                         }
                     } else {
                         val isConfigType = item.type == "qemu_on_vnc"
                         val isMsdosType = item.type == "msdos_emulator"
-                        val buttonText = if (isExpanded) "收起" else if (isConfigType) "配置" else if (isMsdosType) "进入" else "执行"
+                        val buttonText = if (isExpanded) stringResource(R.string.collapse) else if (isConfigType) stringResource(R.string.action_configure) else if (isMsdosType) stringResource(R.string.enter) else stringResource(R.string.execute_resource)
                         Button(
                             onClick = {
                                 if (isFeatureDisabled) { showDisabledDialog { onToggleExpand() }; return@Button }
@@ -380,7 +380,7 @@ fun ResourceCard(
                         .padding(12.dp)
                 ) {
                     Text(
-                        text = "选择执行方式",
+                        text = stringResource(R.string.select_execution_method),
                         style = TextStyle(
                             fontSize = KiType.body,
                             fontWeight = FontWeight.Bold,
@@ -399,7 +399,7 @@ fun ResourceCard(
                             if (!runScript.exists() || !rootfsBash.exists()) {
                                 SnackbarHelper.show(
                                     context,
-                                    "请先安装 Ubuntu 容器！请到资源页点击\"Ubuntu 容器安装\"",
+                                    context.getString(R.string.container_install_required),
                                     Snackbar.LENGTH_LONG
                                 )
                                 return
@@ -420,11 +420,11 @@ fun ResourceCard(
                     ) {
                         Icon(
                             painter = painterResource(R.drawable.ic_terminal),
-                            contentDescription = "新会话",
+                            contentDescription = stringResource(R.string.action_new_session),
                             modifier = Modifier.size(18.dp),
                             tint = Color.White
                         )
-                        Text(text = "在新会话执行", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = Color.White)
+                        Text(text = stringResource(R.string.execute_in_new_session), fontSize = KiType.label, fontWeight = FontWeight.Bold, color = Color.White)
                     }
 
                     if (canUseTmux) {
@@ -444,13 +444,13 @@ fun ResourceCard(
                                 modifier = Modifier.size(18.dp),
                                 tint = onSurfaceColor
                             )
-                            Text(text = "在新会话执行 (tmux)", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                            Text(text = stringResource(R.string.execute_in_tmux_session), fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                         }
                     }
 
                     if (hasRunningSessions) {
                         Text(
-                            text = "在运行的会话内执行:",
+                            text = stringResource(R.string.execute_in_running_session),
                             style = TextStyle(
                                 fontSize = KiType.label,
                                 fontWeight = FontWeight.Bold,
@@ -478,7 +478,7 @@ fun ResourceCard(
                                         modifier = Modifier.size(18.dp),
                                         tint = onSurfaceColor
                                     )
-                                    Text(text = "复制到 \"${session.name}\"", fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
+                                    Text(text = stringResource(R.string.copy_to_session, session.name), fontSize = KiType.label, fontWeight = FontWeight.Bold, color = onSurfaceColor)
                                 }
                             }
                         }
@@ -713,7 +713,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(4.dp))
             Text(
-                text = "探索 Termux 的新可能",
+                text = stringResource(R.string.resource_header_title),
                 style = TextStyle(
                     fontSize = 22.sp,
                     fontWeight = FontWeight.Bold,
@@ -722,7 +722,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
             )
             Spacer(Modifier.height(10.dp))
             Text(
-                text = "汇集官方维护工具与第三方脚本资源，按需选择，安全使用。",
+                text = stringResource(R.string.resource_center_welcome_desc),
                 style = TextStyle(
                     fontSize = KiType.body,
                     fontWeight = FontWeight.Medium,
@@ -789,7 +789,7 @@ fun EntryCard(
             Spacer(Modifier.height(12.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
-                    text = "进入",
+                    text = stringResource(R.string.enter),
                     style = TextStyle(
                         fontSize = KiType.label,
                         fontWeight = FontWeight.SemiBold,
@@ -835,7 +835,7 @@ fun WarningNoteCard(modifier: Modifier = Modifier) {
                 )
             }
             Text(
-                text = "实用功能中心的功能由 Termux Ultra 官方维护；第三方资源中心的脚本由第三方开发者维护，使用前请自行评估安全性。",
+                text = stringResource(R.string.resource_center_warning),
                 style = TextStyle(
                     fontSize = KiType.label,
                     lineHeight = 20.sp,
