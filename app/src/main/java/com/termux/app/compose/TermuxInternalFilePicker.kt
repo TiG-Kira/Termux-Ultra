@@ -170,7 +170,7 @@ fun TermuxInternalFilePicker(
                         contentAlignment = Alignment.Center
                     ) {
                         Text(
-                            text = "加载中...",
+                            text = "加载中…",
                             fontSize = KiType.label,
                             color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                         )
@@ -286,7 +286,7 @@ fun TermuxInternalFilePicker(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             androidx.compose.material3.Text(
-                                text = "当前: ${toDisplayPath(currentDir)}",
+                                text = "当前：${toDisplayPath(currentDir)}",
                                 fontSize = 11.sp,
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
                                 maxLines = 1
@@ -294,7 +294,7 @@ fun TermuxInternalFilePicker(
                         }
                         Spacer(modifier = Modifier.width(8.dp))
                         TextButton(
-                            text = "确认此目录",
+                            text = "选择此目录",
                             onClick = { onFileSelected(toSavedPath(currentDir)) }
                         )
                     }

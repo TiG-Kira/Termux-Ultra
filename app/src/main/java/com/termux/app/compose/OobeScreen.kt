@@ -671,7 +671,7 @@ private fun OobeEulaPage(
         )
         Spacer(modifier = Modifier.height(6.dp))
         Text(
-            text = "请仔细阅读以下条款，继续使用即表示您同意受其约束。",
+            text = "请阅读以下条款，继续使用即表示同意受其约束。",
             style = TextStyle(
                 fontSize = KiType.body,
                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -700,7 +700,7 @@ private fun OobeEulaPage(
                         )
                         Spacer(modifier = Modifier.width(12.dp))
                         Text(
-                            text = "在使用 Termux Ultra 前，您必须阅读并同意我们的用户协议和隐私政策。我们将依法保护您的个人信息。",
+                            text = "使用 Termux Ultra 前，请阅读并同意用户协议与隐私政策。",
                             style = TextStyle(
                                 fontSize = KiType.body,
                                 color = MiuixTheme.colorScheme.onSurface
@@ -722,7 +722,7 @@ private fun OobeEulaPage(
             )
             Spacer(modifier = Modifier.height(4.dp))
             Text(
-                text = "最后修改: $eulaLastModified",
+                text = "最后修改：$eulaLastModified",
                 style = TextStyle(
                     fontSize = KiType.label,
                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary
@@ -863,7 +863,7 @@ private fun Gpl3Summary() {
         "本软件包含的部分组件采用 GNU General Public License v3.0 许可发布。以下是 GPL-3.0 的核心要点摘要（非法律条文）：",
         "",
         "• 您可以以任何目的运行该程序。",
-        "• 您可以复制并分发明程序的原始代码或修改后的代码。",
+        "• 您可以复制并分发本程序的原始代码或修改后的代码。",
         "• 分发时，您必须向接收者提供源代码，或提供书面要约以提供源代码。",
         "• 分发的程序必须同样采用 GPL-3.0 许可。",
         "• 分发时不得附加额外的限制或技术手段阻止他人行使上述权利。",
@@ -1005,7 +1005,7 @@ private fun OobePermissionPage(
                         CircularProgressIndicator(size = 40.dp)
                         Spacer(modifier = Modifier.height(16.dp))
                         Text(
-                            text = "正在读取权限状态...",
+                            text = "正在读取权限状态…",
                             style = TextStyle(fontSize = KiType.body, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
@@ -1352,7 +1352,7 @@ private fun OobeInstallPage(
                                         )
                                         Spacer(modifier = Modifier.width(8.dp))
                                         Text(
-                                            text = "若多次超时，可在浏览器打开下方下载页手动下载对应架构的 bootstrap，再选择「从本地安装」。",
+                                            text = "若在线安装超时，可在浏览器打开下方下载页，下载对应架构的 bootstrap 后选择「从本地安装」。",
                                             style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                                         )
                                     }
@@ -1368,7 +1368,7 @@ private fun OobeInstallPage(
                         CircularProgressIndicator(size = 56.dp)
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            text = "正在下载终端运行环境...",
+                            text = "正在下载终端运行环境…",
                             style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1385,7 +1385,7 @@ private fun OobeInstallPage(
                         CircularProgressIndicator(size = 56.dp)
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            text = "正在安装终端运行环境...",
+                            text = "正在安装终端运行环境…",
                             style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1402,7 +1402,7 @@ private fun OobeInstallPage(
                         CircularProgressIndicator(size = 56.dp)
                         Spacer(modifier = Modifier.height(24.dp))
                         Text(
-                            text = "正在配置终端环境...",
+                            text = "正在配置终端环境…",
                             style = TextStyle(fontSize = KiType.heading, fontWeight = FontWeight.Medium, color = MiuixTheme.colorScheme.onSurface)
                         )
                         Spacer(modifier = Modifier.height(8.dp))
@@ -1490,7 +1490,7 @@ private fun OobeInstallPage(
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                     Button(onClick = {}, enabled = false, modifier = Modifier.fillMaxWidth(),
                     colors = ButtonDefaults.buttonColors(color = MiuixTheme.colorScheme.primary)) {
-                        Text(text = "正在配置...", fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f))
+                        Text(text = "正在配置…", fontWeight = FontWeight.Bold, color = Color.White.copy(alpha = 0.6f))
                     }
                 }
             }
@@ -1523,7 +1523,7 @@ private fun OobeInstallPage(
             onDismissUntrustedSource()
         },
         title = "确认 Bootstrap 来源",
-        summary = "所选 bootstrap 与官方发布包的 SHA-256 校验不一致。\n\n如果这是你自行修改或第三方提供的包，请先确认其来源可信 —— 安装来自未知来源的运行环境存在安全风险。\n\n是否确认来源可信并继续安装？",
+        summary = "所选 bootstrap 与官方发布包的 SHA-256 校验值不一致。若为自行修改或第三方提供的包，请确认来源可信；安装来源不明的运行环境存在安全风险。是否继续安装？",
         content = {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -1654,7 +1654,7 @@ private fun DownloadPageHint(url: String, onOpen: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(6.dp))
             Text(
-                text = "在线安装超时？可在此手动下载对应架构的 bootstrap，再用「从本地安装」。",
+                text = "若在线安装超时，可在此手动下载对应架构的 bootstrap 后选择「从本地安装」。",
                 style = TextStyle(fontSize = KiType.label, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
             )
             Spacer(modifier = Modifier.height(8.dp))

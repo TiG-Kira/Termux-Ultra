@@ -185,27 +185,27 @@ data class ResourceAction(
 
 // Available resource actions list
 object ResourceActions {
-    fun getUtilityCenterActions(): List<ResourceAction> = listOf(
+    fun getUtilityCenterActions(context: Context): List<ResourceAction> = listOf(
         ResourceAction(
             id = "msdos_emulator",
-            name = "MS-DOS 模拟器",
-            description = "在 QEMU 中运行开源 MS-DOS 4.00，支持控制台与 VNC",
+            name = context.getString(R.string.msdos_title),
+            description = context.getString(R.string.msdos_entry_desc),
             category = ResourceActionCategory.UTILITY_CENTER,
             iconRes = R.drawable.ic_terminal,
             type = "msdos_emulator"
         ),
         ResourceAction(
             id = "qemu_vnc",
-            name = "QEMU with VNC",
-            description = "在 Termux 中通过 VNC 运行虚拟机",
+            name = context.getString(R.string.qemu_vnc_title),
+            description = context.getString(R.string.qemu_vnc_desc),
             category = ResourceActionCategory.UTILITY_CENTER,
             iconRes = R.drawable.ic_server,
             type = "qemu_on_vnc"
         ),
         ResourceAction(
             id = "debian_qemu",
-            name = "Debian QEMU",
-            description = "在 QEMU 中安装 Debian Linux",
+            name = context.getString(R.string.debian_qemu_title),
+            description = context.getString(R.string.debian_qemu_desc),
             category = ResourceActionCategory.UTILITY_CENTER,
             script = "debian_qemu",
             iconRes = R.drawable.ic_server,
@@ -213,8 +213,8 @@ object ResourceActions {
         ),
         ResourceAction(
             id = "ubuntu_container",
-            name = "Ubuntu 容器",
-            description = "安装 Ubuntu Linux 容器（PRoot）",
+            name = context.getString(R.string.ubuntu_container_title),
+            description = context.getString(R.string.ubuntu_container_desc),
             category = ResourceActionCategory.UTILITY_CENTER,
             script = "install_debian_container",
             iconRes = R.drawable.ic_ubuntu,
@@ -223,15 +223,15 @@ object ResourceActions {
         ResourceAction(
             id = "tmux",
             name = "tmux",
-            description = "后台执行任务，防止终端关闭导致进程结束",
+            description = context.getString(R.string.tmux_resource_description),
             category = ResourceActionCategory.UTILITY_CENTER,
             script = "pkg install tmux -y",
             iconRes = R.drawable.ic_terminal
         ),
         ResourceAction(
             id = "qemu_install",
-            name = "QEMU 安装",
-            description = "在 Linux 容器内安装 QEMU 虚拟机套件",
+            name = context.getString(R.string.qemu_install_title),
+            description = context.getString(R.string.qemu_install_desc),
             category = ResourceActionCategory.UTILITY_CENTER,
             script = "install_qemu",
             iconRes = R.drawable.ic_server,
@@ -266,7 +266,7 @@ object ResourceActions {
     }
     
     fun getAllActions(context: Context): List<ResourceAction> {
-        return getUtilityCenterActions() + getThirdPartyActions(context)
+        return getUtilityCenterActions(context) + getThirdPartyActions(context)
     }
     
     fun getActionById(context: Context, id: String): ResourceAction? {
@@ -1123,7 +1123,7 @@ private fun TipsAgentCard(
                     )
                 } else when {
                     serviceStatus == ServiceStatus.WAKE_LOCK_ACTIVE -> Triple(
-                        kiStatusColor(KiStatus.Success), Icons.Rounded.Lock, "唤醒锁开启"
+                        kiStatusColor(KiStatus.Success), Icons.Rounded.Lock, "唤醒锁已开启"
                     )
                     serviceStatus == ServiceStatus.SERVICE_STOPPED -> Triple(
                         kiStatusColor(KiStatus.Danger), Icons.Rounded.ErrorOutline, "未运行"
@@ -1132,7 +1132,7 @@ private fun TipsAgentCard(
                         kiStatusColor(KiStatus.Success), Icons.Rounded.CheckCircleOutline, stringResource(R.string.overview_running)
                     )
                     else -> Triple(
-                        kiStatusColor(KiStatus.Warning), Icons.Rounded.Warning, "待启动"
+                        kiStatusColor(KiStatus.Warning), Icons.Rounded.Warning, "尚未启动"
                     )
                 }
 
@@ -1420,10 +1420,10 @@ private fun QuickEntryButton(
 }
 
 private fun formatUptime(seconds: Long): String {
-    if (seconds <= 0) return "已运行 0m"
+    if (seconds <= 0) return "已运行 0 分钟"
     val h = seconds / 3600
     val m = (seconds % 3600) / 60
-    return if (h > 0) "已运行 ${h}h ${m}m" else "已运行 ${m}m"
+    return if (h > 0) "已运行 ${h} 小时 ${m} 分钟" else "已运行 ${m} 分钟"
 }
 
 @Composable
@@ -2205,7 +2205,6 @@ private fun SessionsCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -2324,8 +2323,7 @@ private fun CpuMonitorCard(
         ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+                .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -2411,8 +2409,7 @@ private fun GpuMonitorCard(
         ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+                .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -2518,8 +2515,7 @@ fun MemoryMonitorCard(
         ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(16.dp),
+                .fillMaxSize(),
             verticalArrangement = Arrangement.SpaceBetween
         ) {
             Row(
@@ -2692,7 +2688,6 @@ fun ProcessListCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(16.dp)
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -3248,6 +3243,7 @@ private fun NoticeBoardCard(
         }
         val briefText = cachedBrief ?: when (noticeState) {
             NoticeBoardState.Loading -> stringResource(R.string.notice_board_loading)
+            NoticeBoardState.Failed -> stringResource(R.string.notice_board_failed)
             else -> stringResource(R.string.notice_board_empty)
         }
         if (isWide) {
@@ -4138,7 +4134,7 @@ private fun ResourceActionSelectionDialog(
     onActionSelected: (String) -> Unit,
     onDismiss: () -> Unit
 ) {
-    val utilityActions = remember { ResourceActions.getUtilityCenterActions() }
+    val utilityActions = remember(context) { ResourceActions.getUtilityCenterActions(context) }
     val thirdPartyActions = remember { ResourceActions.getThirdPartyActions(context) }
     var selectedTab by remember { mutableStateOf(0) }
     

@@ -287,7 +287,7 @@ fun TextEditorScreen(
                         ) {
                             if (textFieldState.text.isEmpty()) {
                                 Text(
-                                    text = "在此输入...",
+                                    text = "在此输入…",
                                     fontSize = KiType.body,
                                     color = MiuixTheme.colorScheme.onSurfaceVariantSummary.copy(alpha = 0.5f),
                                     fontFamily = FontFamily.Monospace,
@@ -403,7 +403,7 @@ fun TextEditorScreen(
                     pendingExitAfterSave = false
                 },
                 title = "保存文件",
-                summary = "保存到: $pickedDir",
+                summary = "保存到：$pickedDir",
                 content = {
                     androidx.compose.material3.OutlinedTextField(
                         value = fileNameInput,
@@ -467,9 +467,9 @@ private fun FilePermissionDialog(file: File, onDismiss: () -> Unit) {
         summary = file.absolutePath,
         content = {
             Column(verticalArrangement = Arrangement.spacedBy(KiSpace.xs)) {
-                PermissionRow("可读 (r)", readable) { readable = it }
-                PermissionRow("可写 (w)", writable) { writable = it }
-                PermissionRow("可执行 (x)", executable) { executable = it }
+                PermissionRow("可读（r）", readable) { readable = it }
+                PermissionRow("可写（w）", writable) { writable = it }
+                PermissionRow("可执行（x）", executable) { executable = it }
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()

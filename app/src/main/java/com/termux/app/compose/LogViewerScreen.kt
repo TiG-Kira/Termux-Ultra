@@ -157,7 +157,7 @@ fun LogViewerScreen(
                             value = searchQuery,
                             onValueChange = { searchQuery = it },
                             modifier = Modifier.fillMaxWidth(),
-                            label = "搜索日志内容或标签...",
+                            label = "搜索日志内容或标签…",
                             useLabelAsPlaceholder = true,
                             singleLine = true
                         )

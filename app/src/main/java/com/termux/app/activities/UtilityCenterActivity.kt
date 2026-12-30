@@ -83,8 +83,8 @@ class UtilityCenterActivity : ComponentActivity() {
                             type = "msdos_emulator"
                         ),
                         ResourceItem(
-                            title = "QEMU with VNC",
-                            description = "在 Termux 中通过 VNC 运行虚拟机，支持创建/导入磁盘，支持自定义 CPU、内存、CD-ROM、共享目录、引导顺序等",
+                            title = getString(R.string.qemu_vnc_title),
+                            description = getString(R.string.qemu_vnc_desc),
                             url = "",
                             scriptUrl = "",
                             iconRes = R.drawable.ic_server,
@@ -92,8 +92,8 @@ class UtilityCenterActivity : ComponentActivity() {
                             requiredFeature = ApiCompat.Feature.QEMU_VM_MANAGER
                         ),
                         ResourceItem(
-                            title = "Debian QEMU",
-                            description = "在 Termux 的 QEMU 中安装 Debian Linux 稳定发行版，支持 Docker",
+                            title = getString(R.string.debian_qemu_title),
+                            description = getString(R.string.debian_qemu_desc),
                             url = "",
                             scriptUrl = "debian_qemu",
                             iconRes = R.drawable.ic_server,
@@ -102,8 +102,8 @@ class UtilityCenterActivity : ComponentActivity() {
                             requiredFeature = ApiCompat.Feature.DEBIAN_QEMU
                         ),
                         ResourceItem(
-                            title = "Ubuntu 容器安装",
-                            description = "安装 Ubuntu Linux 容器（PRoot），为 QEMU 和其他服务提供运行环境",
+                            title = getString(R.string.ubuntu_container_title),
+                            description = getString(R.string.ubuntu_container_desc),
                             url = "",
                             scriptUrl = "install_debian_container",
                             iconRes = R.drawable.ic_ubuntu,
@@ -111,7 +111,7 @@ class UtilityCenterActivity : ComponentActivity() {
                         ),
                         ResourceItem(
                             title = "tmux",
-                            description = "在 tmux 中后台执行任务，防止终端关闭导致进程结束",
+                            description = getString(R.string.tmux_resource_description),
                             url = "tmux_help",
                             scriptUrl = "pkg install tmux -y",
                             iconRes = R.drawable.ic_terminal,
@@ -119,8 +119,8 @@ class UtilityCenterActivity : ComponentActivity() {
                             hasHelp = true
                         ),
                         ResourceItem(
-                            title = "QEMU 安装",
-                            description = "在 Linux 容器内安装 QEMU 虚拟机套件",
+                            title = getString(R.string.qemu_install_title),
+                            description = getString(R.string.qemu_install_desc),
                             url = "",
                             scriptUrl = "install_qemu",
                             iconRes = R.drawable.ic_server,

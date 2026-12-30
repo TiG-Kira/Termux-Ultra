@@ -1186,7 +1186,7 @@ fun PackageManagerScreen(
         // —— 入口 apt 可用性检测 + 兜底恢复 ——
         if (!PkgRepo.isAptAvailable(context)) {
             aptRecoveryStep = 0
-            aptRecoveryLog = "apt / pkg / dpkg 链路检测失败，正在尝试自动恢复 ..."
+            aptRecoveryLog = "apt / pkg / dpkg 检测失败，正在尝试自动恢复…"
             delay(400) // 给 UI 一帧时间渲染
             aptRecoveryStep = 1
             val (ok, log) = PkgRepo.recoverApt(context)
@@ -1199,7 +1199,7 @@ fun PackageManagerScreen(
                 return@LaunchedEffect
             }
             aptRecoveryStep = null
-            Toast.makeText(context, "apt 已恢复，正在加载软件包列表 ...", Toast.LENGTH_SHORT).show()
+            Toast.makeText(context, "apt 已恢复，正在加载软件包列表…", Toast.LENGTH_SHORT).show()
         }
         installedList = PkgRepo.getInstalled(context)
         upgradableList = PkgRepo.getUpgradable(context)
@@ -1405,7 +1405,7 @@ fun PackageManagerScreen(
 
                     if (searchQuery.isBlank()) {
                         TabRowWithContour(
-                            tabs = listOf("已安装 (${installedList.size})", "未安装"),
+                            tabs = listOf("已安装（${installedList.size}）", "未安装"),
                             selectedTabIndex = selectedTab,
                             onTabSelected = { selectedTab = it },
                             modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = KiSpace.md)
@@ -1509,9 +1509,9 @@ fun PackageManagerScreen(
             else -> "apt 恢复失败"
         },
         summary = when (aptRecoveryStep) {
-            0 -> "正在检测 apt / pkg / dpkg 是否可执行 ..."
-            1 -> "软件包管理依赖 apt 链路，正在尝试自动恢复 ..."
-            else -> "自动恢复失败，请手动干预或重装 Termux 后再试"
+            0 -> "正在检测 apt / pkg / dpkg 是否可用…"
+            1 -> "软件包管理依赖 apt 链路，正在尝试自动恢复…"
+            else -> "自动恢复失败，请手动修复或重装 Termux 后重试"
         },
         onDismissRequest = { if (aptRecoveryStep == 2) onBackPressed() },
         content = {
@@ -1531,7 +1531,7 @@ fun PackageManagerScreen(
                         )
                         Spacer(Modifier.width(KiSpace.lg))
                         Text(
-                            text = "正在处理 ...",
+                            text = "正在处理…",
                             fontSize = KiType.body,
                             color = MiuixTheme.colorScheme.onSurface.copy(alpha = 0.7f)
                         )
@@ -1541,7 +1541,7 @@ fun PackageManagerScreen(
 
                 if (aptRecoveryStep == 2) {
                     Text(
-                        text = "软件包管理功能无法正常运行",
+                        text = "软件包管理无法正常运行",
                         fontSize = KiType.body,
                         fontWeight = FontWeight.SemiBold,
                         color = kiStatusColor(KiStatus.Danger)

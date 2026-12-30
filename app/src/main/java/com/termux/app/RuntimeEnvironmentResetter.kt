@@ -73,7 +73,7 @@ object RuntimeEnvironmentResetter {
 
             try {
                 // ---------- 1. 关闭所有会话（两套会话体系都要清干净） ----------
-                post { listener.onStepUpdate(Step.PREPARING, "正在关闭所有会话...") }
+                post { listener.onStepUpdate(Step.PREPARING, "正在关闭所有会话…") }
                 try {
                     // Java 体系：通过广播通知 TermuxService
                     context.sendBroadcast(Intent("com.termux.kill_sessions"))
@@ -86,7 +86,7 @@ object RuntimeEnvironmentResetter {
                 Thread.sleep(300)
 
                 // ---------- 2. 调用系统清除应用数据 ----------
-                post { listener.onStepUpdate(Step.CLEARING, "正在清除应用数据...") }
+                post { listener.onStepUpdate(Step.CLEARING, "正在清除应用数据…") }
                 val cleared = try {
                     clearApplicationUserData(context)
                 } catch (t: Throwable) {

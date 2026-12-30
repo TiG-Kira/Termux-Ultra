@@ -244,7 +244,7 @@ fun FileManagerScreen(
 
         val notification = NotificationCompat.Builder(context, sftpChannelId)
             .setContentTitle("正在使用 FTP 服务")
-            .setContentText("地址: ftp://$bindAddress:$sftpPort\n点击通知显示 FTP 详情")
+            .setContentText("地址：ftp://$bindAddress:$sftpPort\n点按通知查看详情")
             .setSmallIcon(R.drawable.ic_web)
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .setOngoing(true)
@@ -471,7 +471,7 @@ fun FileManagerScreen(
                         ) {
                             GlassIconButton(onClick = {
                                 showOperationProgress = true
-                                operationProgressText = if (clipboardMode == ClipboardMode.CUT) "移动中..." else "复制中..."
+                                operationProgressText = if (clipboardMode == ClipboardMode.CUT) "正在移动…" else "正在复制…"
                                 operationProgress = 0f
                                 val filesToProcess = clipboardFiles.toList()
                                 val modeAtStart = clipboardMode
@@ -667,7 +667,7 @@ fun FileManagerScreen(
                                 )
                             }
                             Text(
-                                text = "请谨慎操作文件，误操作可能会影响 Termux 容器内以外的文件。",
+                                text = "请谨慎操作文件。误操作可能影响 Termux 容器以外的文件。",
                                 fontSize = KiType.body,
                                 modifier = Modifier.weight(1f),
                                 color = MiuixTheme.colorScheme.onSurface,
@@ -838,7 +838,7 @@ fun FileManagerScreen(
                             Text(
                                 text = if (file.isDirectory) {
                                     val count = file.listFiles()?.size ?: 0
-                                    "${"文件夹"} · $count ${"项"}"
+                                    "文件夹 · $count 项"
                                 } else {
                                     "${getFileTypeDescription(file)} · ${android.text.format.Formatter.formatFileSize(context, file.length())}"
                                 },
@@ -1022,7 +1022,7 @@ fun FileManagerScreen(
                                     )
                                 }
                                 Text(
-                                    text = "请谨慎运行脚本，先查看脚本内是否存在针对设备的危险操作，特别是以 ROOT 权限执行脚本，执行危险脚本有可能导致内核 Panic 或设备无法启动。请记住：能力越大，责任越大。Termux 原作者或 Termux Ultra 开发人员不对用户执行未知脚本造成的软硬件损坏或数据丢失负责。",
+                                    text = "运行前请检查脚本内容，尤其注意涉及 ROOT 权限的操作。危险脚本可能导致内核崩溃或设备无法启动。Termux 原作者与 Termux Ultra 开发者不对执行未知脚本造成的损坏或数据丢失负责。",
                                     fontSize = KiType.label,
                                     color = dialogTextColor,
                                     lineHeight = 18.sp,
@@ -1096,7 +1096,7 @@ fun FileManagerScreen(
                         )
                         Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text(
-                            text = "查看内容 (cat)",
+                            text = "查看内容（cat）",
                             color = dialogTextColor,
                             fontSize = KiType.body
                         )
@@ -1137,7 +1137,7 @@ fun FileManagerScreen(
                         )
                         Spacer(modifier = Modifier.width(KiSpace.xl))
                         Text(
-                            text = "编辑 (vi)",
+                            text = "编辑",
                             color = dialogTextColor,
                             fontSize = KiType.body
                         )
@@ -1296,7 +1296,7 @@ fun FileManagerScreen(
             show = showDeleteDialog,
             onDismissRequest = { showDeleteDialog = false },
             title = "确认删除",
-            summary = "${"确定要删除此项目吗？"} (${selectedFiles.size})",
+            summary = "确定删除所选 ${selectedFiles.size} 项吗？",
             content = {
                 Row(
                     horizontalArrangement = Arrangement.SpaceBetween,
@@ -1313,7 +1313,7 @@ fun FileManagerScreen(
                         onClick = {
                             showDeleteDialog = false
                             showOperationProgress = true
-                            operationProgressText = "删除中..."
+                            operationProgressText = "正在删除…"
                             operationProgress = 0f
                             val filesToDelete = selectedFiles.toList()
                             coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -1397,7 +1397,7 @@ fun FileManagerScreen(
         OverlayDialog(
             show = showNewFolderDialog,
             onDismissRequest = { showNewFolderDialog = false },
-            title = "文件夹",
+            title = "新建文件夹",
             content = {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     TextField(
@@ -1423,7 +1423,7 @@ fun FileManagerScreen(
                             onClick = {
                                 showNewFolderDialog = false
                                 showOperationProgress = true
-                                operationProgressText = "创建文件夹中..."
+                                operationProgressText = "正在创建文件夹…"
                                 operationProgress = 0f
                                 coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                                     val target = safeChildFile(currentPath, newFolderName)
@@ -1435,7 +1435,7 @@ fun FileManagerScreen(
                                         showOperationProgress = false
                                         if (!ok) {
                                             android.widget.Toast.makeText(
-                                                context, "创建文件夹失败：文件名不合法或已存在",
+                                                context, "创建失败：文件名无效或已存在",
                                                 android.widget.Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -1481,7 +1481,7 @@ fun FileManagerScreen(
                             onClick = {
                                 showNewFileDialog = false
                                 showOperationProgress = true
-                                operationProgressText = "创建文件中..."
+                                operationProgressText = "正在创建文件…"
                                 operationProgress = 0f
                                 coroutineScope.launch(kotlinx.coroutines.Dispatchers.IO) {
                                     val target = safeChildFile(currentPath, newFileInputName)
@@ -1493,7 +1493,7 @@ fun FileManagerScreen(
                                         showOperationProgress = false
                                         if (!ok) {
                                             android.widget.Toast.makeText(
-                                                context, "创建文件失败：文件名不合法或已存在",
+                                                context, "创建失败：文件名无效或已存在",
                                                 android.widget.Toast.LENGTH_SHORT
                                             ).show()
                                         }
@@ -1665,9 +1665,10 @@ private fun FileItem(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(KiRadius.md))
             .then(interactionModifier)
-            .background(if (isSelected && isInSelectionMode) MiuixTheme.colorScheme.primary.copy(alpha = 0.08f) else MiuixTheme.colorScheme.surface)
+            .background(if (isSelected && isInSelectionMode) MiuixTheme.colorScheme.primary.copy(alpha = 0.08f) else MiuixTheme.colorScheme.surface),
+        cornerRadius = KiRadius.md,
     ) {
         Row(
             modifier = Modifier.padding(14.dp),

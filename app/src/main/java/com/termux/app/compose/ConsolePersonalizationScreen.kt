@@ -136,7 +136,7 @@ fun ConsolePersonalizationScreen(onBack: () -> Unit) {
                             )
                             OverlayDropdownPreference(
                                 title = stringResource(R.string.editor_tools),
-                                summary = if (editorToolIndex == 0) "内置文本编辑器" else "Vim (终端中)",
+                                summary = if (editorToolIndex == 0) "内置文本编辑器" else "Vim（终端）",
                                 items = listOf("内置", "Vim"),
                                 selectedIndex = editorToolIndex,
                                 onSelectedIndexChange = { idx ->
@@ -147,14 +147,14 @@ fun ConsolePersonalizationScreen(onBack: () -> Unit) {
                             )
                             ArrowPreference(
                                 title = stringResource(R.string.auto_execute_new_session),
-                                summary = if (startupCmdText.isBlank()) "设置每次启动新会话自动运行的指令"
-                                else "已设置：${startupCmdText.take(40)}${if (startupCmdText.length > 40) "..." else ""}",
+                                summary = if (startupCmdText.isBlank()) "设置每次启动新会话时自动执行的命令"
+                                else "已设置：${startupCmdText.take(40)}${if (startupCmdText.length > 40) "…" else ""}",
                                 onClick = { showStartupCmdDialog = true },
                                 startAction = { SettingIcon(Icons.Rounded.Terminal) }
                             )
                             ArrowPreference(
                                 title = stringResource(R.string.edit_welcome_motd),
-                                summary = "编辑 ~/.termux/motd.sh，每次新会话执行，优先于 /usr/etc/motd",
+                                summary = "每新建会话时执行 ~/.termux/motd.sh，优先于 /usr/etc/motd",
                                 onClick = {
                                     ensureMotdScript()
                                     val tool = prefs.getString("editor_tool", "internal") ?: "internal"

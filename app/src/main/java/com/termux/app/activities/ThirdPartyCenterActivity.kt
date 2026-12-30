@@ -193,7 +193,7 @@ class ThirdPartyCenterActivity : ComponentActivity() {
                         val runScript = java.io.File("$containerDir/run.sh")
                         val rootfsBash = java.io.File("$containerDir/rootfs/bin/bash")
                         if (!runScript.exists() || !rootfsBash.exists()) {
-                            SnackbarHelper.show(context, "请先安装 Ubuntu 容器！", Snackbar.LENGTH_LONG)
+                            SnackbarHelper.show(context, context.getString(R.string.need_container_first), Snackbar.LENGTH_LONG)
                             return
                         }
                     }
@@ -206,7 +206,7 @@ class ThirdPartyCenterActivity : ComponentActivity() {
                             val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
                             val clip = ClipData.newPlainText(r.name, r.script)
                             clipboard.setPrimaryClip(clip)
-                            SnackbarHelper.show(context, "指令已复制到剪贴板", Snackbar.LENGTH_SHORT)
+                            SnackbarHelper.show(context, context.getString(R.string.copied_to_clipboard), Snackbar.LENGTH_SHORT)
                         }
                         return
                     }
@@ -912,7 +912,7 @@ private fun ThirdPartyResourceCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "在新会话执行",
+                            text = context.getString(R.string.execute_in_new_session),
                             color = Color.White,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -931,7 +931,7 @@ private fun ThirdPartyResourceCard(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "在 tmux 执行",
+                            text = context.getString(R.string.execute_in_tmux),
                             color = onSurfaceColor,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Bold
@@ -940,7 +940,7 @@ private fun ThirdPartyResourceCard(
 
                     if (hasRunningSessions) {
                         Text(
-                            text = "在运行的会话内执行：",
+                            text = context.getString(R.string.execute_in_running_session),
                             style = TextStyle(
                                 fontSize = 13.sp,
                                 fontWeight = FontWeight.Bold,
