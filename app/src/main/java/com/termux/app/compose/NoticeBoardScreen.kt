@@ -112,6 +112,7 @@ fun NoticeBoardScreen(onBack: () -> Unit) {
                         ) { index, section ->
                             Card(
                                 modifier = Modifier
+                                    .appListItemEntrance(index = index)
                                     .fillMaxWidth()
                                     .padding(top = if (index == 0) KiSpace.md else KiSpace.lg),
                                 cornerRadius = KiRadius.card,

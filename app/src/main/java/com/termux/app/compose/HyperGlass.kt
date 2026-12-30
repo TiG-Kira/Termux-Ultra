@@ -496,7 +496,15 @@ fun HyperGlassCard(
         HyperGlassStyle.Liquid -> 26.dp
         HyperGlassStyle.Default -> DefaultCardCornerRadius
     }
-    Card(modifier = modifier, cornerRadius = cornerRadius) { content() }
+    Card(
+        modifier = modifier.appReveal(
+            delayMillis = 0,
+            initialOffsetY = 10.dp,
+            initialScale = 0.992f,
+            durationMillis = AppMotion.NORMAL + 80,
+        ),
+        cornerRadius = cornerRadius,
+    ) { content() }
 }
 
 /** 与 miuix Card 默认圆角一致的兜底值。 */

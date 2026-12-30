@@ -1,6 +1,5 @@
 package com.termux.app.compose
 
-import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
@@ -630,10 +629,10 @@ private fun LiquidGlassTopBar(
     actions: @Composable RowScope.() -> Unit,
     bottomContent: @Composable () -> Unit,
 ) {
-    // 皮肤淡入跟随折叠时机（vendored GlassMotion.topBarMask 同规格：100ms 线性）。
+    // 皮肤淡入跟随折叠时机：用全局 SoftOut 收尾，替代原来 100ms 线性突进。
     val maskState = animateFloatAsState(
         targetValue = if (contentScrolled) 1f else 0f,
-        animationSpec = tween(durationMillis = 100, easing = LinearEasing),
+        animationSpec = tween(durationMillis = AppMotion.NORMAL, easing = AppMotion.SoftOut),
         label = "liquidTopBarMask",
     )
     // State 对象身份恒定，lambda 不随进度逐帧重建（取景重录旧坑）。

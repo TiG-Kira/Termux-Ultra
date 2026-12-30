@@ -232,7 +232,11 @@ fun RemoteScreen(
                                     animate(
                                         initialValue = 0f,
                                         targetValue = 1f,
-                                        animationSpec = tween(AppMotion.SLOW)
+                                        animationSpec = if (exceeded) {
+                                            tween(AppMotion.SLOW, easing = AppMotion.Push)
+                                        } else {
+                                            AppMotion.gentleSpring<Float>()
+                                        }
                                     ) { fraction, _ ->
                                         if (exceeded) {
                                             contentAlphaState = (1f - fraction).coerceIn(0f, 1f)
@@ -268,7 +272,7 @@ fun RemoteScreen(
                                     animate(
                                         initialValue = 0f,
                                         targetValue = 1f,
-                                        animationSpec = tween(AppMotion.NORMAL)
+                                        animationSpec = AppMotion.gentleSpring<Float>()
                                     ) { fraction, _ ->
                                         topBarDragOffset.floatValue = startOffset * (1f - fraction)
                                         val progress = if (screenWidthPx > 0f) {
@@ -619,10 +623,10 @@ fun RemoteScreen(
                                     val direction = if (targetState > initialState) 1 else -1
                                     slideIntoContainer(
                                         if (direction > 0) AnimatedContentTransitionScope.SlideDirection.Left else AnimatedContentTransitionScope.SlideDirection.Right,
-                                        animationSpec = tween(AppMotion.NORMAL)
+                                        animationSpec = tween(AppMotion.SLOW, easing = AppMotion.Push)
                                     ) togetherWith slideOutOfContainer(
                                         if (direction > 0) AnimatedContentTransitionScope.SlideDirection.Left else AnimatedContentTransitionScope.SlideDirection.Right,
-                                        animationSpec = tween(AppMotion.NORMAL)
+                                        animationSpec = tween(AppMotion.NORMAL + 40, easing = AppMotion.SoftIn)
                                     )
                                 }
                             },

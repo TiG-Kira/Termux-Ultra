@@ -396,10 +396,7 @@ fun ComposeTerminalListScreen(
                         Text(
                             modifier = Modifier
                                 .padding(start = 12.dp)
-                                .clickable(
-                                    interactionSource = null,
-                                    indication = null
-                                ) {
+                                .appClickable(pressedScale = 0.96f) {
                                     searchExpanded = false
                                     searchQuery = ""
                                 },
@@ -539,10 +536,11 @@ fun ComposeTerminalListScreen(
                                 }
                                 else -> allSessions
                             }
-                            itemsIndexed(displaySessions) { index, info ->
+                            itemsIndexed(displaySessions, key = { _, info -> info.session.id }) { index, info ->
                                 val isCurrent = info.session.id == currentSessionId
                                 val sessionName by info.session.sessionName.collectAsState(initial = "")
                                 ComposeTerminalCard(
+                                    modifier = Modifier.appListItemEntrance(index = index),
                                     info = info,
                                     sessionNumber = index + 1,
                                     isCurrent = isCurrent,
@@ -723,6 +721,7 @@ private fun TerminalEmptyState(onNewTerminal: () -> Unit) {
 @Composable
 private fun ComposeTerminalCard(
     info: ComposeSessionManager.SessionInfo,
+    modifier: Modifier = Modifier,
     sessionNumber: Int,
     isCurrent: Boolean,
     onClick: () -> Unit,
@@ -762,11 +761,11 @@ private fun ComposeTerminalCard(
         context.getString(R.string.last_command, lastCommand) else null
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .aspectRatio(1f)
             .clip(RoundedCornerShape(KiRadius.card))
-            .clickable(enabled = !isDead, onClick = onClick),
+            .appClickable(enabled = !isDead, pressedScale = 0.97f, onClick = onClick),
         cornerRadius = KiRadius.card,
     ) {
         Column(

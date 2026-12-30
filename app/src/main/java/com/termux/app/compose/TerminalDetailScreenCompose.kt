@@ -7,8 +7,6 @@ import android.net.Uri
 import android.provider.Settings
 import android.view.KeyEvent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandHorizontally
@@ -361,7 +359,7 @@ fun TerminalDetailScreenCompose(
         targetValue = statusBarTop + GlassTerminalBarDefaults.CardTopGap + cardHeight + GlassTerminalBarDefaults.CardContentGap,
         animationSpec = tween(
             durationMillis = GlassTerminalBarDefaults.CollapseDuration,
-            easing = FastOutSlowInEasing,
+            easing = AppMotion.Standard,
         ),
         label = "consoleContentTopInset",
     )
@@ -981,7 +979,7 @@ fun TerminalDetailScreenCompose(
                         // 这里自绘宽度裁切：内容右对齐，宽度随进度从末端收起，同步渐隐。
                         val actionsWidth by animateFloatAsState(
                             targetValue = if (!isTopBarCollapsed) 1f else 0f,
-                            animationSpec = tween(AppMotion.NORMAL, easing = FastOutSlowInEasing),
+                            animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.Standard),
                             label = "topBarActionsWidth"
                         )
                         Box(

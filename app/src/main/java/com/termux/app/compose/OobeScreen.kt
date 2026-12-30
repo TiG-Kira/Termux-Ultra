@@ -4,8 +4,6 @@ import androidx.activity.compose.BackHandler
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.FastOutLinearInEasing
-import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.tween
@@ -329,7 +327,7 @@ fun OobeScreen(
                                 fadeIn(
                                     animationSpec = tween(durationMillis = 320, easing = AppMotion.SoftOut)
                                 ) togetherWith fadeOut(
-                                    animationSpec = tween(durationMillis = 220)
+                                    animationSpec = tween(durationMillis = AppMotion.NORMAL, easing = AppMotion.SoftIn)
                                 )
                             } else {
                                 // 方向：前进 = 新页从右推入、旧页往左让；后退反之。
@@ -347,7 +345,7 @@ fun OobeScreen(
                                         animationSpec = tween(durationMillis = 320, easing = AppMotion.Push)
                                     ) { fullWidth -> -fullWidth * direction / 5 } +
                                     fadeOut(
-                                        animationSpec = tween(durationMillis = 200, easing = FastOutLinearInEasing)
+                                        animationSpec = tween(durationMillis = 200, easing = AppMotion.SoftIn)
                                     )
                                 )
                             }
@@ -493,7 +491,7 @@ private fun OobeWelcomePage(
     )
     val textAlpha by animateFloatAsState(
         targetValue = if (animStarted) 1f else 0f,
-        animationSpec = tween(durationMillis = 780, delayMillis = 220, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = 780, delayMillis = 220, easing = AppMotion.SoftOut),
         label = "textAlpha"
     )
 
@@ -505,12 +503,12 @@ private fun OobeWelcomePage(
     )
     val btnAlpha by animateFloatAsState(
         targetValue = if (animStarted) 1f else 0f,
-        animationSpec = tween(durationMillis = 520, delayMillis = 980, easing = LinearOutSlowInEasing),
+        animationSpec = tween(durationMillis = 520, delayMillis = 980, easing = AppMotion.SoftOut),
         label = "btnAlpha"
     )
     val upgradeAlpha by animateFloatAsState(
         targetValue = if (animStarted) 1f else 0f,
-        animationSpec = tween(durationMillis = 560, delayMillis = 900),
+        animationSpec = tween(durationMillis = 560, delayMillis = 900, easing = AppMotion.SoftOut),
         label = "upgradeAlpha"
     )
 

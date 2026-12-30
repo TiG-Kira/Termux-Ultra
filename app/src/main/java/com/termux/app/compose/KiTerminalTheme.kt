@@ -14,6 +14,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.dp
 import androidx.core.view.WindowCompat
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -106,7 +107,14 @@ fun KiTerminalTheme(
             content = {
                 // 全 App 统一使用 miuix 主题，不再叠加额外的第三方主题层。
                 androidx.compose.foundation.layout.Box(
-                    modifier = Modifier.fillMaxSize()
+                    modifier = Modifier
+                        .fillMaxSize()
+                        // 全 App 统一页面落位：独立 Activity 启动时不再硬切，整页柔和淡入。
+                        .appReveal(
+                            initialOffsetY = 0.dp,
+                            initialScale = 1f,
+                            durationMillis = AppMotion.NORMAL + 60,
+                        )
                 ) {
                     content()
                 }

@@ -19,6 +19,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
@@ -284,11 +285,12 @@ fun ProcessListScreen(
                         )
                     }
                 } else {
-                    items(
+                    itemsIndexed(
                         items = detailedList,
-                        key = { it.base.pid }
-                    ) { dp ->
+                        key = { _, item -> item.base.pid }
+                    ) { index, dp ->
                         ProcessDetailItem(
+                            modifier = Modifier.appListItemEntrance(index = index),
                             dp = dp,
                             isDark = isDark,
                             onKillClick = {
@@ -315,6 +317,7 @@ private fun ProcessStatCard(
 ) {
     MiuixCard(
         modifier = modifier
+            .appReveal(delayMillis = 0, initialOffsetY = 8.dp)
             .clip(RoundedCornerShape(KiRadius.card))
     ) {
         Column(
@@ -343,6 +346,7 @@ private fun ProcessStatCard(
 @Composable
 private fun ProcessDetailItem(
     dp: DetailedProcess,
+    modifier: Modifier = Modifier,
     isDark: Boolean,
     onKillClick: () -> Unit,
     canKill: Boolean
@@ -350,7 +354,7 @@ private fun ProcessDetailItem(
     val base = dp.base
 
     MiuixCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = KiSpace.screen, vertical = KiSpace.xs)
             .clip(RoundedCornerShape(KiRadius.group))
@@ -413,11 +417,7 @@ private fun ProcessDetailItem(
                         shape = CircleShape,
                         modifier = Modifier
                             .size(36.dp)
-                            .clickable(
-                                interactionSource = remember { MutableInteractionSource() },
-                                indication = null,
-                                onClick = onKillClick
-                            ),
+                            .appClickable(pressedScale = 0.86f, onClick = onKillClick),
                     ) {
                         Icon(
                             imageVector = MiuixIcons.Glass.Close,

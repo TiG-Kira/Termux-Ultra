@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -198,8 +199,9 @@ fun TextEditorHomeScreen(
                 }
             } else {
                 // ===== 最近文件列表 =====
-                items(recentFiles, key = { it.path }) { fileRecord ->
+                itemsIndexed(recentFiles, key = { _, it -> it.path }) { index, fileRecord ->
                     RecentFileItem(
+                        modifier = Modifier.appListItemEntrance(index = index),
                         record = fileRecord,
                         onClick = { onOpenRecent(fileRecord.path) },
                         onRemove = {
@@ -224,7 +226,7 @@ private fun ActionCard(
     onClick: () -> Unit
 ) {
     Card(
-        modifier = modifier.clickable { onClick() },
+        modifier = modifier.appClickable(pressedScale = 0.97f) { onClick() },
         cornerRadius = KiRadius.card
     ) {
         Column(
@@ -263,6 +265,7 @@ private fun ActionCard(
 @Composable
 private fun RecentFileItem(
     record: RecentFilesManager.RecentFile,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
     onRemove: () -> Unit
 ) {
@@ -271,10 +274,10 @@ private fun RecentFileItem(
     val dateFormatter = remember { SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()) }
 
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(14.dp))
-            .clickable { onClick() }
+            .appClickable(pressedScale = 0.985f) { onClick() }
     ) {
         Row(
             modifier = Modifier

@@ -3443,7 +3443,10 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
                                         canSend -> MiuixTheme.colorScheme.primary
                                         else -> MiuixTheme.colorScheme.surfaceContainerHigh
                                     },
-                                    animationSpec = tween(durationMillis = 160),
+                                    animationSpec = tween(
+                                        durationMillis = AppMotion.NORMAL,
+                                        easing = AppMotion.SoftOut,
+                                    ),
                                     label = "send_button_color"
                                 )
                                 val sendIconTint = when {
@@ -3456,7 +3459,10 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
                                         .size(36.dp)
                                         .clip(CircleShape)
                                         .background(sendBg)
-                                        .clickable(enabled = canSend || vm.isStreaming) {
+                                        .appClickable(
+                                            enabled = canSend || vm.isStreaming,
+                                            pressedScale = 0.88f,
+                                        ) {
                                             if (vm.isStreaming) {
                                                 vm.cancelGeneration()
                                             } else {
@@ -3539,9 +3545,15 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
                                 msg = msg,
                                 vm = vm,
                                 modifier = Modifier.animateItem(
-                                    fadeInSpec = tween(durationMillis = 180),
+                                    fadeInSpec = tween(
+                                        durationMillis = AppMotion.NORMAL,
+                                        easing = AppMotion.SoftOut,
+                                    ),
                                     placementSpec = null,
-                                    fadeOutSpec = null
+                                    fadeOutSpec = tween(
+                                        durationMillis = AppMotion.FAST,
+                                        easing = AppMotion.SoftIn,
+                                    )
                                 )
                             )
                         }
@@ -3563,8 +3575,8 @@ private fun AiChatScreen(vm: AiTermuxViewModel, conversationId: String, onBack: 
                 }
                 AnimatedVisibility(
                     visible = showTaskBar && tasks.isNotEmpty(),
-                    enter = fadeIn(tween(160)) + scaleIn(tween(180), initialScale = 0.9f),
-                    exit = fadeOut(tween(120)) + scaleOut(tween(120), targetScale = 0.9f),
+                    enter = AppTransitions.DialogEnter,
+                    exit = AppTransitions.DialogExit,
                     modifier = Modifier
                         .align(Alignment.TopCenter)
                         .padding(top = 8.dp, start = 16.dp, end = 16.dp)
