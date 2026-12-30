@@ -47,10 +47,10 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowLeft
-import androidx.compose.material.icons.automirrored.filled.ArrowRight
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
 import androidx.compose.material.icons.rounded.KeyboardArrowUp
@@ -810,13 +810,11 @@ fun TerminalDetailScreenCompose(
             shape = GlassShape(24.dp),
         ) {
             Icon(
-                // 左侧返回键是 chevron（描边 V 形），折叠把手必须换成实心三角才不撞形。
-                // 注意 KeyboardArrow 家族连 Filled 变体也是 chevron，真正的实心楔形是
-                // ArrowLeft/ArrowRight（M10 17l5-5-5-5v10z）。楔形 @24dp 墨迹仅 25dp²，
-                // 取 32dp 后约 44dp²，与返回 chevron 的 ~46dp² 视觉重量相当。
-                imageVector = if (isTopBarCollapsed) Icons.AutoMirrored.Filled.ArrowRight else Icons.AutoMirrored.Filled.ArrowLeft,
+                // 四角外扩 / 内收表示展开 / 收起动作区，含义比左右箭头明确，
+                // 也与左侧返回键的 chevron 轮廓不撞形。
+                imageVector = if (isTopBarCollapsed) Icons.Rounded.Fullscreen else Icons.Rounded.FullscreenExit,
                 contentDescription = null,
-                modifier = Modifier.size(32.dp),
+                modifier = Modifier.size(24.dp),
                 tint = effectiveTopBarContentColor
             )
         }
