@@ -3706,7 +3706,10 @@ private fun AiChatGlassTopBar(
         progressiveBlur = LocalGlassProgressiveBlur.current,
         title = vm.activeConversationTitle,
         isContentScrolled = isContentScrolled,
-        subtitle = oneLineEllipsized(subtitle),
+        // 对话页固定收窄态：标题与副标题不再随列表滚动展开，副标题单行超宽自动滚动。
+        expandable = false,
+        subtitle = subtitle,
+        subtitleMarquee = true,
         scrollBehavior = scrollBehavior,
         backdrop = backdrop,
         // 对话用 animateScrollToItem 跟随最新消息，属自滚动：contentOffset 不会被喂到，
@@ -4303,13 +4306,11 @@ private fun ChatBubble(msg: ChatMessage, vm: AiTermuxViewModel, modifier: Modifi
                             onClick = {}
                         )
                 ) {
-                    Text(
-                        text = parseMarkdown(msg.content, isDark = isSystemInDarkTheme()),
-                        style = TextStyle(
-                            fontSize = 14.5.sp,
-                            lineHeight = 22.sp,
-                            color = if (isWarning) StatusWarning else MiuixTheme.colorScheme.onSurface
-                        )
+                    MarkdownContent(
+                        text = msg.content,
+                        bodyFontSize = 14.5.sp,
+                        bodyLineHeight = 22.sp,
+                        textColor = if (isWarning) StatusWarning else MiuixTheme.colorScheme.onSurface,
                     )
                 }
                 // 操作行：复制 / 重新生成 / 删除（Eta 30dp 图标行）

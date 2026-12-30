@@ -4,14 +4,33 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.updateTransition
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.indication
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.displayCutout
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.derivedStateOf
@@ -23,6 +42,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.graphics.Brush
@@ -33,9 +53,20 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
+import top.yukonga.miuix.kmp.basic.Text
+import top.yukonga.miuix.kmp.basic.TopAppBarDefaults
 import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.blur.BlendColorEntry
 import top.yukonga.miuix.kmp.blur.BlurDefaults
@@ -68,6 +99,7 @@ import com.termux.app.compose.liquid.LiquidIconButton
 import com.termux.app.compose.liquid.LiquidTopBarSkin
 import com.termux.app.compose.liquid.LocalLiquidBackdrop
 import com.termux.app.compose.liquid.LocalLiquidTopBarEnabled
+import kotlin.math.roundToInt
 
 /**
  * 顶栏骨架的「内容已滚到栏下」状态，由 [GlassTopAppBar] 包装层统一下发。
@@ -297,6 +329,10 @@ fun GlassTopAppBar(
     backdrop: Backdrop? = null,
     largeTitle: String = title,
     subtitle: String = "",
+    // 固定收窄态（expandable=false）下把副标题改成单行跑马灯：官方 GlassTopAppBar
+    // 的小副标题 Text 没有 maxLines（0.9.5-rc02 仍如此），长文案会把顶栏撑成多行。
+    // 传 true 时顶栏标题/副标题由应用侧覆盖层按官方折叠态几何绘制，超宽自动横向滚动。
+    subtitleMarquee: Boolean = false,
     scrollBehavior: ScrollBehavior? = null,
     bandBrush: Brush = MiuixTheme.colorScheme.surface.let { surface ->
         remember(surface) { topBarBandBrush(surface) }
@@ -319,114 +355,273 @@ fun GlassTopAppBar(
     actions: @Composable RowScope.() -> Unit = {},
     bottomContent: @Composable () -> Unit = {},
 ) {
-    if (!LocalLiquidTopBarEnabled.current) {
-        if (progressiveBlur && backdrop != null && isRuntimeShaderSupported()) {
-            SoftBandGlassTopBar(
-                title = title,
-                isContentScrolled = isContentScrolled,
-                modifier = modifier,
-                contentModifier = contentModifier,
-                expandable = expandable,
-                backdrop = backdrop,
-                largeTitle = largeTitle,
-                subtitle = subtitle,
-                scrollBehavior = scrollBehavior,
-                bandOverhang = bandOverhang,
-                titleBlurRadius = titleBlurRadius,
-                style = style,
-                material = material,
-                alpha = alpha,
-                buttonSize = buttonSize,
-                buttonShape = buttonShape,
-                fill = fill,
-                stroke = stroke,
-                buttonShadow = buttonShadow,
-                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-                titleAlpha = titleAlpha,
-                centerObstructionStart = centerObstructionStart,
-                navigationIcon = navigationIcon,
-                actions = actions,
-                bottomContent = bottomContent,
-            )
-            return
+    val useMarquee = subtitleMarquee && subtitle.isNotEmpty() && !expandable
+    // 跑马灯覆盖层需要知道两侧控件实测宽度来还原官方标题槽（先等 onSizeChanged 上报）。
+    var navContentWidthPx by remember { mutableStateOf(-1) }
+    var actionsWidthPx by remember { mutableStateOf(-1) }
+    val resolvedNavigationIcon: @Composable () -> Unit = if (useMarquee) {
+        {
+            Box(Modifier.onSizeChanged { navContentWidthPx = it.width }) { navigationIcon() }
         }
-        CompositionLocalProvider(
-            LocalGlassTopBarHosted provides true,
-            // 官方第二重载同口径：显式折叠态即为骨架内按钮的 floating 信号。
-            LocalGlassTopBarFloating provides isContentScrolled,
-            LocalGlassTopBarFill provides fill,
-            LocalGlassTopBarStroke provides stroke,
-        ) {
-            MiuixGlassTopAppBar(
-                title = title,
-                isContentScrolled = isContentScrolled,
-                modifier = modifier,
-                contentModifier = contentModifier,
-                expandable = expandable,
-                progressiveBlur = progressiveBlur,
-                backdrop = backdrop,
-                largeTitle = largeTitle,
-                subtitle = subtitle,
-                scrollBehavior = scrollBehavior,
-                bandBrush = bandBrush,
-                bandOverhang = bandOverhang,
-                titleBlurRadius = titleBlurRadius,
-                style = style,
-                material = material,
-                alpha = alpha,
-                buttonSize = buttonSize,
-                buttonShape = buttonShape,
-                fill = fill,
-                stroke = stroke,
-                buttonShadow = buttonShadow,
-                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-                titleAlpha = titleAlpha,
-                backgroundAlpha = backgroundAlpha,
-                centerObstructionStart = centerObstructionStart,
-                // vendored 骨架同款：导航槽外包一层按钮边距（官方 0.9.5 删除了 slot wrap），
-                // 还原「栏内边距 12dp + 槽位 6dp +（玻璃按钮自带边距）」的原始留白口径。
-                navigationIcon = {
-                    Box(Modifier.padding(horizontal = GlassTopBarButtonPadding)) { navigationIcon() }
-                },
-                actions = actions,
-                bottomContent = bottomContent,
-            )
-        }
-        return
+    } else {
+        navigationIcon
     }
+    val resolvedActions: @Composable RowScope.() -> Unit = if (useMarquee) {
+        {
+            Box(Modifier.onSizeChanged { actionsWidthPx = it.width }) {
+                Row(
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
+                ) { actions() }
+            }
+        }
+    } else {
+        actions
+    }
+    // 官方副标题槽保留一个空格占位（一行高度，不显示内容），实际标题与副标题由覆盖层绘制。
+    val resolvedTitle = if (useMarquee) "" else title
+    val resolvedLargeTitle = if (useMarquee) "" else largeTitle
+    val resolvedSubtitle = if (useMarquee) " " else subtitle
+
     // 官方第二重载同款合并：显式折叠态 ∪ 弹性过 scroll。
     val contentScrolled by remember(isContentScrolled, scrollBehavior) {
         derivedStateOf {
             isContentScrolled || (scrollBehavior?.state?.overscrollOffset ?: 0f) < -1f
         }
     }
-    LiquidGlassTopBar(
-        title = title,
-        contentScrolled = contentScrolled,
-        modifier = modifier,
-        contentModifier = contentModifier,
-        expandable = expandable,
-        backdrop = backdrop,
-        largeTitle = largeTitle,
-        subtitle = subtitle,
-        scrollBehavior = scrollBehavior,
-        bandOverhang = bandOverhang,
-        titleBlurRadius = titleBlurRadius,
-        style = style,
-        material = material,
-        alpha = alpha,
-        buttonSize = buttonSize,
-        buttonShape = buttonShape,
-        fill = fill,
-        stroke = stroke,
-        buttonShadow = buttonShadow,
-        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
-        titleAlpha = titleAlpha,
-        centerObstructionStart = centerObstructionStart,
-        navigationIcon = navigationIcon,
-        actions = actions,
-        bottomContent = bottomContent,
+
+    val bar: @Composable () -> Unit = {
+        if (!LocalLiquidTopBarEnabled.current) {
+            if (progressiveBlur && backdrop != null && isRuntimeShaderSupported()) {
+                SoftBandGlassTopBar(
+                    title = resolvedTitle,
+                    isContentScrolled = isContentScrolled,
+                    modifier = modifier,
+                    contentModifier = contentModifier,
+                    expandable = expandable,
+                    backdrop = backdrop,
+                    largeTitle = resolvedLargeTitle,
+                    subtitle = resolvedSubtitle,
+                    scrollBehavior = scrollBehavior,
+                    bandOverhang = bandOverhang,
+                    titleBlurRadius = titleBlurRadius,
+                    style = style,
+                    material = material,
+                    alpha = alpha,
+                    buttonSize = buttonSize,
+                    buttonShape = buttonShape,
+                    fill = fill,
+                    stroke = stroke,
+                    buttonShadow = buttonShadow,
+                    defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                    titleAlpha = titleAlpha,
+                    centerObstructionStart = centerObstructionStart,
+                    navigationIcon = resolvedNavigationIcon,
+                    actions = resolvedActions,
+                    bottomContent = bottomContent,
+                )
+            } else {
+                CompositionLocalProvider(
+                    LocalGlassTopBarHosted provides true,
+                    // 官方第二重载同口径：显式折叠态即为骨架内按钮的 floating 信号。
+                    LocalGlassTopBarFloating provides isContentScrolled,
+                    LocalGlassTopBarFill provides fill,
+                    LocalGlassTopBarStroke provides stroke,
+                ) {
+                    MiuixGlassTopAppBar(
+                        title = resolvedTitle,
+                        isContentScrolled = isContentScrolled,
+                        modifier = modifier,
+                        contentModifier = contentModifier,
+                        expandable = expandable,
+                        progressiveBlur = progressiveBlur,
+                        backdrop = backdrop,
+                        largeTitle = resolvedLargeTitle,
+                        subtitle = resolvedSubtitle,
+                        scrollBehavior = scrollBehavior,
+                        bandBrush = bandBrush,
+                        bandOverhang = bandOverhang,
+                        titleBlurRadius = titleBlurRadius,
+                        style = style,
+                        material = material,
+                        alpha = alpha,
+                        buttonSize = buttonSize,
+                        buttonShape = buttonShape,
+                        fill = fill,
+                        stroke = stroke,
+                        buttonShadow = buttonShadow,
+                        defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                        titleAlpha = titleAlpha,
+                        backgroundAlpha = backgroundAlpha,
+                        centerObstructionStart = centerObstructionStart,
+                        // vendored 骨架同款：导航槽外包一层按钮边距（官方 0.9.5 删除了 slot wrap），
+                        // 还原「栏内边距 12dp + 槽位 6dp +（玻璃按钮自带边距）」的原始留白口径。
+                        navigationIcon = {
+                            Box(Modifier.padding(horizontal = GlassTopBarButtonPadding)) { resolvedNavigationIcon() }
+                        },
+                        actions = resolvedActions,
+                        bottomContent = bottomContent,
+                    )
+                }
+            }
+        } else {
+            LiquidGlassTopBar(
+                title = resolvedTitle,
+                contentScrolled = contentScrolled,
+                modifier = modifier,
+                contentModifier = contentModifier,
+                expandable = expandable,
+                backdrop = backdrop,
+                largeTitle = resolvedLargeTitle,
+                subtitle = resolvedSubtitle,
+                scrollBehavior = scrollBehavior,
+                bandOverhang = bandOverhang,
+                titleBlurRadius = titleBlurRadius,
+                style = style,
+                material = material,
+                alpha = alpha,
+                buttonSize = buttonSize,
+                buttonShape = buttonShape,
+                fill = fill,
+                stroke = stroke,
+                buttonShadow = buttonShadow,
+                defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+                titleAlpha = titleAlpha,
+                centerObstructionStart = centerObstructionStart,
+                navigationIcon = resolvedNavigationIcon,
+                actions = resolvedActions,
+                bottomContent = bottomContent,
+            )
+        }
+    }
+
+    if (!useMarquee) {
+        bar()
+        return
+    }
+    Box(Modifier.fillMaxWidth()) {
+        bar()
+        MarqueeSubtitleOverlay(
+            title = title,
+            subtitle = subtitle,
+            navigationIconWidthPx = navContentWidthPx,
+            actionsWidthPx = actionsWidthPx,
+            titleAlpha = titleAlpha,
+            defaultWindowInsetsPadding = defaultWindowInsetsPadding,
+        )
+    }
+}
+
+/**
+ * 固定收窄态顶栏的标题 + 单行跑马灯副标题覆盖层。
+ *
+ * 官方 [GlassTopAppBar] 折叠态标题组几何（见 miuix TopAppBarLayout）：
+ * 标题槽起点 = 导航槽实宽 + 控制间距；可用宽度 = 内容宽 − 导航槽 − 动作槽 − 两侧间距；
+ * 标题与副标题作为一组在 CollapsedHeight 内垂直居中。这里用与官方相同的字体样式
+ * 测量标题/副标题高度，再在精确位置绘制：标题单行省略，副标题单行且超宽由 [basicMarquee]
+ * 自动横向滚动，不再撑高顶栏。
+ */
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun BoxScope.MarqueeSubtitleOverlay(
+    title: String,
+    subtitle: String,
+    navigationIconWidthPx: Int,
+    actionsWidthPx: Int,
+    titleAlpha: () -> Float,
+    defaultWindowInsetsPadding: Boolean,
+) {
+    if (navigationIconWidthPx < 0 || actionsWidthPx < 0) return
+    val density = LocalDensity.current
+    val measurer = rememberTextMeasurer()
+    val titleStyle = MiuixTheme.textStyles.title3
+    val resolvedTitleStyle = MiuixTheme.textStyles.main.copy(
+        fontSize = titleStyle.fontSize,
+        fontWeight = FontWeight.Medium,
     )
+    val subtitleStyle = MiuixTheme.textStyles.body2
+    val titleColor = MiuixTheme.colorScheme.onSurface
+    val subtitleColor = MiuixTheme.colorScheme.onSurfaceVariantSummary
+    val controlSpacing = minOf(TopAppBarDefaults.TitlePadding, TopAppBarDefaults.TitleControlSpacing)
+    // 应用侧导航槽额外包了 GlassTopBarButtonPadding（左右各一），官方导航槽自带
+    // GlassTopAppBarDefaults.HorizontalPadding；动作槽只有官方尾部内边距。
+    val navChrome = GlassTopAppBarDefaults.HorizontalPadding + GlassTopBarButtonPadding * 2
+    val actionChrome = GlassTopAppBarDefaults.HorizontalPadding
+    Box(
+        modifier = Modifier
+            .matchParentSize()
+            .then(
+                if (defaultWindowInsetsPadding) {
+                    Modifier
+                        .windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.navigationBars.only(WindowInsetsSides.Horizontal))
+                        .windowInsetsPadding(WindowInsets.systemBars.only(WindowInsetsSides.Top))
+                } else {
+                    Modifier
+                },
+            ),
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val navPlaceablePx = navigationIconWidthPx + with(density) { navChrome.toPx() }
+            val actionPlaceablePx = actionsWidthPx + with(density) { actionChrome.toPx() }
+            val insetPx = with(density) { controlSpacing.toPx() }
+            val titleWidthPx = constraints.maxWidth - navPlaceablePx - actionPlaceablePx - insetPx * 2
+            if (titleWidthPx <= 0f) return@BoxWithConstraints
+            val leadingPx = if (LocalLayoutDirection.current == LayoutDirection.Ltr) {
+                navPlaceablePx + insetPx
+            } else {
+                actionPlaceablePx + insetPx
+            }
+            val titleLayout = measurer.measure(
+                text = title,
+                style = resolvedTitleStyle,
+                maxLines = 1,
+                softWrap = false,
+                constraints = Constraints(maxWidth = titleWidthPx.toInt().coerceAtLeast(0)),
+            )
+            val subtitleLayout = measurer.measure(
+                text = " ",
+                style = subtitleStyle,
+                maxLines = 1,
+                softWrap = false,
+                constraints = Constraints(maxWidth = titleWidthPx.toInt().coerceAtLeast(0)),
+            )
+            val collapsedHeightPx = with(density) { TopAppBarDefaults.CollapsedHeight.toPx() }
+            val titleHeightPx = titleLayout.size.height
+            val subtitleHeightPx = subtitleLayout.size.height
+            val topPx = collapsedHeightPx / 2f - (titleHeightPx + subtitleHeightPx) / 2f
+            Column(
+                modifier = Modifier
+                    .offset { IntOffset(leadingPx.roundToInt(), topPx.roundToInt()) }
+                    .width(with(density) { titleWidthPx.toDp() })
+                    .graphicsLayer { alpha = titleAlpha() },
+            ) {
+                Text(
+                    text = title,
+                    color = titleColor,
+                    style = resolvedTitleStyle,
+                    maxLines = 1,
+                    softWrap = false,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(with(density) { subtitleHeightPx.toDp() })
+                        .clipToBounds(),
+                ) {
+                    Text(
+                        text = subtitle,
+                        color = subtitleColor,
+                        style = subtitleStyle,
+                        maxLines = 1,
+                        softWrap = false,
+                        modifier = Modifier.basicMarquee(),
+                    )
+                }
+            }
+        }
+    }
 }
 
 /**
