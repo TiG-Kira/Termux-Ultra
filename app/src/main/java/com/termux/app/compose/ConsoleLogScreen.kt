@@ -36,10 +36,8 @@ import com.termux.shared.termux.settings.preferences.TermuxAppSharedPreferences
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.MiuixIcons
-import top.yukonga.miuix.kmp.preference.OverlayDropdownPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 
 /**
@@ -66,6 +64,7 @@ fun ConsoleLogScreen(onBack: () -> Unit) {
         topBar = {
             GlassTopAppBar(
                 title = stringResource(R.string.console_log),
+                progressiveBlur = LocalGlassProgressiveBlur.current,
                 backdrop = glassPage.backdrop,
                 scrollBehavior = scrollBehavior,
                 navigationIcon = {

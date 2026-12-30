@@ -456,7 +456,9 @@ private fun GlassTerminalBarCard(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 6.dp, vertical = 4.dp),
+                                    // 右侧把手 GlassIconButton 自身带 6dp 水平外边距（与动作区留距），
+                                    // 行尾不再重复加 6dp，左右最外侧圆钮到卡片边缘才对称。
+                                    .padding(start = 6.dp, end = 0.dp, top = 4.dp, bottom = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 navigationIcon()
@@ -487,7 +489,8 @@ private fun GlassTerminalBarCard(
                                 Row(
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .padding(start = 6.dp, top = 6.dp, end = 6.dp),
+                                        // 同上：end 交给把手按钮自身 6dp 外边距，保证右侧圆钮与左侧返回键对称。
+                                        .padding(start = 6.dp, top = 6.dp, end = 0.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     navigationIcon()
