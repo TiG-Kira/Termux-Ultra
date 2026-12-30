@@ -32,11 +32,9 @@ import com.termux.app.terminal.shell.ComposeTerminalSettings
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.Scaffold
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.theme.MiuixTheme
-
 /**
  * 按键设置页（独立 Activity）：启用软键盘、使用物理键盘时禁用软键盘、使用自定义按键布局。
  *

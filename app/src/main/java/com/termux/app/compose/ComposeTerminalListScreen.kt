@@ -24,8 +24,6 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.nestedscroll.nestedScroll
-import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -72,18 +70,14 @@ import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.ui.platform.LocalContext
 import com.termux.app.compose.LocalTopBarClearance
-import com.termux.app.compose.GlassMenuDismissal
-import top.yukonga.miuix.kmp.basic.Switch
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 import top.yukonga.miuix.kmp.basic.TopAppBar
 import top.yukonga.miuix.kmp.basic.MiuixScrollBehavior
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
 import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import com.termux.app.vortex.VorteXSandbox
-
 /**
  * 终端会话列表页。
  * 100% 复刻 Java 版 TerminalListScreen 的 UI 结构。
@@ -618,70 +612,48 @@ fun ComposeTerminalListScreen(
     // 玻璃「更多」菜单：页面内容绘制在全局顶栏（MainScreen Scaffold 的 topBar 槽）之下，
     // 弹层直接挂在页面会被顶栏压住（首项被标题行和「+」盖住），故经 onPopupContent 槽
     // 提升到 MainScreen 根层级渲染，与 Agent 对话页「弹层挂根 Box」同效。
-    // 宽屏/平板下页面 Box 相对组合根有 NavigationRail 偏移，而 anchor 的
-    // containerBounds 是 boundsInRoot()（组合根坐标）；先把零尺寸测量点钉在页面
-    // 原点，再把宿主 Box 平移回组合根原点，两个坐标系才能对齐（竖屏偏移为 0，是 no-op）。
+    // 面板定位由 GlassPopupSurface 按窗口坐标自行减去宿主窗口偏移，宿主直接铺满根 Box 即可；
+    // 不再平移宿主（平移动画/非零原点会把全屏关闭层带偏，留下点不中的空白条）。
     SideEffect {
         if (active) {
             onPopupContent {
-                var popupHostOrigin by remember { mutableStateOf(IntOffset.Zero) }
-                Box(
-                    modifier = Modifier.onGloballyPositioned {
-                        popupHostOrigin = IntOffset(
-                            it.positionInRoot().x.roundToInt(),
-                            it.positionInRoot().y.roundToInt()
-                        )
-                    }
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .offset { IntOffset(-popupHostOrigin.x, -popupHostOrigin.y) }
+                // backdrop 显式传 null：按钮自绘柔光 pill（不发布官方 anchor surface），
+                // 弹层走官方 null-anchor 路径——GlassPopupBackground 实色兜底 +
+                // iconMaterial 淡入，观感与 vendored「强制浮起」一致。
+                GlassMenu(
+                    show = showMoreMenu,
+                    onDismissRequest = { showMoreMenu = false },
+                    anchor = moreAnchor,
+                    backdrop = null,
+                    anchorContent = {
+                        Icon(MiuixIcons.Glass.More, null, Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurface)
+                    },
                 ) {
-                    // backdrop 显式传 null：按钮自绘柔光 pill（不发布官方 anchor surface），
-                    // 弹层走官方 null-anchor 路径——GlassPopupBackground 实色兜底 +
-                    // iconMaterial 淡入，观感与 vendored「强制浮起」一致。
-                    GlassMenuDismissal(
-                        show = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        modifier = Modifier.fillMaxSize(),
+                    GlassPopupItem(
+                        text = stringResource(R.string.menu_open_sandbox_session),
+                        icon = MiuixIcons.Glass.Rocket,
+                        onClick = { showMoreMenu = false; openSandboxSession() }
                     )
-                    GlassTransformPopup(
-                        show = showMoreMenu,
-                        onDismissRequest = { showMoreMenu = false },
-                        anchor = moreAnchor,
-                        backdrop = null,
-                        anchorContent = {
-                            Icon(MiuixIcons.Glass.More, null, Modifier.size(22.dp), tint = MiuixTheme.colorScheme.onSurface)
-                        },
-                        simplified = true,
-                    ) {
-                        GlassPopupItem(
-                            text = stringResource(R.string.menu_open_sandbox_session),
-                            icon = MiuixIcons.Glass.Rocket,
-                            onClick = { showMoreMenu = false; openSandboxSession() }
-                        )
-                        GlassPopupItem(
-                            text = stringResource(R.string.menu_close_all_sessions),
-                            icon = MiuixIcons.Glass.Close,
-                            onClick = { showMoreMenu = false; closeAllSessions() }
-                        )
-                        GlassPopupItem(
-                            text = stringResource(R.string.menu_cleanup_uninitialized),
-                            icon = MiuixIcons.Glass.Clear,
-                            onClick = { showMoreMenu = false; cleanupUninitializedSessions() }
-                        )
-                        GlassPopupItem(
-                            text = stringResource(R.string.new_failsafe_session),
-                            icon = MiuixIcons.Glass.Add,
-                            onClick = { showMoreMenu = false; newFailsafeSession() }
-                        )
-                        GlassPopupItem(
-                            text = stringResource(R.string.menu_sort_sessions),
-                            icon = MiuixIcons.Glass.Sort,
-                            onClick = { showMoreMenu = false; showSortDialog = true }
-                        )
-                    }
+                    GlassPopupItem(
+                        text = stringResource(R.string.menu_close_all_sessions),
+                        icon = MiuixIcons.Glass.Close,
+                        onClick = { showMoreMenu = false; closeAllSessions() }
+                    )
+                    GlassPopupItem(
+                        text = stringResource(R.string.menu_cleanup_uninitialized),
+                        icon = MiuixIcons.Glass.Clear,
+                        onClick = { showMoreMenu = false; cleanupUninitializedSessions() }
+                    )
+                    GlassPopupItem(
+                        text = stringResource(R.string.new_failsafe_session),
+                        icon = MiuixIcons.Glass.Add,
+                        onClick = { showMoreMenu = false; newFailsafeSession() }
+                    )
+                    GlassPopupItem(
+                        text = stringResource(R.string.menu_sort_sessions),
+                        icon = MiuixIcons.Glass.Sort,
+                        onClick = { showMoreMenu = false; showSortDialog = true }
+                    )
                 }
             }
         }

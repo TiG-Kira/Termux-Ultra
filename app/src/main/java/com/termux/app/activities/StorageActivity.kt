@@ -1,5 +1,6 @@
 package com.termux.app.activities
 
+import com.termux.app.compose.CheckboxPreference
 import com.termux.app.compose.pagePaddingWithoutTop
 import com.termux.app.compose.LocalGlassProgressiveBlur
 import com.termux.app.compose.topBarClearance
@@ -46,7 +47,6 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.glass.ChevronBackward
 import com.termux.app.compose.OverlayDialog
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import java.io.File
 

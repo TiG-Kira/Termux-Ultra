@@ -1,5 +1,6 @@
 package com.termux.app.plugin
 
+import com.termux.app.compose.SwitchPreference
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -32,7 +33,6 @@ import top.yukonga.miuix.kmp.basic.HorizontalDivider
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
-import top.yukonga.miuix.kmp.preference.SwitchPreference
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import com.termux.R

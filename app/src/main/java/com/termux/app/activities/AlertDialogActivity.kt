@@ -1,5 +1,6 @@
 package com.termux.app.activities
 
+import com.termux.app.compose.CheckboxPreference
 import android.content.Context
 import android.content.Intent
 import android.os.Bundle
@@ -50,7 +51,6 @@ import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.preference.CheckboxPreference
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.window.WindowDialog
 

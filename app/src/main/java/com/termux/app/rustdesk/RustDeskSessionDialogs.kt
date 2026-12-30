@@ -1,5 +1,6 @@
 package com.termux.app.rustdesk
 
+import com.termux.app.compose.TextField
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
@@ -33,7 +34,6 @@ import com.termux.R
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.basic.TextButton
-import top.yukonga.miuix.kmp.basic.TextField
 
 /** 会话页弹窗状态。核心的 msgbox 事件在这里按 type 分流，不再退化成一行状态文字。 */
 internal sealed interface SessionDialog {

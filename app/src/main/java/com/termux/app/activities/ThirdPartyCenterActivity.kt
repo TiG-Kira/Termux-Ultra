@@ -1,5 +1,7 @@
 package com.termux.app.activities
 
+import com.termux.app.compose.Switch
+import com.termux.app.compose.TextField
 import android.content.ComponentName
 import android.content.ClipData
 import android.content.ClipboardManager

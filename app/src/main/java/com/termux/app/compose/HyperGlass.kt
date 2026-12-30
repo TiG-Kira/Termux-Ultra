@@ -24,12 +24,14 @@ import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.input.pointer.PointerEventPass
-import androidx.compose.ui.input.pointer.changedToUp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
@@ -44,12 +46,13 @@ import top.yukonga.miuix.kmp.blur.Backdrop
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Text
 import top.yukonga.miuix.kmp.glass.GlassDialog
+import top.yukonga.miuix.kmp.glass.GlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.material.EdgeStrokes
 import top.yukonga.miuix.kmp.layout.DialogDefaults
 import top.yukonga.miuix.kmp.theme.MiuixTheme
 import top.yukonga.miuix.kmp.utils.MiuixPopupUtils
 import top.yukonga.miuix.kmp.utils.getRoundedCorner
-
 /**
  * 全局 UI 外观样式偏好（设置-外观组）。
  *
@@ -229,14 +232,16 @@ fun miuixDialogCornerRadius(): Dp =
         .coerceIn(DialogDefaults.CornerRadius, 48.dp)
 
 /**
- * 玻璃「更多」菜单的外点 / 返回关闭层。
+ * 玻璃菜单的外点 / 返回关闭层（[GlassMenu] 的底层实现）。
  *
- * 官方 `GlassTransformPopup` 本体没有 scrim 与外点关闭（关闭完全靠宿主，见
- * 反汇编确认），菜单开着时点面板以外的任何位置都会落到底下的页面内容，
- * 菜单不缩回。对齐官方 `GlassPopupSurface` 的关闭模式：全屏透明拦截层 +
- * 按下即消费 + Initial pass 等抬起触发 onDismissRequest；面板在拦截层之后
- * 组合（上层），点面板仍由菜单项自己响应。同时挂 BackHandler，菜单展开时
- * 返回手势收敛菜单而非退出页面。
+ * 官方 `GlassTransformPopup` 内部其实自带一层全屏透明关闭层
+ * （`GlassPopupSurface` 的无条件 `Box(fillMaxSize().pointerInput)`），但两层若同时
+ * 参与命中，谁先消费抬起事件决定了另一个的 `changedToUp()` 是否成立，容易出现
+ * 「偶现点空白不收起」。因此这里不与其抢命中，而是由 [GlassMenu] 通过 zIndex 让
+ * 本关闭层压在官方关闭层之上、面板之下，独占外点关闭：
+ * - 关闭层只消费自己的手势，抬起或系统取消都收起菜单（不依赖 `changedToUp` 的未消费判定）；
+ * - 面板保持高于本层，菜单项点击不受影响；
+ * - 同时挂 BackHandler，菜单展开时返回手势收敛菜单而非退出页面。
  */
 @Composable
 fun GlassMenuDismissal(
@@ -256,16 +261,56 @@ fun GlassMenuDismissal(
                     while (true) {
                         val event = awaitPointerEvent(PointerEventPass.Initial)
                         val change = event.changes.firstOrNull { it.id == down.id } ?: break
-                        // 系统取消是已消费的抬起，不算外点（对齐官方注释口径）。
-                        val released = change.changedToUp()
                         change.consume()
                         if (!change.pressed) {
-                            if (released) currentOnDismiss()
+                            // 抬起或系统取消都收起菜单，避免手势中断后菜单滞留。
+                            currentOnDismiss()
                             break
                         }
                     }
                 }
             },
+    )
+}
+
+/**
+ * 玻璃弹出菜单统一容器：外点关闭层 + [GlassTransformPopup]。
+ *
+ * zIndex 分工（同一父 Box 内）：
+ * - 官方关闭层默认 z = 0；
+ * - 本关闭层 z = 1（全屏、透明），独占空白区域点击；
+ * - 面板在 `show == true` 时 z = 2，高于关闭层，菜单项仍优先命中。
+ * 退场阶段 `show == false` 关闭层已卸载，面板回到 z = 0，保留官方锚点回归动效的
+ * 原始绘制层级（锚点副本在面板之后绘制）。
+ *
+ * 同时统一处理 BackHandler / 拦截系统返回键，调用方无需再单独拼装两层。
+ */
+@Composable
+fun BoxScope.GlassMenu(
+    show: Boolean,
+    onDismissRequest: () -> Unit,
+    anchor: GlassPopupAnchor,
+    backdrop: Backdrop?,
+    anchorContent: @Composable () -> Unit,
+    modifier: Modifier = Modifier,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    GlassMenuDismissal(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        modifier = Modifier
+            .fillMaxSize()
+            .zIndex(1f),
+    )
+    GlassTransformPopup(
+        show = show,
+        onDismissRequest = onDismissRequest,
+        anchor = anchor,
+        backdrop = backdrop,
+        anchorContent = anchorContent,
+        modifier = modifier.zIndex(if (show) 2f else 0f),
+        simplified = true,
+        content = content,
     )
 }
 
