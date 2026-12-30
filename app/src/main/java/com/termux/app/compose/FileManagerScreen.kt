@@ -715,6 +715,8 @@ fun FileManagerScreen(
                         icon = MiuixIcons.Glass.AddFolder,
                         actionLabel = "新建",
                         onAction = { showNewTypeDialog = true },
+                        // 主色按钮上的文字使用白色，避免在 primary 底色上对比度不足
+                        actionTextColor = Color.White,
                     )
                 }
             } else {
