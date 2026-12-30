@@ -3,7 +3,6 @@ package com.termux.app.compose
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
@@ -276,11 +275,11 @@ fun GlassTerminalBar(
         targetState = narrow,
         transitionSpec = {
             val duration = GlassTerminalBarDefaults.CollapseDuration
-            (fadeIn(tween(durationMillis = duration, easing = FastOutSlowInEasing)) togetherWith
-                fadeOut(tween(durationMillis = duration, easing = FastOutSlowInEasing)))
+            (fadeIn(tween(durationMillis = duration, easing = AppMotion.Standard)) togetherWith
+                fadeOut(tween(durationMillis = duration, easing = AppMotion.Standard)))
                 .using(
                     SizeTransform(clip = false) { _, _ ->
-                        tween(durationMillis = duration, easing = FastOutSlowInEasing)
+                        tween(durationMillis = duration, easing = AppMotion.Standard)
                     },
                 )
         },
@@ -361,7 +360,7 @@ private fun GlassTerminalBarCard(
         targetValue = bandColor,
         animationSpec = tween(
             durationMillis = GlassTerminalBarDefaults.ColorDuration,
-            easing = FastOutSlowInEasing,
+            easing = AppMotion.Standard,
         ),
         label = "glassTerminalBarBandColor",
     )
@@ -443,11 +442,11 @@ private fun GlassTerminalBarCard(
                         targetState = collapsed,
                         transitionSpec = {
                             val duration = GlassTerminalBarDefaults.CollapseDuration
-                            (fadeIn(tween(durationMillis = duration, easing = FastOutSlowInEasing)) togetherWith
-                                fadeOut(tween(durationMillis = duration, easing = FastOutSlowInEasing)))
+                            (fadeIn(tween(durationMillis = duration, easing = AppMotion.Standard)) togetherWith
+                                fadeOut(tween(durationMillis = duration, easing = AppMotion.Standard)))
                                 .using(
                                     SizeTransform(clip = false) { _, _ ->
-                                        tween(durationMillis = duration, easing = FastOutSlowInEasing)
+                                        tween(durationMillis = duration, easing = AppMotion.Standard)
                                     },
                                 )
                         },
@@ -689,13 +688,14 @@ fun GlassTerminalBarPanelButton(
     val pressed by interactionSource.collectIsPressedAsState()
     val contentAlpha by animateFloatAsState(
         targetValue = if (pressed) GlassTerminalBarDefaults.PressedContentAlpha else 1f,
-        animationSpec = tween(durationMillis = 120),
+        animationSpec = tween(durationMillis = AppMotion.FAST, easing = AppMotion.SoftOut),
         label = "glassTerminalBarPanelButtonPress",
     )
     Box(
         modifier = modifier
             .size(GlassTerminalBarDefaults.PanelButtonSize)
             .graphicsLayer { alpha = contentAlpha }
+            .appPressScale(interactionSource = interactionSource, pressedScale = 0.9f, enabled = enabled)
             .combinedClickable(
                 interactionSource = interactionSource,
                 indication = null,

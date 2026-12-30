@@ -19,6 +19,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -319,9 +320,10 @@ class ThirdPartyCenterActivity : ComponentActivity() {
                             }
                         }
 
-                        items(resources) { r ->
+                        itemsIndexed(resources, key = { _, item -> item.id }) { index, r ->
                             val isExpanded = expandedCard == r.id
                             ThirdPartyResourceCard(
+                                modifier = Modifier.appListItemEntrance(index = index),
                                 item = r,
                                 isExpanded = isExpanded,
                                 hasRunningSessions = sessions.isNotEmpty(),
@@ -668,7 +670,8 @@ private fun ThirdPartyResourceCard(
     onExecuteInTmux: (String) -> Unit,
     onExecuteInRunningSession: (String, String) -> Unit,
     onEdit: () -> Unit,
-    onDelete: () -> Unit
+    onDelete: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val isDark = isSystemInDarkTheme()
@@ -678,7 +681,7 @@ private fun ThirdPartyResourceCard(
     val dividerColor = onSurfaceColor.copy(alpha = 0.15f)
 
     MiuixCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
     ) {

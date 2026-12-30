@@ -1,5 +1,7 @@
 package com.termux.app.compose
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
@@ -16,6 +18,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.ReadOnlyComposable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -234,10 +237,15 @@ fun KiTintBox(
     contentAlignment: Alignment = Alignment.Center,
     content: @Composable BoxScope.() -> Unit,
 ) {
+    val animatedColor by animateColorAsState(
+        targetValue = color,
+        animationSpec = tween(durationMillis = AppMotion.NORMAL, easing = AppMotion.SoftOut),
+        label = "kiTintBoxColor",
+    )
     Box(
         modifier = modifier
             .clip(shape)
-            .background(color.copy(alpha = KiTintAlpha)),
+            .background(animatedColor.copy(alpha = KiTintAlpha)),
         contentAlignment = contentAlignment,
         content = content,
     )
@@ -246,11 +254,16 @@ fun KiTintBox(
 /** 状态点：比整块底色更安静的状态标识，用于列表行与摘要条。 */
 @Composable
 fun KiStatusDot(color: Color, modifier: Modifier = Modifier, size: Dp = 7.dp) {
+    val animatedColor by animateColorAsState(
+        targetValue = color,
+        animationSpec = tween(durationMillis = AppMotion.NORMAL, easing = AppMotion.SoftOut),
+        label = "kiStatusDotColor",
+    )
     Box(
         modifier = modifier
             .size(size)
             .clip(CircleShape)
-            .background(color),
+            .background(animatedColor),
     )
 }
 
@@ -289,6 +302,7 @@ fun KiEmptyState(
     Column(
         modifier = modifier
             .fillMaxWidth()
+            .appReveal(delayMillis = 40, initialOffsetY = 8.dp, initialScale = 0.99f)
             .padding(top = topPadding, bottom = KiSpace.huge),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {

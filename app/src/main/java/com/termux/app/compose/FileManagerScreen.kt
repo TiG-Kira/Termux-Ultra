@@ -12,6 +12,7 @@ import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -718,8 +719,9 @@ fun FileManagerScreen(
                     )
                 }
             } else {
-                items(files) { fileItem ->
+                itemsIndexed(files, key = { _, fileItem -> fileItem.absolutePath }) { index, fileItem ->
                     FileItem(
+                        modifier = Modifier.appListItemEntrance(index = index),
                         file = fileItem,
                         isSelected = selectedFiles.contains(fileItem.absolutePath),
                         isInSelectionMode = isInSelectionMode,
@@ -1642,20 +1644,27 @@ fun FileManagerScreen(
 @Composable
 private fun FileItem(
     file: File,
+    modifier: Modifier = Modifier,
     isSelected: Boolean,
     isInSelectionMode: Boolean,
     onClick: () -> Unit,
     onLongClick: () -> Unit,
     onDetailClick: (() -> Unit)? = null
 ) {
+    val interactionModifier = if (isInSelectionMode) {
+        Modifier.appClickable(pressedScale = 0.985f, onClick = onClick)
+    } else {
+        Modifier.appCombinedClickable(
+            pressedScale = 0.985f,
+            onClick = onClick,
+            onLongClick = onLongClick,
+        )
+    }
     Card(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(16.dp))
-            .then(
-                if (isInSelectionMode) Modifier.clickable { onClick() }
-                else Modifier.combinedClickable(onClick = onClick, onLongClick = onLongClick)
-            )
+            .then(interactionModifier)
             .background(if (isSelected && isInSelectionMode) MiuixTheme.colorScheme.primary.copy(alpha = 0.08f) else MiuixTheme.colorScheme.surface)
     ) {
         Row(

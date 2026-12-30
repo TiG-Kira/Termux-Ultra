@@ -43,7 +43,7 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
-import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.itemsIndexed
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -973,14 +973,16 @@ fun OverviewScreen(
                 }
             }
 
-            items(
+            itemsIndexed(
                 items = orderedCards,
+                key = { _, card -> card.id },
                 // WIDE 卡片整行铺满（竖屏 2 列=跨 2 列，横屏 4 列=跨 4 列，语义一致）
-                span = { card ->
+                span = { _, card ->
                     if (card.size == CardSize.WIDE) GridItemSpan(maxLineSpan) else GridItemSpan(1)
                 }
-            ) { card ->
+            ) { index, card ->
                 CardItem(
+                    modifier = Modifier.appListItemEntrance(index = index + 1),
                     card = card,
                     context = context,
                     isEditMode = isEditMode,
@@ -1150,7 +1152,7 @@ private fun TipsAgentCard(
                     modifier = Modifier
                         .clip(RoundedCornerShape(50))
                         .background(pillBackground)
-                        .clickable { toggleCollapse() }
+                        .appClickable(pressedScale = 0.99f) { toggleCollapse() }
                         .padding(horizontal = 10.dp, vertical = 5.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(5.dp)
@@ -1386,7 +1388,7 @@ private fun QuickEntryButton(
         modifier = modifier
             .clip(RoundedCornerShape(KiRadius.lg))
             .background(MiuixTheme.colorScheme.surfaceContainer)
-            .clickable(onClick = onClick)
+            .appClickable(pressedScale = 0.965f, onClick = onClick)
             .height(88.dp)
             .padding(vertical = KiSpace.lg, horizontal = KiSpace.sm),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -2046,13 +2048,18 @@ private fun OverviewCardContainer(
 ) {
     val isWide = card.size == CardSize.WIDE
     val surfaceColor = backgroundColor ?: MiuixTheme.colorScheme.surfaceContainer
+    val clickModifier = if (onClick != null && clickEnabled && !isEditMode) {
+        Modifier.appClickable(onClick = onClick)
+    } else {
+        Modifier
+    }
 
     Card(
         modifier = Modifier
             .fillMaxWidth()
             .then(if (isWide) Modifier.height(KiWideCardHeight) else Modifier.aspectRatio(1f))
             .clip(RoundedCornerShape(KiRadius.card))
-            .then(if (onClick != null && clickEnabled && !isEditMode) Modifier.clickable { onClick() } else Modifier),
+            .then(clickModifier),
         cornerRadius = KiRadius.card,
     ) {
         Box(modifier = Modifier.fillMaxSize()) {
@@ -4474,6 +4481,7 @@ private fun resolveUrlScript(url: String): String {
 private fun CardItem(
     card: OverviewCardConfig,
     context: Context,
+    modifier: Modifier = Modifier,
     isEditMode: Boolean,
     cpuUsage: Float,
     cpuTemperature: Float,
@@ -4501,6 +4509,7 @@ private fun CardItem(
     onShowCardSettings: () -> Unit,
     onUpdateCard: (OverviewCardConfig) -> Unit = {}
 ) {
+    Box(modifier = modifier) {
     when (card.type) {
         OverviewCardType.TIPS_AGENT -> {
             TipsAgentCard(
@@ -4622,6 +4631,7 @@ private fun CardItem(
                 }
             )
         }
+    }
     }
 }
 

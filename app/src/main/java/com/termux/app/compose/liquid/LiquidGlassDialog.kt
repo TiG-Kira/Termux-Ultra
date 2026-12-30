@@ -42,6 +42,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.effects.vibrancy
 import com.kyant.shapes.RoundedRectangle
+import com.termux.app.compose.AppMotion
 import com.termux.app.compose.GlassOverlayAlpha
 import com.termux.app.compose.miuixDialogCornerRadius
 import top.yukonga.miuix.kmp.glass.GlassMotion
@@ -98,7 +99,11 @@ fun LiquidGlassDialog(
         animationSpec = if (!isBottomSheet) {
             if (animVisible.value) GlassMotion.dialogEnter() else GlassMotion.dialogExit()
         } else {
-            tween(if (animVisible.value) 260 else 200)
+            if (animVisible.value) {
+                tween(AppMotion.NORMAL + 40, easing = AppMotion.SoftOut)
+            } else {
+                tween(AppMotion.NORMAL, easing = AppMotion.SoftIn)
+            }
         },
         label = "liquidDialogScrim",
     )
@@ -151,8 +156,10 @@ fun LiquidGlassDialog(
                 .imePadding()
                 .navigationBarsPadding(),
             enter = if (isBottomSheet) {
-                slideInVertically(animationSpec = tween(280), initialOffsetY = { it }) +
-                    fadeIn(animationSpec = tween(200))
+                slideInVertically(
+                    animationSpec = tween(AppMotion.SLOW, easing = AppMotion.Push),
+                    initialOffsetY = { it },
+                ) + fadeIn(animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.SoftOut))
             } else {
                 slideInVertically(
                     animationSpec = GlassMotion.dialogEnter(),
@@ -160,8 +167,10 @@ fun LiquidGlassDialog(
                 ) + fadeIn(animationSpec = GlassMotion.fadeIn())
             },
             exit = if (isBottomSheet) {
-                slideOutVertically(animationSpec = tween(220), targetOffsetY = { it }) +
-                    fadeOut(animationSpec = tween(160))
+                slideOutVertically(
+                    animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.SoftIn),
+                    targetOffsetY = { it },
+                ) + fadeOut(animationSpec = tween(AppMotion.FAST, easing = AppMotion.SoftIn))
             } else {
                 slideOutVertically(
                     animationSpec = GlassMotion.dialogExit(),

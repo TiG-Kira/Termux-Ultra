@@ -61,6 +61,7 @@ import androidx.compose.ui.unit.sp
 import androidx.core.view.WindowCompat
 import androidx.navigationevent.compose.LocalNavigationEventDispatcherOwner
 import com.termux.R
+import com.termux.app.compose.AppMotion
 import com.termux.app.compose.KiTerminalTheme
 import com.termux.app.compose.LocalGlassProgressiveBlur
 import com.termux.app.compose.LocalHyperGlassBackdrop
@@ -358,14 +359,14 @@ private fun PackageTaskScreen(onClose: () -> Unit) {
                         dampingRatio = Spring.DampingRatioMediumBouncy,
                         stiffness = Spring.StiffnessMedium
                     )
-                ) + fadeIn(animationSpec = tween(200)),
+                ) + fadeIn(animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.SoftOut)),
                 exit = slideOutVertically(
                     targetOffsetY = { it },
                     animationSpec = spring(
                         dampingRatio = Spring.DampingRatioNoBouncy,
                         stiffness = Spring.StiffnessMedium
                     )
-                ) + fadeOut(animationSpec = tween(160))
+                ) + fadeOut(animationSpec = tween(AppMotion.FAST, easing = AppMotion.SoftIn))
             ) {
                 Card(modifier = Modifier.fillMaxWidth()) {
                     Column(modifier = Modifier.padding(16.dp)) {

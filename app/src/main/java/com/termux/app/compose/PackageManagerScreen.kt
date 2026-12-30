@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.rememberScrollState
@@ -1250,13 +1251,19 @@ fun PackageManagerScreen(
     AnimatedContent(
         targetState = route,
         transitionSpec = {
-            if (targetState is PkgRoute.List) {
-                (slideInHorizontally { -it / 3 } + fadeIn()) togetherWith
-                (slideOutHorizontally { it } + fadeOut())
-            } else {
-                (slideInHorizontally { it } + fadeIn()) togetherWith
-                (slideOutHorizontally { -it / 3 } + fadeOut())
-            }
+            val enterSlide = slideInHorizontally(
+                animationSpec = tween(AppMotion.SLOW, easing = AppMotion.Push),
+            ) { if (targetState is PkgRoute.List) -it / 3 else it }
+            val enterFade = fadeIn(
+                animationSpec = tween(AppMotion.NORMAL, easing = AppMotion.SoftOut),
+            )
+            val exitSlide = slideOutHorizontally(
+                animationSpec = tween(AppMotion.NORMAL + 40, easing = AppMotion.SoftIn),
+            ) { if (targetState is PkgRoute.List) it else -it / 3 }
+            val exitFade = fadeOut(
+                animationSpec = tween(AppMotion.FAST, easing = AppMotion.SoftIn),
+            )
+            (enterSlide + enterFade) togetherWith (exitSlide + exitFade)
         },
         label = "pkg-route-anim"
     ) { current ->
@@ -1443,8 +1450,9 @@ fun PackageManagerScreen(
                                             )
                                         }
                                     } else {
-                                        items(categories, key = { it.label }) { category ->
+                                        itemsIndexed(categories, key = { _, it -> it.label }) { index, category ->
                                             CategoryEntry(
+                                                modifier = Modifier.appListItemEntrance(index = index),
                                                 label = category.label,
                                                 count = category.packages.size,
                                                 onClick = {
@@ -1471,8 +1479,9 @@ fun PackageManagerScreen(
                                     }
                                 } else {
                                     // key 让切分类/搜索时同名的条目复用组合，避免整列表重建造成的抖动
-                                    items(displayList, key = { it.name }) { pkg ->
+                                    itemsIndexed(displayList, key = { _, pkg -> pkg.name }) { index, pkg ->
                                         PackageCard(
+                                            modifier = Modifier.appListItemEntrance(index = index),
                                             pkg = pkg,
                                             onClick = {
                                                 detailReturnRoute = PkgRoute.List
@@ -1578,10 +1587,11 @@ fun PackageManagerScreen(
 @Composable
 private fun PackageCard(
     pkg: PackageInfo,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     MiuixCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         cornerRadius = KiRadius.card
     ) {
         ArrowPreference(
@@ -1663,10 +1673,11 @@ internal fun EmptyStateView(message: String) {
 private fun CategoryEntry(
     label: String,
     count: Int,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit
 ) {
     MiuixCard(
-        modifier = Modifier.fillMaxWidth(),
+        modifier = modifier.fillMaxWidth(),
         cornerRadius = KiRadius.card
     ) {
         ArrowPreference(

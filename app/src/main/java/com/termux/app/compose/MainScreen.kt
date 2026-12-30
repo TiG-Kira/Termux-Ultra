@@ -646,7 +646,13 @@ fun MainScreen(
                                 animate(
                                     initialValue = 0f,
                                     targetValue = 1f,
-                                    animationSpec = tween(AppMotion.SLOW)
+                                    animationSpec = if (endOffset != startOffset) {
+                                        // 过阈值离场：跟随全局推屏曲线，避免手一松就匀速抽走
+                                        tween(AppMotion.SLOW, easing = AppMotion.Push)
+                                    } else {
+                                        // 未过阈值：回弹落位用阻尼弹簧，收尾带一点柔性而不硬切
+                                        AppMotion.gentleSpring<Float>()
+                                    }
                                 ) { fraction, _ ->
                                     rawDragOffset = startOffset + (endOffset - startOffset) * fraction
                                     if (!isSubTabSwipe) {
@@ -701,7 +707,7 @@ fun MainScreen(
                                 animate(
                                     initialValue = 0f,
                                     targetValue = 1f,
-                                    animationSpec = tween(AppMotion.SLOW)
+                                    animationSpec = AppMotion.gentleSpring<Float>()
                                 ) { fraction, _ ->
                                     rawDragOffset = startOffset * (1f - fraction)
                                     if (!isSubTabSwipe) {
@@ -787,14 +793,22 @@ fun MainScreen(
                         val direction = if (targetState > initialState) 1 else -1
                         (
                             slideInHorizontally(
-                                animationSpec = tween(380, easing = AppMotion.Push),
+                                animationSpec = tween(AppMotion.EMPHASIS, easing = AppMotion.Push),
                                 initialOffsetX = { full -> full * direction },
-                            ) + fadeIn(tween(durationMillis = 220, delayMillis = 40))
+                            ) + fadeIn(
+                                tween(
+                                    durationMillis = AppMotion.NORMAL,
+                                    delayMillis = 40,
+                                    easing = AppMotion.SoftOut,
+                                ),
+                            )
                         ) togetherWith (
                             slideOutHorizontally(
-                                animationSpec = tween(340, easing = AppMotion.Push),
+                                animationSpec = tween(AppMotion.SLOW + 60, easing = AppMotion.Push),
                                 targetOffsetX = { full -> -full * direction },
-                            ) + fadeOut(tween(durationMillis = 200))
+                            ) + fadeOut(
+                                tween(durationMillis = AppMotion.NORMAL, easing = AppMotion.SoftIn),
+                            )
                         )
                     }
                 }

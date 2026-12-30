@@ -206,7 +206,8 @@ fun ResourceCard(
     onExecuteInNewSession: (String) -> Unit,
     onExecuteInTmux: (String) -> Unit,
     onExecuteInRunningSession: (String, String) -> Unit,
-    onShowTmuxHelp: () -> Unit
+    onShowTmuxHelp: () -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val context = LocalContext.current
     val canUseTmux = isTmuxInstalled()
@@ -238,7 +239,7 @@ fun ResourceCard(
     }
 
     MiuixCard(
-        modifier = Modifier
+        modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(KiRadius.md))
     ) {
@@ -687,6 +688,7 @@ fun HeroWelcomeCard(modifier: Modifier = Modifier) {
     )
     Box(
         modifier = modifier
+            .appReveal(delayMillis = 0, initialOffsetY = 12.dp)
             .fillMaxWidth()
             .clip(RoundedCornerShape(KiRadius.card))
             .background(gradient)
@@ -745,6 +747,7 @@ fun EntryCard(
 ) {
     MiuixCard(
         modifier = modifier
+            .appReveal(delayMillis = 50, initialOffsetY = 8.dp)
             .fillMaxWidth(),
         onClick = onClick,
         showIndication = true
@@ -809,7 +812,9 @@ fun EntryCard(
 fun WarningNoteCard(modifier: Modifier = Modifier) {
     val iconColor = kiStatusColor(KiStatus.Warning)
     MiuixCard(
-        modifier = modifier.fillMaxWidth()
+        modifier = modifier
+            .appReveal(delayMillis = 80, initialOffsetY = 8.dp)
+            .fillMaxWidth()
     ) {
         Row(
             modifier = Modifier.padding(16.dp),
@@ -860,13 +865,13 @@ fun AiTermuxEntryCard(modifier: Modifier = Modifier, horizontalMode: Boolean = f
     val arrowContainerColor = colors.primary.copy(alpha = if (dark) 0.22f else 0.12f)
 
     MiuixCard(
-        modifier = if (horizontalMode) {
+        modifier = (if (horizontalMode) {
             modifier
                 .width(340.dp)
                 .height(140.dp)
         } else {
             modifier.fillMaxWidth()
-        },
+        }).appReveal(delayMillis = 40, initialOffsetY = 8.dp),
         cornerRadius = KiRadius.md,
         onClick = {
             context.startActivity(
