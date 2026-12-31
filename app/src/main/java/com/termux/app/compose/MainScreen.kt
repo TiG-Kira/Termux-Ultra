@@ -970,6 +970,7 @@ private fun PageContentForTab(
             onAboutClick = onAboutClick,
             navBarBottomPadding = navBarBottomPadding,
             onTopBarContent = onTopBarContent,
+            onPopupContent = onPopupContent,
             active = active
         )
     }

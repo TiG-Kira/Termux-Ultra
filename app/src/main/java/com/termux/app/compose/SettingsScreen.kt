@@ -17,12 +17,14 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.platform.LocalContext
@@ -46,8 +48,12 @@ import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.SnackbarHost
 import top.yukonga.miuix.kmp.basic.SnackbarHostState
 import top.yukonga.miuix.kmp.basic.SnackbarDuration
-import top.yukonga.miuix.kmp.basic.InputField
-import top.yukonga.miuix.kmp.basic.SearchBar
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
+import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
+import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
+import top.yukonga.miuix.kmp.icon.MiuixIcons
+import top.yukonga.miuix.kmp.icon.glass.Search
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.res.stringResource
@@ -98,6 +104,7 @@ fun SettingsScreen(
     onAboutClick: () -> Unit,
     navBarBottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     onTopBarContent: (@Composable () -> Unit) -> Unit,
+    onPopupContent: (@Composable BoxScope.() -> Unit) -> Unit = {},
     active: Boolean = true
 ) {
     val context = LocalContext.current
@@ -150,8 +157,13 @@ fun SettingsScreen(
     var showSystemPromptRestoreConfirm by remember { mutableStateOf(false) }
 
     // 设置页搜索
-    var searchQuery by remember { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
+    val searchListState = rememberLazyListState()
+    val searchBarAlpha = rememberGlassSearchBarAlpha(searchExpanded)
+    val searchContentTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+        GlassSearchOverlayDefaults.BarHeight +
+        GlassSearchOverlayDefaults.VerticalPadding * 2 +
+        8.dp
     var systemPromptSource by remember { mutableStateOf("") }
     val prefs = remember { context.getSharedPreferences("app_settings", Context.MODE_PRIVATE) }
     var vncEnabled by remember { mutableStateOf(prefs.getBoolean("vnc_enabled", false)) }
@@ -548,8 +560,20 @@ fun SettingsScreen(
                 GlassTopAppBar(
                     progressiveBlur = LocalGlassProgressiveBlur.current,
                     title = context.getString(R.string.settings_title),
+                    contentModifier = Modifier.glassSearchBarTransition(searchExpanded) { searchBarAlpha.value },
+                    backgroundAlpha = { searchBarAlpha.value },
                     backdrop = LocalGlassTopAppBarBackdrop.current,
                     scrollBehavior = scrollBehavior,
+                    actions = {
+                        GlassIconButton(onClick = { searchExpanded = true }) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Search,
+                                contentDescription = stringResource(R.string.search),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onSurface
+                            )
+                        }
+                    },
                 )
             }
         }
@@ -1181,8 +1205,100 @@ fun SettingsScreen(
 
 
 
+    LaunchedEffect(active) {
+        if (!active) searchExpanded = false
+    }
+
+    // 玻璃搜索框：全屏覆盖层经根级弹层宿主渲染，避免被 MainScreen 的全局顶栏与底栏压住。
+    SideEffect {
+        if (active) {
+            onPopupContent {
+                GlassSearchOverlay(
+                    expanded = searchExpanded,
+                    onDismissRequest = { searchExpanded = false },
+                    scrollMaterialThreshold = 8.dp,
+                    modifier = Modifier.fillMaxSize(),
+                    label = context.getString(R.string.settings_search_hint),
+                    scrollOffset = {
+                        when {
+                            searchListState.layoutInfo.totalItemsCount == 0 -> 0f
+                            searchListState.firstVisibleItemIndex > 0 -> Float.MAX_VALUE
+                            else -> searchListState.firstVisibleItemScrollOffset.toFloat()
+                        }
+                    },
+                ) { query ->
+                    val q = query.trim()
+                    val matched = if (q.isEmpty()) emptyList() else searchableItems.filter { item ->
+                        item.title.contains(q, ignoreCase = true) ||
+                            item.summary.contains(q, ignoreCase = true) ||
+                            item.section.contains(q, ignoreCase = true) ||
+                            item.keywords.any { it.contains(q, ignoreCase = true) }
+                    }
+                    LaunchedEffect(searchExpanded, q) {
+                        searchListState.scrollToItem(0)
+                    }
+                    LazyColumn(
+                        state = searchListState,
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .landscapeCenteredMaxWidth(),
+                        contentPadding = PaddingValues(
+                            start = KiSpace.screen,
+                            top = searchContentTop,
+                            end = KiSpace.screen,
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + KiContentBottomGap,
+                        ),
+                    ) {
+                        when {
+                            q.isEmpty() -> item(key = "search_hint") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.search_hint_input),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    )
+                                }
+                            }
+                            matched.isEmpty() -> item(key = "search_empty") {
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(top = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.settings_no_results),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                                    )
+                                }
+                            }
+                            else -> items(matched, key = { "search_${it.section}_${it.title}" }) { entry ->
+                                HyperGlassCard(
+                                    style = uiStyle,
+                                    modifier = Modifier
+                                        .fillMaxWidth()
+                                        .padding(vertical = KiSpace.sm)
+                                ) {
+                                    Column {
+                                        entry.render()
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = searchBarAlpha.value },
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         snackbarHost = { Box(modifier = Modifier.fillMaxSize().padding(bottom = navBarBottomPadding), contentAlignment = Alignment.BottomCenter) { SnackbarHost(state = snackbarHostState) } },
     ) { padding ->
@@ -1198,46 +1314,6 @@ fun SettingsScreen(
                 bottom = navBarBottomPadding + KiContentBottomGap
             )
         ) {
-            // ---------- 搜索栏（永远在最顶部）----------
-            item(key = "search_bar") {
-                SearchBar(
-                    modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = if (searchExpanded) KiSpace.md else 0.dp),
-                    inputField = {
-                        InputField(
-                            query = searchQuery,
-                            onQueryChange = { searchQuery = it },
-                            onSearch = { },
-                            expanded = searchExpanded,
-                            onExpandedChange = {
-                                searchExpanded = it
-                                if (!it) searchQuery = ""
-                            },
-                            label = context.getString(R.string.settings_search_hint)
-                        )
-                    },
-                    expanded = searchExpanded,
-                    onExpandedChange = {
-                        searchExpanded = it
-                        if (!it) searchQuery = ""
-                    },
-                    outsideEndAction = {
-                        if (searchExpanded) {
-                            Text(
-                                modifier = Modifier
-                                    .padding(start = 12.dp)
-                                    .clickable(interactionSource = null, indication = null) {
-                                        searchExpanded = false
-                                        searchQuery = ""
-                                    },
-                                text = stringResource(R.string.cancel),
-                                color = MiuixTheme.colorScheme.primary
-                            )
-                        }
-                    }
-                ) { }
-            }
-
-            if (searchQuery.isBlank()) {
             // ---------- GitHub 账户 ----------
             item(key = "github_account") { GitHubAccountCard() }
 
@@ -1952,46 +2028,6 @@ fun SettingsScreen(
 
             // Extra bottom spacing for comfortable scroll
             item(key = "spacer_bottom") { Spacer(Modifier.height(16.dp)) }
-            } else {
-                // ---------- 搜索结果 ----------
-                val q = searchQuery.trim()
-                val matched = searchableItems.filter { item ->
-                    item.title.contains(q, ignoreCase = true) ||
-                    item.summary.contains(q, ignoreCase = true) ||
-                    item.section.contains(q, ignoreCase = true) ||
-                    item.keywords.any { it.contains(q, ignoreCase = true) }
-                }
-                if (matched.isEmpty()) {
-                    item(key = "search_empty") {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(top = 80.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Text(
-                                text = stringResource(R.string.settings_no_results),
-                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
-                            )
-                        }
-                    }
-                } else {
-                    items(matched, key = { "search_${it.section}_${it.title}" }) { entry ->
-                        Column(modifier = Modifier.fillMaxWidth()) {
-                            HyperGlassCard(
-                                style = uiStyle,
-                                modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = KiSpace.screen, vertical = KiSpace.sm)
-                            ) {
-                                Column {
-                                    entry.render()
-                                }
-                            }
-                        }
-                    }
-                }
-            }
         }
 
     // ---------- Language restart prompt ----------
