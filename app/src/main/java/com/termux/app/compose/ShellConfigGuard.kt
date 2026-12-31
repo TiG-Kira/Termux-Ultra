@@ -22,7 +22,16 @@ object ShellConfigGuard {
         ".config/fish/config.fish"
     )
     private val HOME_CONFIG_SET = HOME_CONFIG_REL_PATHS.toSet()
-    private const val FISH_CONF_D_PREFIX = ".config/fish/conf.d/"
+
+    /**
+     * 插件管理器/框架目录：这些目录里的脚本由插件自行管理，绝不参与
+     * 识别、扫描或自动清理，避免影响 oh-my-bash / oh-my-zsh / fish 插件等。
+     */
+    private val PLUGIN_MANAGED_DIR_PREFIXES = listOf(
+        ".oh-my-bash/", ".oh-my-zsh/", ".bash_it/", ".antigen/", ".zplug/",
+        ".zinit/", ".zim/", ".prezto/", ".config/oh-my-posh/",
+        ".config/fish/conf.d/", ".config/fish/functions/", ".config/fish/completions/"
+    )
 
     private data class ExtraPattern(val regex: Regex, val reason: String)
 
@@ -87,28 +96,19 @@ object ShellConfigGuard {
         val prefix = if (home.endsWith("/")) home else "$home/"
         if (!path.startsWith(prefix)) return false
         val rel = path.substring(prefix.length)
-        if (rel in HOME_CONFIG_SET) return true
-        return rel.startsWith(FISH_CONF_D_PREFIX) &&
-            rel.endsWith(".fish") &&
-            rel.indexOf('/', FISH_CONF_D_PREFIX.length) < 0
+        // 插件目录优先排除：即使插件管理器把配置文件放在 HOME 下也不碰
+        if (PLUGIN_MANAGED_DIR_PREFIXES.any { rel.startsWith(it) }) return false
+        return rel in HOME_CONFIG_SET
     }
 
     /** 枚举 $HOME 下当前存在的常用 shell 配置文件（用于启动/定期检查）。 */
     fun commonConfigFiles(homeDir: File): List<File> {
         val out = ArrayList<File>()
         for (rel in HOME_CONFIG_REL_PATHS) {
+            if (PLUGIN_MANAGED_DIR_PREFIXES.any { rel.startsWith(it) }) continue
             val f = File(homeDir, rel)
             if (f.isFile) out.add(f)
         }
-        val fishConfD = File(homeDir, FISH_CONF_D_PREFIX.removeSuffix("/"))
-        val children = try {
-            fishConfD.listFiles() ?: emptyArray()
-        } catch (_: Exception) {
-            emptyArray()
-        }
-        children.filter { it.isFile && it.name.endsWith(".fish") }
-            .sortedBy { it.name }
-            .forEach { out.add(it) }
         return out
     }
 
