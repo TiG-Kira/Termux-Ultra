@@ -114,7 +114,7 @@
 
 
     <string name="keep_alive_warning_title">Session keep-alive</string>
-    <string name="keep_alive_warning_message">Android 12+ may frequently stop background sessions. Use tmux to keep tasks running.</string>
+    <string name="keep_alive_warning_message">Android 12+ may frequently stop background sessions. Turn off "Maximum process limit" in system settings, or disable the "phantom process killer" via ADB to keep tasks running.</string>
     <string name="tmux_resource_title">tmux</string>
     <string name="tmux_resource_description">Run tasks in the background so closing the terminal does not stop them</string>
     <string name="tmux_not_installed">Install tmux first</string>

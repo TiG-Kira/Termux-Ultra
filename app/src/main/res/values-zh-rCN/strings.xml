@@ -341,7 +341,7 @@
 
     <!-- Keep-alive & tmux -->
     <string name="keep_alive_warning_title">会话保活提示</string>
-    <string name="keep_alive_warning_message">Android 12 及以上版本会频繁回收后台会话。建议安装并使用 tmux 保持任务运行。</string>
+    <string name="keep_alive_warning_message">Android 12 及以上版本可能会频繁回收后台会话。请在系统设置中关闭“最大进程限制”，或使用 ADB 关闭“幽灵杀手”，以保持任务运行。</string>
     <string name="tmux_resource_title">tmux</string>
     <string name="tmux_resource_description">后台运行任务，避免终端关闭时中断进程</string>
     <string name="tmux_not_installed">请先安装 tmux</string>
