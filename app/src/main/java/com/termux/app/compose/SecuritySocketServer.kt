@@ -390,20 +390,29 @@ object SecuritySocketServer {
     }
 
     /**
-     * 解析脚本文件：相对路径按 Termux home 解析（shell 的 cwd 通常是 $HOME）。
+     * 解析脚本文件：支持 `~` / `$HOME` / `$PWD` 展开，相对路径优先按 shell 传入的 cwd，
+     * 再回退 Termux home；裸文件名再按 shell PATH 查找。
      */
-    private fun resolveScriptFile(context: Context, path: String): File? {
-        val candidates = if (path.startsWith("/")) {
-            listOf(path)
-        } else {
-            val home = File(context.filesDir.parentFile, "files/home")
-            listOf(path, File(home, path).absolutePath)
-        }
-        for (c in candidates) {
-            val f = File(c)
-            if (f.exists() && f.isFile) return f
+    private fun resolveScriptFile(
+        context: Context,
+        path: String,
+        cwd: String? = null,
+        pathEnv: String? = null
+    ): File? {
+        val home = File(context.filesDir.parentFile, "files/home").absolutePath
+        for (candidate in ScriptCommandParser.candidatePaths(path, home, cwd, pathEnv)) {
+            val f = File(candidate)
+            if (f.exists() && f.isFile && f.canRead()) return f
         }
         return null
+    }
+
+    /** 二进制可执行文件/损坏 UTF-8 不按脚本文本送 Agent，避免误弹检测窗和拖慢执行。 */
+    private fun looksLikeBinaryContent(content: String): Boolean {
+        if (content.startsWith("\u007fELF")) return true
+        if (content.indexOf('\u0000') >= 0) return true
+        val sample = content.take(4096)
+        return sample.count { it == '\uFFFD' } > 8
     }
 
     /** 读取脚本内容：超过上限只读头部，防止超大文件 OOM / 读盘拖死服务端 */
@@ -434,10 +443,13 @@ object SecuritySocketServer {
             writer.println("ERROR"); writer.println("missing command"); writer.println("END"); return
         }
         val command = body[0].trim()
-        // 新协议：hook 直接 post 脚本内容（body[1]=path，body[2]=base64 内容）
-        // 旧协议兜底：只发命令，路径由 server 解析
+        // 新协议：body[1]=path，body[2]=base64 内容，body[3]=shell PWD，body[4]=shell PATH
+        // hook 当前只发 command + 空 path/content + PWD/PATH；旧协议同样兼容（由 server 解析路径）
+        val cwd = body.getOrNull(3)?.trim()?.takeIf { it.isNotEmpty() }
+        val pathEnv = body.getOrNull(4)?.trim()?.takeIf { it.isNotEmpty() }
+        val invocation = ScriptCommandParser.extractInvocation(command)
         val path = if (body.size > 1 && body[1].isNotBlank()) body[1].trim()
-            else RiskConfirmManager.extractScriptPath(command)
+            else invocation?.path
         val content = if (body.size > 2 && body[2].isNotBlank()) {
             try {
                 String(Base64.decode(body[2], Base64.NO_WRAP), Charsets.UTF_8)
@@ -455,21 +467,37 @@ object SecuritySocketServer {
             // 有内容直接用（hook 按 shell 真实 PWD 读取，最可靠）
             scriptPath = path ?: ""
             scriptContent = content.take(MAX_SCRIPT_READ_BYTES)
+            if (scriptContent.isBlank() || looksLikeBinaryContent(scriptContent)) {
+                writeResponse(writer, detectCommand(context, command, cwd, pathEnv))
+                return
+            }
         } else if (path != null) {
-            // 无内容 → 按路径读取（兜底）
-            val file = resolveScriptFile(context, path)
+            // 无内容 → 按路径读取（hook 只发命令与 PWD/PATH，由 server 在本机读取）
+            val file = resolveScriptFile(context, path, cwd, pathEnv)
             if (file == null) {
                 // 文件不存在 → 仅静态检测命令本身
                 Log.i(TAG, "CHECK_SCRIPT: file not found: $path, fallback CHECK_CMD")
-                writeResponse(writer, detectCommand(context, command))
+                writeResponse(writer, detectCommand(context, command, cwd, pathEnv))
+                return
+            }
+            // 直接执行路径要求可执行位（shell 解释器 / source 除外），避免把误敲的普通文本文件送 Agent
+            val explicitRunner = invocation?.explicitScriptRunner == true
+            if (!explicitRunner && !ScriptCommandParser.looksLikeShellScriptSuffix(file.name) && !file.canExecute()) {
+                Log.i(TAG, "CHECK_SCRIPT: not executable script: ${file.absolutePath}, fallback CHECK_CMD")
+                writeResponse(writer, detectCommand(context, command, cwd, pathEnv))
                 return
             }
             scriptPath = file.absolutePath
             scriptContent = readScriptHead(file)
+            if (scriptContent.isBlank() || looksLikeBinaryContent(scriptContent)) {
+                Log.i(TAG, "CHECK_SCRIPT: non-script content: $scriptPath, fallback CHECK_CMD")
+                writeResponse(writer, detectCommand(context, command, cwd, pathEnv))
+                return
+            }
         } else {
             // 提取不到路径 → 退回普通命令检测
             Log.i(TAG, "CHECK_SCRIPT: no path/content, fallback CHECK_CMD")
-            writeResponse(writer, detectCommand(context, command))
+            writeResponse(writer, detectCommand(context, command, cwd, pathEnv))
             return
         }
 
@@ -612,7 +640,12 @@ object SecuritySocketServer {
             false
         }
 
-    private fun detectCommand(context: Context, command: String): DetectResult {
+    private fun detectCommand(
+        context: Context,
+        command: String,
+        cwd: String? = null,
+        pathEnv: String? = null
+    ): DetectResult {
         val level = RiskConfirmManager.getProtectionLevel(context)
         if (level == RiskConfirmManager.ProtectionLevel.OFF) {
             return DetectResult.Allow()
@@ -626,12 +659,16 @@ object SecuritySocketServer {
         }
         // 漏网脚本兜底：命令本身不危险，但可能是脚本执行（如 nohup bash x.sh），
         // 读文件内容做本地静态检测（不走 Agent，保证 CHECK_CMD 3s 内返回）
-        val path = RiskConfirmManager.extractScriptPath(command)
-        if (path != null) {
-            val file = resolveScriptFile(context, path)
-            if (file != null) {
+        val invocation = ScriptCommandParser.extractInvocation(command)
+        if (invocation != null) {
+            val file = resolveScriptFile(context, invocation.path, cwd, pathEnv)
+            if (file != null &&
+                (invocation.explicitScriptRunner ||
+                    ScriptCommandParser.looksLikeShellScriptSuffix(file.name) ||
+                    file.canExecute())
+            ) {
                 val content = readScriptHead(file)
-                if (content.isNotBlank()) {
+                if (content.isNotBlank() && !looksLikeBinaryContent(content)) {
                     val expanded = try {
                         RiskCommandDetector.expandShellVarsPublic(content)
                     } catch (e: Exception) {
