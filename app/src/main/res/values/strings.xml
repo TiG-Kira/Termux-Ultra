@@ -278,7 +278,7 @@
     <string name="version">Version 0.1.0</string>
     <string name="build">Build 1</string>
     <string name="author">Author: Kira</string>
-    <string name="license">License: GPL-3.0</string>
+    <string name="license">License: AGPL-3.0 / GPL-3.0 / MIT / MITNC-1.1</string>
     <string name="termux_ultra_version">Termux Ultra Version</string>
     <string name="based_on_termux_version">Based on Termux version</string>
     <string name="items">items</string>
@@ -1364,7 +1364,7 @@
     <string name="overview_cpu_label">CPU</string>
     <string name="overview_gpu_label">GPU</string>
     <string name="unrestricted_mode_warning">When enabled:\n• All commands run without confirmation, Agent can execute directly\n• Any SSH connection to remote hosts is allowed\n• ROOT devices automatically use su for privilege escalation\n• All System security rule constraints will be bypassed\n\nThis operation is extremely risky. Make sure your device is used in a trusted environment.</string>
-    <string name="about_license">Termux Ultra is licensed under GPL 3.0 and MIT.\nThe Termux team owns the copyright of the Termux Ultra terminal module. The VNC module copyright ©2020 Gaurav Ujjwal. Thanks to open source contributors.</string>
+    <string name="about_license">Termux Ultra uses a mixed license: core Termux code, shared UI components and existing third-party components remain under AGPL-3.0 / GPL-3.0 / MIT and their original licenses (MIT applies only to original UI source files); independent original code added since 2026-12-26 is licensed under MITNC-1.1 (MIT + No Capture License, source-available, not OSI open source; NC means No Capture, not Non-Commercial). Release APKs are distributed as a whole under AGPL-3.0. See LICENSE.md and LICENSE-MITNC.md for full terms.\nThe Termux team owns the copyright of the Termux terminal module. The VNC module copyright ©2020 Gaurav Ujjwal. Thanks to open source contributors.</string>
     <string name="about_upstream_copyright">RustDesk core © RustDesk project and its contributors, licensed under AGPL-3.0. Modified and embedded as a control-side component; corresponding source: github.com/TiG-Kira/rustdesk-core.</string>
     <string name="agent_permissions_examples">GET_CURRENT_SESSION, CLIPBOARD_READ, CLIPBOARD_WRITE, FILE_READ, FILE_WRITE, FILE_DELETE, etc.</string>
     <string name="fallback_desc">Fall back to the online model if the local model fails or stops responding. Uses an OpenAI-compatible API.</string>
@@ -1599,9 +1599,9 @@
     <string name="confirm_failed">Confirmation failed, user cancelled</string>
     <string name="user_cancelled_dangerous">User cancelled dangerous operation</string>
     <string name="snackbar_hint_no_block">Snackbar hint, no block</string>
-    <string name="license_agreement">License Agreement</string>
-    <string name="termux_ultra_eula">Termux Ultra End User License Agreement</string>
-    <string name="i_agree_license">I have read and agree to the license terms</string>
+    <string name="license_agreement">Terms of Use</string>
+    <string name="termux_ultra_eula">Termux Ultra Terms of Use</string>
+    <string name="i_agree_license">I have read and agree to the terms of use</string>
     <string name="auto_execute_new_session">Auto-execute in New Session</string>
     <string name="edit_welcome_motd">Edit Welcome Text (motd.sh)</string>
     <string name="editor_tools">Editor Tools</string>

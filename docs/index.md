@@ -14,7 +14,7 @@ description: Termux Ultra 官方文档 — 使用手册、功能讲解与插件�
 <div class="badges">
   <span class="badge">Android 8.0+ (API 26)</span>
   <span class="badge">包名 com.termux</span>
-  <span class="badge">AGPL-3.0</span>
+  <span class="badge">AGPL-3.0 / MITNC-1.1 混合许可</span>
   <span class="badge">上游基底 Termux v0.119.0</span>
 </div>
 
