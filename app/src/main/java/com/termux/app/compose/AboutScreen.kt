@@ -40,6 +40,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import com.termux.R
+import com.termux.app.OobeActivity
 import com.termux.app.utils.UpdateChecker
 import com.termux.app.utils.UpdateResult
 import com.termux.app.utils.ApkDownloader
@@ -51,6 +52,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import kotlinx.coroutines.flow.collect
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
+    var showTerms by remember { mutableStateOf(false) }
+    if (showTerms) {
+        TermsScreen(
+            eulaLastModified = OobeActivity.EULA_LAST_MODIFIED,
+            onBack = { showTerms = false }
+        )
+        return
+    }
     val context = LocalContext.current
     // 本页在 MainScreen 取景层之外，自建一层供玻璃顶栏折射页面内容
     val glassPage = rememberGlassPageBackdrop()
@@ -488,6 +497,24 @@ fun AboutScreen(onBack: () -> Unit) {
                                 color = MiuixTheme.colorScheme.onSurfaceVariantSummary
                             )
                         }
+                    }
+                }
+
+                item {
+                    Spacer(modifier = Modifier.height(KiSpace.gutter))
+                }
+
+                item {
+                    Card(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = KiSpace.screen)
+                    ) {
+                        ArrowPreference(
+                            title = context.getString(R.string.license_agreement),
+                            summary = context.getString(R.string.about_terms_summary),
+                            onClick = { showTerms = true }
+                        )
                     }
                 }
 

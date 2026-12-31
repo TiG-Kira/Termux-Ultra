@@ -60,7 +60,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Launch
 import androidx.compose.material.icons.rounded.*
 import top.yukonga.miuix.kmp.basic.CircularProgressIndicator
-import com.termux.app.RuntimeEnvironmentResetter
 import com.termux.app.vortex.VorteXSandbox
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
@@ -131,11 +130,6 @@ fun SettingsScreen(
 
     // ---------- Reset Runtime Env state ----------
     var showResetEnvConfirm by remember { mutableStateOf(false) }
-    var showResetEnvProgress by remember { mutableStateOf(false) }
-    var resetEnvStep by remember { mutableStateOf(RuntimeEnvironmentResetter.Step.PREPARING) }
-    var resetEnvMessage by remember { mutableStateOf("") }
-    var resetEnvFailMode by remember { mutableStateOf<Int?>(null) }
-    var resetEnvErrorMsg by remember { mutableStateOf("") }
 
     // Whitelistable skills definition：与 SkillType.requiresClick() 中可白名单化的类型保持一致
     val whitelistSkillLabels = remember {
@@ -1940,140 +1934,13 @@ fun SettingsScreen(
                             }
                         )
 
-                        // ---------- 二次确认弹窗 ----------
-                        OverlayDialog(
-                            title = context.getString(R.string.reset_runtime_env_warning_title),
-                            summary = context.getString(R.string.reset_runtime_env_warning_body),
-                            show = showResetEnvConfirm,
-                            onDismissRequest = { showResetEnvConfirm = false },
-                            content = {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(top = 16.dp),
-                                    horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                ) {
-                                    TextButton(
-                                        text = context.getString(R.string.reset_runtime_env_cancel),
-                                        onClick = { showResetEnvConfirm = false },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                    TextButton(
-                                        text = context.getString(R.string.reset_runtime_env_confirm),
-                                        onClick = {
-                                            showResetEnvConfirm = false
-                                            resetEnvFailMode = null
-                                            resetEnvErrorMsg = ""
-                                            RuntimeEnvironmentResetter.reset(
-                                                context,
-                                                object : RuntimeEnvironmentResetter.Listener {
-                                                    override fun onStepUpdate(step: RuntimeEnvironmentResetter.Step, msg: String) {
-                                                        resetEnvStep = step; resetEnvMessage = msg
-                                                    }
-                                                    override fun onSuccess() {
-                                                        resetEnvFailMode = null; showResetEnvProgress = true
-                                                    }
-                                                    override fun onFailBeforePurge(msg: String) {
-                                                        resetEnvFailMode = 0; resetEnvErrorMsg = msg; showResetEnvProgress = true
-                                                    }
-                                                    override fun onFallbackToSettings(msg: String) {
-                                                        resetEnvFailMode = 1; resetEnvErrorMsg = msg; showResetEnvProgress = true
-                                                    }
-                                                }
-                                            )
-                                            showResetEnvProgress = true
-                                        },
-                                        modifier = Modifier.weight(1f)
-                                    )
-                                }
-                            }
-                        )
-
-                        // ---------- 进度 + 结果弹窗 ----------
-                        OverlayDialog(
-                            title = when (resetEnvFailMode) {
-                                null -> if (resetEnvStep == RuntimeEnvironmentResetter.Step.DONE)
-                                    context.getString(R.string.reset_runtime_env_success_title)
-                                    else context.getString(R.string.reset_runtime_env_title)
-                                0 -> context.getString(R.string.reset_runtime_env_title_aborted)
-                                1 -> context.getString(R.string.reset_runtime_env_title_manual)
-                                else -> context.getString(R.string.reset_runtime_env_title)
-                            },
-                            summary = when (resetEnvFailMode) {
-                                null -> if (resetEnvStep == RuntimeEnvironmentResetter.Step.DONE)
-                                    context.getString(R.string.reset_runtime_env_success_summary)
-                                    else resetEnvMessage
-                                0 -> context.getString(R.string.reset_runtime_env_fail_before_purge, resetEnvErrorMsg)
-                                1 -> context.getString(R.string.reset_runtime_env_fail_fallback, resetEnvErrorMsg)
-                                else -> resetEnvMessage
-                            },
-                            show = showResetEnvProgress,
-                            onDismissRequest = { if (resetEnvFailMode != 0) showResetEnvProgress = false },
-                            content = {
-                                when {
-                                    resetEnvFailMode == null && resetEnvStep == RuntimeEnvironmentResetter.Step.DONE -> {
-                                        TextButton(
-                                            text = context.getString(R.string.reset_runtime_env_done_button),
-                                            onClick = { showResetEnvProgress = false },
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                    resetEnvFailMode == 0 -> {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth(),
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                                        ) {
-                                            TextButton(
-                                                text = context.getString(R.string.reset_runtime_env_cancel),
-                                                onClick = { showResetEnvProgress = false },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                            TextButton(
-                                                text = context.getString(R.string.reset_runtime_env_retry),
-                                                onClick = {
-                                                    showResetEnvProgress = false
-                                                    resetEnvFailMode = null; resetEnvErrorMsg = ""
-                                                    RuntimeEnvironmentResetter.reset(
-                                                        context,
-                                                        object : RuntimeEnvironmentResetter.Listener {
-                                                            override fun onStepUpdate(step: RuntimeEnvironmentResetter.Step, msg: String) {
-                                                                resetEnvStep = step; resetEnvMessage = msg
-                                                            }
-                                                            override fun onSuccess() {
-                                                                resetEnvFailMode = null; showResetEnvProgress = true
-                                                            }
-                                                            override fun onFailBeforePurge(msg: String) {
-                                                                resetEnvFailMode = 0; resetEnvErrorMsg = msg; showResetEnvProgress = true
-                                                            }
-                                                            override fun onFallbackToSettings(msg: String) {
-                                                                resetEnvFailMode = 1; resetEnvErrorMsg = msg; showResetEnvProgress = true
-                                                            }
-                                                        }
-                                                    )
-                                                    showResetEnvProgress = true
-                                                },
-                                                modifier = Modifier.weight(1f)
-                                            )
-                                        }
-                                    }
-                                    resetEnvFailMode == 1 -> {
-                                        TextButton(
-                                            text = context.getString(R.string.ok),
-                                            onClick = { showResetEnvProgress = false },
-                                            modifier = Modifier.fillMaxWidth()
-                                        )
-                                    }
-                                    else -> {
-                                        Row(
-                                            modifier = Modifier.fillMaxWidth().padding(top = 12.dp),
-                                            verticalAlignment = Alignment.CenterVertically
-                                        ) {
-                                            CircularProgressIndicator(
-                                                modifier = Modifier.padding(end = 16.dp)
-                                            )
-                                            Text(text = resetEnvMessage)
-                                        }
-                                    }
-                                }
-                            }
+                        RuntimeEnvironmentResetFlow(
+                            showConfirm = showResetEnvConfirm,
+                            onDismissConfirm = { showResetEnvConfirm = false },
+                            confirmTitle = context.getString(R.string.reset_runtime_env_warning_title),
+                            confirmSummary = context.getString(R.string.reset_runtime_env_warning_body),
+                            confirmText = context.getString(R.string.reset_runtime_env_confirm),
+                            cancelText = context.getString(R.string.reset_runtime_env_cancel)
                         )
                     }
                 }
