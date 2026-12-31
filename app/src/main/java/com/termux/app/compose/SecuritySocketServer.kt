@@ -12,6 +12,7 @@ import java.net.ServerSocket
 import java.net.Socket
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.Executors
+import java.util.concurrent.ScheduledExecutorService
 import java.util.concurrent.TimeUnit
 
 /**
@@ -59,6 +60,8 @@ object SecuritySocketServer {
     private const val JUDGE_QUEUE_CAPACITY = 32
     /** 单次判定的整体兜底超时（含等待用户确认） */
     private const val JUDGE_TIMEOUT_SECONDS = 90L
+    /** 常用 shell 配置文件定期检查周期（不参与每次 source 的 Agent/弹窗判定的补充防线） */
+    private const val CONFIG_SCAN_INTERVAL_SECONDS = 6 * 60 * 60L
 
     @Volatile
     private var running = false
@@ -79,6 +82,9 @@ object SecuritySocketServer {
     // 单次检测就要吃掉两个线程，并发几个脚本就能把判定层打满（AbortPolicy → 直接拒绝命令）。
     @Volatile
     private var scriptDetectPool: java.util.concurrent.ExecutorService? = null
+    /** 常用 shell 配置文件定期检查调度器 */
+    @Volatile
+    private var configScanExec: ScheduledExecutorService? = null
 
     // Agent 判定并发上限：Agent 判定慢（最长 10~30s），若大量脚本检查同时占池线程做
     // Agent 判定，会把判定层占满，后续请求排队、shell 长时间等待。
@@ -194,6 +200,56 @@ object SecuritySocketServer {
             Log.e(TAG, "Server failed to start within timeout")
             running = false
         }
+        if (running) {
+            startPeriodicConfigScan(context)
+        }
+    }
+
+    /**
+     * 后台定期检查常用 shell 配置文件：即使用户从不手动 source，也能在恶意软件
+     * 寄生到 ~/.bashrc 等文件后自动删掉恶意行（不弹窗、不阻塞交互）。
+     */
+    private fun startPeriodicConfigScan(context: Context) {
+        try { configScanExec?.shutdownNow() } catch (_: Exception) {}
+        val appContext = context.applicationContext ?: context
+        val exec = Executors.newSingleThreadScheduledExecutor(namedThreadFactory("sec-config-scan"))
+        configScanExec = exec
+        try {
+            exec.scheduleWithFixedDelay({
+                try {
+                    val enabled = running &&
+                        RiskConfirmManager.getProtectionLevel(appContext) !=
+                        RiskConfirmManager.ProtectionLevel.OFF
+                    if (enabled) {
+                        val reports = ShellConfigGuard.scanCommonConfigs(
+                            homeDir(appContext),
+                            backupDir(appContext)
+                        )
+                        for (report in reports) {
+                            if (report.changed) {
+                                val msg = "已自动移除 ${report.file.name} 中 " +
+                                    "${report.removedLineNumbers.size} 行恶意内容"
+                                Log.w(
+                                    TAG,
+                                    "$msg lines=${report.removedLineNumbers} " +
+                                        "reasons=${report.reasons.joinToString("; ")}"
+                                )
+                                RiskConfirmManager.emitSnackbar(msg)
+                            } else if (report.writeFailed) {
+                                Log.w(
+                                    TAG,
+                                    "自动清理 ${report.file.name} 失败: ${report.error}"
+                                )
+                            }
+                        }
+                    }
+                } catch (t: Throwable) {
+                    Log.w(TAG, "定期检查 shell 配置失败: ${t.message}")
+                }
+            }, 2L, CONFIG_SCAN_INTERVAL_SECONDS, TimeUnit.SECONDS)
+        } catch (t: Throwable) {
+            Log.w(TAG, "启动 shell 配置定期检查失败: ${t.message}")
+        }
     }
 
     @Synchronized
@@ -215,10 +271,12 @@ object SecuritySocketServer {
         try { judgePool?.shutdownNow() } catch (_: Exception) {}
         try { confirmExec?.shutdownNow() } catch (_: Exception) {}
         try { scriptDetectPool?.shutdownNow() } catch (_: Exception) {}
+        try { configScanExec?.shutdownNow() } catch (_: Exception) {}
         ioPool = null
         judgePool = null
         confirmExec = null
         scriptDetectPool = null
+        configScanExec = null
     }
 
     /** 协议解析结果：方法名 + 正文行（已去掉尾部的 END） */
@@ -389,6 +447,14 @@ object SecuritySocketServer {
         }
     }
 
+    /** Termux home 目录 */
+    private fun homeDir(context: Context): File =
+        File(context.filesDir.parentFile, "files/home")
+
+    /** 自动清理前的备份目录（应用私有目录，不会被 shell 自动 source） */
+    private fun backupDir(context: Context): File =
+        File(context.filesDir, "vortex-guard-backups")
+
     /**
      * 解析脚本文件：支持 `~` / `$HOME` / `$PWD` 展开，相对路径优先按 shell 传入的 cwd，
      * 再回退 Termux home；裸文件名再按 shell PATH 查找。
@@ -399,12 +465,41 @@ object SecuritySocketServer {
         cwd: String? = null,
         pathEnv: String? = null
     ): File? {
-        val home = File(context.filesDir.parentFile, "files/home").absolutePath
+        val home = homeDir(context).absolutePath
         for (candidate in ScriptCommandParser.candidatePaths(path, home, cwd, pathEnv)) {
             val f = File(candidate)
             if (f.exists() && f.isFile && f.canRead()) return f
         }
         return null
+    }
+
+    /**
+     * 常用 shell 配置文件快速路径：
+     * - 不走 Agent、不弹 Loading/二次确认，避免复杂 rc 配置误报；
+     * - 只做确定性本地检测，发现恶意行就从文件中删除（先备份）并放行；
+     * - 只有“发现恶意但删除失败”时才拒绝加载，避免继续执行恶意配置。
+     */
+    private fun handleCommonShellConfig(context: Context, file: File): DetectResult {
+        val report = ShellConfigGuard.sanitizeFile(file, backupDir(context))
+        if (report.writeFailed) {
+            val reason = "检测到 ${file.name} 含恶意内容，但自动清理失败，已阻止加载"
+            Log.w(TAG, reason + (report.error?.let { " ($it)" } ?: ""))
+            return DetectResult.Deny(reason, "配置文件恶意内容")
+        }
+        if (report.changed) {
+            val notice = "已自动移除 ${file.name} 中 ${report.removedLineNumbers.size} 行恶意内容并放行"
+            Log.w(
+                TAG,
+                "$notice lines=${report.removedLineNumbers} " +
+                    "reasons=${report.reasons.joinToString("; ")}"
+            )
+            RiskConfirmManager.emitSnackbar(notice)
+            return DetectResult.Allow(notice = notice)
+        }
+        if (report.error != null) {
+            Log.w(TAG, "常用 shell 配置文件检查跳过（${file.name}）: ${report.error}")
+        }
+        return DetectResult.Allow()
     }
 
     /** 二进制可执行文件/损坏 UTF-8 不按脚本文本送 Agent，避免误弹检测窗和拖慢执行。 */
@@ -461,6 +556,14 @@ object SecuritySocketServer {
             null
         }
 
+        // 常用 shell 配置文件：命中即走本地清理快速路径，绝不进入 Agent/弹窗流程
+        val resolvedFile = if (path != null) resolveScriptFile(context, path, cwd, pathEnv) else null
+        if (resolvedFile != null && ShellConfigGuard.isCommonShellConfig(resolvedFile, homeDir(context))) {
+            Log.i(TAG, "CHECK_SCRIPT: common shell config fast-path: ${resolvedFile.name}")
+            writeResponse(writer, handleCommonShellConfig(context, resolvedFile))
+            return
+        }
+
         val scriptPath: String
         val scriptContent: String
         if (content != null) {
@@ -473,7 +576,7 @@ object SecuritySocketServer {
             }
         } else if (path != null) {
             // 无内容 → 按路径读取（hook 只发命令与 PWD/PATH，由 server 在本机读取）
-            val file = resolveScriptFile(context, path, cwd, pathEnv)
+            val file = resolvedFile
             if (file == null) {
                 // 文件不存在 → 仅静态检测命令本身
                 Log.i(TAG, "CHECK_SCRIPT: file not found: $path, fallback CHECK_CMD")
@@ -662,6 +765,10 @@ object SecuritySocketServer {
         val invocation = ScriptCommandParser.extractInvocation(command)
         if (invocation != null) {
             val file = resolveScriptFile(context, invocation.path, cwd, pathEnv)
+            if (file != null && ShellConfigGuard.isCommonShellConfig(file, homeDir(context))) {
+                Log.i(TAG, "CHECK_CMD: common shell config fast-path: ${file.name}")
+                return handleCommonShellConfig(context, file)
+            }
             if (file != null &&
                 (invocation.explicitScriptRunner ||
                     ScriptCommandParser.looksLikeShellScriptSuffix(file.name) ||
@@ -780,6 +887,9 @@ object SecuritySocketServer {
                 if (!result.error.isNullOrBlank()) {
                     writer.println("error=${result.error.replace('\n', ' ').take(200)}")
                 }
+                if (!result.notice.isNullOrBlank()) {
+                    writer.println("notice=${result.notice.replace('\n', ' ').take(200)}")
+                }
                 writer.println("END")
             }
             is DetectResult.Deny -> {
@@ -796,8 +906,11 @@ object SecuritySocketServer {
     }
 
     sealed class DetectResult {
-        /** 放行。error 非空表示服务器检测异常，命令仍放行但把原因返回给终端显示 */
-        data class Allow(val error: String? = null) : DetectResult()
+        /**
+         * 放行。error 非空表示服务器检测异常，命令仍放行但把原因返回给终端显示；
+         * notice 为非异常提示（如常用 shell 配置文件已被自动清理并放行）。
+         */
+        data class Allow(val error: String? = null, val notice: String? = null) : DetectResult()
         data class Deny(val reason: String, val riskType: String? = null) : DetectResult()
     }
 }

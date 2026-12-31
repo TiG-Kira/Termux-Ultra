@@ -1,7 +1,8 @@
 #!/system/bin/sh
 # ============================================================================
-# VorteX Guard Engine Hook — v23
+# VorteX Guard Engine Hook — v24
 #
+# v24 支持服务端 notice 提示（常用 shell 配置文件自动清理恶意行后放行时展示）
 # v23 修复 ~/test.sh、$HOME/test.sh、source/dot、前缀执行器等脚本执行漏拦：
 #   - 新增纯 bash 首命令词预筛，只对真正的脚本执行/块设备重定向/前缀危险命令发 TCP
 #   - 普通日常命令 (ls/git/cd/vim/echo...) 走最短路，零外部进程、零额外 IO
@@ -34,7 +35,7 @@ vge_log() {
     esac
 }
 
-vge_log "Loading VorteX Guard Engine (v23)..."
+vge_log "Loading VorteX Guard Engine (v24)..."
 
 # ============================================================================
 # TCP 通信 — 放在子 shell 里, 父进程零 fd 操作!
@@ -85,6 +86,7 @@ vge_call() {
     case "$__resp" in *"END"*) done=1 ;; esac
     vge_REASON=""
     vge_ERROR=""
+    vge_NOTICE=""
 
     if [ "$done" -ne 1 ]; then
         local first
@@ -97,6 +99,7 @@ vge_call() {
     vge_RESULT=$(printf '%s\n' "$__resp" | head -n1)
     vge_REASON=$(printf '%s\n' "$__resp" | grep -E '^reason=' | head -n1 | sed 's/^reason=//')
     vge_ERROR=$(printf '%s\n' "$__resp" | grep -E '^error=' | head -n1 | sed 's/^error=//')
+    vge_NOTICE=$(printf '%s\n' "$__resp" | grep -E '^notice=' | head -n1 | sed 's/^notice=//')
 }
 
 # ============================================================================
@@ -125,12 +128,15 @@ vge_check_and_block() {
     else
         vge_call "$method" "$cmd"
     fi
-    vge_dlog "check: result=$vge_RESULT reason=[${vge_REASON:0:100}] error=[$vge_ERROR]"
+    vge_dlog "check: result=$vge_RESULT reason=[${vge_REASON:0:100}] error=[$vge_ERROR] notice=[${vge_NOTICE:0:100}]"
     if [ "$vge_RESULT" = "DENY" ]; then
         printf '\n[VorteX Guard] BLOCKED: %s\n' "$cmd"
         [ -n "$vge_REASON" ] && printf '[VorteX Guard] reason: %s\n' "$vge_REASON"
         printf '\n'
         return 1
+    fi
+    if [ -n "$vge_NOTICE" ]; then
+        printf '\n[VorteX Guard] %s\n\n' "$vge_NOTICE"
     fi
     if [ -n "$vge_ERROR" ]; then
         printf '\n[VorteX Guard] 检测异常（已自动放行）: %s\n' "$vge_ERROR"
@@ -471,5 +477,5 @@ fi
 __VGE_READY=1
 export __VGE_READY
 
-vge_log "Security module active (v23, trap + sub-shell TCP)."
+vge_log "Security module active (v24, trap + sub-shell TCP)."
 vge_dlog "init-done"
