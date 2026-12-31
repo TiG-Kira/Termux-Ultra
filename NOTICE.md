@@ -13,78 +13,77 @@
 > 咕噜咕噜～ 这里是 Termux Ultra 公告栏，今天由大肥鱼替大家看店。
 > 重大修复、新功能速览、偶尔的八卦，以及本鱼在鱼缸里泡出来的碎碎念，都在这儿。
 > 今天本鱼还特地从鱼缸里探出头，去人类互联网上捞了一把最近的科技 / AI 大模型新闻，摆在「圈里随便唠唠」里了，边看边吐泡泡。
-> 广告位(ﾉ´ヮ`)ﾉ*: ・゚✧ 不收钱～ 有想分享的 Termux 小工具尽管投喂，本鱼会叼上来贴好。
+> 广告位 (ﾉ´ヮ`)ﾉ*: ・゚✧ 今天先自产自销，抛两件自家私货；投稿也不收钱，有想分享的 Termux 小工具尽管投喂，本鱼会叼上来贴好。
 > 有问题或建议，欢迎到 [Issues](https://github.com/TiG-Kira/Termux-Ultra/issues) 反馈。感谢每一位用户的支持！（也感谢每一位没把本鱼做成酸菜鱼的朋友。）
 
 ## 版本速递
 
-### 5.3.4.R16 — 🔧 撤回同意弹窗按钮终于点得动了
+### 5.3.4.R16 — 🔧 撤回同意弹窗按钮终于不装了，真能点
 
-- **撤回同意弹窗按钮失效修复**：5.3.3 才加的撤回同意弹窗，确认 / 取消按钮点了没反应——`RuntimeEnvironmentResetFlow` 原来放在外层 Box、和 Scaffold 同级，`OverlayDialog(renderInRootScaffold)` 拿不到根 Scaffold 分发点击。本版把它挪进 Scaffold 内容内，按钮恢复正常（`TermsScreen.kt`）。
-- 顺手把版本号提到 VersionCode 1896。
+- **按钮点不动修复**：5.3.3 才请回来的撤回同意弹窗，确认 / 取消按钮点了毫无反应，本鱼还以为鱼鳍不够硬。真相是 `RuntimeEnvironmentResetFlow` 站在外层 Box 看戏、跟 Scaffold 平级，`OverlayDialog(renderInRootScaffold)` 伸手够不着根 Scaffold，点击全掉地上。本版把它塞进 Scaffold 怀里，按钮这才听话（`TermsScreen.kt`）。
+- 版本号顺手从 1895 挪到 1896，就当给这手指头交学费。
 
-### 5.3.3.R16 — 📜 关于页可查看使用条款、撤回同意，搜索栏换玻璃
+### 5.3.3.R16 — 📜 关于页能翻条款了，还能撤回同意（嗯，按钮没接好）
 
-- **关于页条款入口**：关于页新增「许可条款」条目，点进去是独立的条款浏览页 `TermsScreen`，可按章节看软件使用条款与开源许可说明，并显示最后修改时间；原先挤在设置页里的 147 行条款渲染代码一并搬了过去，OOBE 与关于页共用同一份条款页面。
-- **撤回同意许可条款**：条款页底部新增「撤回同意许可条款」入口（`RuntimeEnvironmentResetFlow`），确认后 Termux Ultra 停止继续使用并清除应用全部数据与运行环境内的全部文件，不可恢复；中英文文案已补齐。
-- **搜索栏换玻璃**：终端列表页与设置页的搜索栏都从普通 `SearchBar` 换成 miuix 官方 `GlassSearchOverlay` + `glassSearchBarTransition` + `rememberGlassSearchBarAlpha`，展开透明度过渡与图标一并换成玻璃款。
-- **补修**：撤回同意弹窗的按钮点击问题本版没修干净，留在 5.3.4.R16 才解决。
+- **关于页条款入口**：关于页新开了「许可条款」小门，点进去是独立页面 `TermsScreen`，按章节翻软件使用条款与开源许可说明，最后修改时间也贴在门口；原先挤在设置页里那 147 行条款渲染代码一起搬家，OOBE 和关于页共用同一份。
+- **撤回同意许可条款**：条款页底部新按钮（`RuntimeEnvironmentResetFlow`），点了就停用并清掉应用全部数据 + 运行环境里的文件，鱼都不留一条，不可恢复；中英双语文案同步。
+- **搜索栏换玻璃**：终端列表页和设置页的搜索栏从普通 `SearchBar` 换成官方 `GlassSearchOverlay` + `glassSearchBarTransition` + `rememberGlassSearchBarAlpha`，展开透明度过渡、图标一并换玻璃款。
+- 翻车提醒：撤回弹窗的按钮本版没修好，5.3.4.R16 才补上（就是本鱼上面那条，别翻回去了）。
 
-### 5.3.2.R16 — 🛡️ Vortex Guard 轻量守护 shell 配置，插件目录列入白名单
+### 5.3.2.R16 — 🛡️ Vortex Guard：自家 rc 配置本鱼自己查，插件目录免检
 
-- **shell 配置文件不再走 Agent 确认**：新增 `ShellConfigGuard`，`~/.bashrc`、`~/.zshrc`、`~/.profile`、`~/.config/fish/config.fish` 等常用 rc 文件改为本地确定性静态检查（高危命令 + 高置信度下载执行 / 反弹 shell 模式），发现恶意行就直接从文件里删掉那一行、其余配置保留，随后放行；删之前先把原行备份到应用私有目录，误删可人工恢复。
-- **插件目录豁免**：`.oh-my-bash/`、`.oh-my-zsh/`、`.bash_it/`、`.antigen/`、`.zplug/`、`.zinit/`、`.zim/`、`.prezto/`、`.config/oh-my-posh/`、`.config/fish/conf.d|functions|completions/` 这些插件管理器目录一律不识别、不扫描、不清理，避免把 oh-my-bash 之类的插件文件误删。
-- **`termux-security-hook.sh` 同步**：hook 侧收窄为轻量检查并自动清理恶意行。
-- **Kotlin 工具链**：dependabot 把 kotlin plugin compose / serialization 从 2.4.21 升到 2.5.0。
-- 顺带补了 `ShellConfigGuardTest` 单测。
+- **shell 配置不再排队等 Agent 点头**：新增 `ShellConfigGuard`，`~/.bashrc`、`~/.zshrc`、`~/.profile`、fish 的 `config.fish` 等常用 rc 改成本地确定性静态检查（高危命令 + 高置信度下载执行 / 反弹 shell 模式），翻出坏行直接从那文件里删掉、其余配置照留；删之前原行备份进应用私有目录，手滑还能捞回来。
+- **插件目录免检**：`.oh-my-bash/`、`.oh-my-zsh/`、`.bash_it/`、`.antigen/`、`.zplug/`、`.zinit/`、`.zim/`、`.prezto/`、oh-my-posh、fish 的 `conf.d|functions|completions` 一律不认不扫不清，省得把噗噗老师家的插件当坏东西擦了。
+- **`termux-security-hook.sh` 同步**：hook 侧瘦身成轻量检查 + 自动清坏行。
+- **顺手**：dependabot 把 kotlin plugin compose / serialization 从 2.4.21 提到 2.5.0；补了 `ShellConfigGuardTest` 单测。
 
-### 5.3.1.R16 — 🧪 Vortex Guard 补漏：bash 里跑脚本也能拦下，使用条款扩写
+### 5.3.1.R16 — 🧪 Vortex Guard 补漏：`bash ~/test.sh` 也溜不掉了
 
-- **`~/test.sh` 漏拦修复**：新增 `ScriptCommandParser`（纯解析、零 IO、零外部进程），能认出 `~/test.sh`、`./test.sh`、`bash -x test.sh`、`source ~/.bashrc`、`FOO=1 ./x.sh`、`env` / `nohup` / `timeout` / `sudo` 前缀等常见执行形式，而 `cat ~/test.sh`、`vim test.sh`、`git diff test.sh` 这类参数不误判。hook 侧在 bash `DEBUG` trap 里只做纯 bash 预筛，日常命令零额外开销。
-- **软件使用条款更新**：`LICENSE.md` 从摘要扩写成完整的 MITNC-1.1 说明——SPDX 标识 `LicenseRef-MITNC-1.1`、Excluded Party / Controlled Group 定义、六条安全港、文本与数据挖掘权利保留、30 天补救与退出机制、与 GPL/AGPL 的边界（MITNC 代码不得混入 GPL/AGPL 文件）；另新增 `LICENSE-AGPL-3.0.md` 全文，OOBE 同意页、README、`CONTRIBUTING.md` 同步。
-- **保活提示卡文案**：不再提 tmux，改成提示去系统设置里关掉「最大进程限制」，或用 ADB 关掉「幽灵杀手」（中英文都改了）。
+- **`~/test.sh` 漏拦修复**：新增 `ScriptCommandParser`（纯解析、零 IO、零外部进程），`~/test.sh`、`./test.sh`、`bash -x test.sh`、`source ~/.bashrc`、`FOO=1 ./x.sh`、`env` / `nohup` / `timeout` / `sudo` 前缀这些常见执行形式全认得；`cat ~/test.sh`、`vim test.sh`、`git diff test.sh` 这种只是瞅一眼的参数不误伤。hook 侧在 bash `DEBUG` trap 里只做纯 bash 预筛，日常敲命令零额外开销。
+- **使用条款从摘要扩写成说明书**：`LICENSE.md` 把 MITNC-1.1 讲透了——SPDX 标识 `LicenseRef-MITNC-1.1`、Excluded Party / Controlled Group 定义、六条安全港、文本与数据挖掘权利保留、30 天补救与退出机制、跟 GPL/AGPL 的边界（MITNC 代码不许混进 GPL/AGPL 文件）；另新增 `LICENSE-AGPL-3.0.md` 全文，OOBE 同意页、README、`CONTRIBUTING.md` 同步。
+- **保活提示卡不再念 tmux 紧箍咒**：改成提示去系统设置关「最大进程限制」，或用 ADB 关「幽灵杀手」（中英都改了）。
 
-### 5.3.0.R16 — 📊 Agent 回复支持 Markdown 表格，会话标题支持 OSC
+### 5.3.0.R16 — 📊 Agent 回复能画表格了，会话标题也听得懂 OSC
 
-- **Markdown 表格**：`MarkdownContent` 的表格渲染补齐（8dp 圆角裁剪等），正文改为整体 `TextStyle` 传参（字号、行高、颜色可覆盖），Agent 回复里的表格也能规整显示。
-- **对话页副标题跑马灯**：`GlassTopBarHost` 新增 `subtitleMarquee`，固定收窄态（`expandable = false`）下副标题改成单行跑马灯；为还原官方标题槽，先量出两侧控件实测宽度再做覆盖层。
-- **会话标题支持 shell OSC**：新增 `SessionTitleResolver`，优先级为「用户手动重命名过 → 始终用自定义标题、忽略 OSC 0/2 改动」「没重命名 → 优先显示软件设置的 OSC 标题」「都没有 → 回退建会话时的默认名 / 序号」。
-- 这一版的 VersionCode 从 1882 直接跳到 1892。
+- **Markdown 表格**：`MarkdownContent` 的表格渲染补齐（8dp 圆角裁剪等），正文改成整体 `TextStyle` 传参（字号、行高、颜色可盖），Agent 甩给你的表格终于不糊成一团。
+- **对话页副标题跑马灯**：`GlassTopBarHost` 新增 `subtitleMarquee`，固定收窄态（`expandable = false`）下副标题单行跑马；为了还原官方标题槽，先量两侧控件实测宽度再做覆盖层。
+- **会话标题认 OSC**：新增 `SessionTitleResolver`，优先级排好了——「你手动改过名 → 永远你说了算，无视 OSC 0/2」「没改过 → 优先显示软件设置的 OSC 标题」「都没有 → 回退默认名 / 序号」。
+- VersionCode 从 1882 一口气跳到 1892，中间那几版在鱼缸里憋着一起上浮。
 
-### 5.2.9 ~ 5.2.10.R16 — 🎨 子页面控件统一玻璃主题，玻璃菜单外点不收起修复
+### 5.2.9 ~ 5.2.10.R16 — 🎨 控件统一换玻璃主题，玻璃菜单点空白能收起了
 
-- **新增 `KiControls.kt`（688 行）**：Checkbox / RadioButton / Switch / Slider / TextField 以及 `SwitchPreference` / `RadioButtonPreference` / `CheckboxPreference` / `OverlaySpinnerPreference` 全套主题控件，另有 `kiGlassSwitchColors` / `kiGlassCheckboxColors` / `kiGlassRadioColors` / `kiGlassSliderColors` / `kiTextFieldColors` / `kiGlassTonalFill` 等配色；40 多个子页面清掉自己那份控件样式，统一走这一套。
-- **玻璃菜单外点不收起**：官方 `GlassTransformPopup` 自带全屏透明关闭层，两层同时参与命中时谁先消费抬起事件会决定另一个 `changedToUp()` 是否成立，于是偶现「点空白不收起」。改用 `zIndex` 把自研关闭层压在官方关闭层之上、面板之下，独占外点关闭（抬起或系统取消都收起），返回手势照旧收敛菜单。
-- **控制台接回主题**：控制台设置 / 个性化 / 日志三页去掉 `AppearanceStyleExempt` 外包装，控件换成主题控件，`GlassTerminalBar` 与 `TerminalDetailScreenCompose` 的悬浮顶栏口径一并对齐。
+- **新增 `KiControls.kt`（688 行）**：Checkbox / RadioButton / Switch / Slider / TextField 以及四个 Preference 控件全套主题化，配 `kiGlassSwitchColors` 等一系列配色；40 多个子页面清掉各自那份控件样式，统一走这一套，别再各画各的。
+- **玻璃菜单外点不收起**：官方 `GlassTransformPopup` 自带全屏透明关闭层，两层一起抢命中，谁先吃掉抬起事件还得看谁先动手，于是偶现「点空白不收起」。改用 `zIndex` 把自研关闭层压在官方关闭层之上、面板之下，独占外点关闭（抬起或系统取消都收起），返回手势照旧收敛。
+- **控制台接回主题**：控制台设置 / 个性化 / 日志三页去掉 `AppearanceStyleExempt` 外包装，控件换主题控件，`GlassTerminalBar` 与 `TerminalDetailScreenCompose` 的悬浮顶栏口径也对齐了。
 
 ### 5.2.6 ~ 5.2.8.R16 — ✨ 全局动效补齐、文案精修、首页卡片瘦身
 
-- **非线性动效全域补齐**：新增 `AppAnimations.kt`，主页切页、列表入场、卡片按压、弹层进出统一接上 `AppMotion` 的缓动曲线与弹簧（轻柔 / 紧绷 / 带余韵三档）。
-- **文案精修**（PR #452）：中英文文案重写约 200 条，设置、功能中心、QEMU/VNC、MS-DOS、包管理、文件管理、OOBE、Agent / AgentPaw 等页面硬编码文案收进字符串资源。
-- **首页 Termux Agent 卡片瘦身**：去掉三色渐变、装饰气泡、折叠逻辑和嵌套「进入」按钮，改用主题主色轻着色加单枚实心图标锚点；圆角统一走 `KiRadius.md`。空文件夹「新建」按钮补上白字。
-- **收缩态顶栏高光**：收缩态改用圆形圆角，让 SDF 遮罩与裁切轮廓重合，高光不再被 `glassPanel` 裁掉。
-- **公告多源竞速修复**：`select` 不再把已完成的 `Deferred` 一锅端，单源抓取改 OkHttp `enqueue` + `suspendCancellableCoroutine`，命中后能真正中断慢源。
+- **非线性动效全域补齐**：新增 `AppAnimations.kt`，主页切页、列表入场、卡片按压、弹层进出统一接上 `AppMotion` 缓动曲线与弹簧（轻柔 / 紧绷 / 带余韵三档），按一下会回弹两下那种。
+- **文案精修**（PR #452）：中英文重写约 200 条，设置、功能中心、QEMU/VNC、MS-DOS、包管理、文件管理、OOBE、Agent / AgentPaw 等页面的硬编码文案收进字符串资源，页面终于像正经软件了。
+- **首页 Termux Agent 卡片瘦身**：去掉三色渐变、装饰气泡、折叠逻辑和嵌套「进入」按钮，改主题主色轻着色 + 单枚实心图标锚点，圆角统一走 `KiRadius.md`；空文件夹的「新建」按钮补上白字。
+- **收缩态顶栏高光**：收缩态改圆形圆角，让 SDF 遮罩与裁切轮廓重合，高光不再被 `glassPanel` 裁掉。
+- **公告多源竞速修复**：`select` 不再把已完成的 `Deferred` 一锅端，单源抓取改 OkHttp `enqueue` + `suspendCancellableCoroutine`，命中后能真中断慢源。
 
-### 5.2.0 ~ 5.2.5.R16 — 🧪 公告多源竞速、mochi 尝鲜与告别、沙箱安全删除
+### 5.2.0 ~ 5.2.5.R16 — 🧪 公告多源竞速、mochi 的爱恨情仇、沙箱安全删除
 
-- **公告板多源加速**：单一直连 GitHub raw 升级为直连 + jsDelivr + 多个 gh-proxy 并发竞速，谁先返回有效正文就用谁；公告板还按主标题分卡（围栏代码块里的 `#` 不误拆）。
-- **mochi 的爱恨情仇**：先尝鲜 mochi-compose 内容层，随后 `material-color-utilities` 4.1.1 / 6.0.0 冲突闹出 `NoSuchMethodError`、R8 又报 `Missing class`，最终移除 mochi 回归纯 miuix，26dp 圆角 / 16dp 内边距照留。
-- **沙箱安全删除**：改用 NIO `walkFileTree` 默认不跟随软链，不再顺着 `$HOME` 的软链删空系统目录；沙箱弹窗状态拆成 `sandboxBusy` + 文案统一。
+- **公告板多源竞速**：单一直连 GitHub raw 升级成直连 + jsDelivr + 多个 gh-proxy 并发赛跑，谁先返回有效正文用谁；公告板还按主标题分卡（围栏代码块里的 `#` 不误拆）。
+- **mochi 的爱恨情仇**：先尝鲜 mochi-compose 内容层，随后 `material-color-utilities` 4.1.1 / 6.0.0 冲突闹出 `NoSuchMethodError`，R8 又举着 `Missing class` 牌子拦鱼，最终和平分手回归纯 miuix，26dp 圆角 / 16dp 内边距照留。
+- **沙箱安全删除**：改用 NIO `walkFileTree` 默认不跟随软链，不再顺着 `$HOME` 的软链一路删空系统目录；沙箱弹窗状态拆成 `sandboxBusy` + 文案统一。
 - **RenderThread 栈溢出**：软件源页 / 包管理页撞上 HyperOS `libhwui.so` 的 `MiBackgroundBlurBlend` 递归，页面局部豁免取景层模糊（`LocalGlassProgressiveBlur=false` + `LocalHyperGlassBackdrop=null`），顶栏回落 `GlassTopAppBar + bandBrush`。
-- **VorteX 沙箱设置页不再卡死**：`proot` 探测改 `LaunchedEffect` + `Dispatchers.IO`，并加 2 秒硬超时。
+- **VorteX 沙箱设置页不再卡死**：`proot` 探测改 `LaunchedEffect` + `Dispatchers.IO`，还配了 2 秒硬超时。
 - **杂项**：依赖版本统一迁到 `gradle/libs.versions.toml` 的 Version Catalog；字阶与圆角全量对齐 KiDesign v3 令牌；控制台接入 `lsix` / `img2sixel` 图片显示；**MITNC-1.0** 登场（5.2.7 升为 1.1）。
 
 ### 5.1.0 ~ 5.1.2.R15 — 🪟 控制台悬浮卡片顶栏，柔光闪退收尾
 
-- **悬浮卡片顶栏**：基于 miuix-glass `glassPanel` 重写 `GlassTerminalBar`，28dp 连续圆角、左右内缩 12dp，顶栏元素（返回键、标题、副标题、动作区、折叠把手）全部收进卡片；四态（展开 / 收缩 / 终止 / 极窄悬浮胶囊）走 `AnimatedContent` 交叉淡入淡出；终端内容整屏铺开，从状态栏下沿穿过卡片背后。
-- **首行让位**：`GlassTerminalBar` 实时上报卡片高度，终端从卡片下沿之后开始显示，不往 PTY 塞空白行；状态栏底色条与小键盘改跟终端色系。
-- **柔光下 Termux Agent 闪退**：`LocalHyperGlassBackdrop provides null` 一并关上，与包管理页的取景豁免修复对齐。
+- **悬浮卡片顶栏**：基于 miuix-glass `glassPanel` 重写 `GlassTerminalBar`，28dp 连续圆角、左右内缩 12dp，顶栏元素（返回键、标题、副标题、动作区、折叠把手）全收进卡片；四态（展开 / 收缩 / 终止 / 极窄悬浮胶囊）走 `AnimatedContent` 交叉淡化；终端内容整屏铺开，从状态栏下沿穿过卡片背后。
+- **首行让位**：`GlassTerminalBar` 实时上报卡片高度，终端从卡片下沿之后开始显示，不往 PTY 里塞空白行；状态栏底色条与小键盘改跟终端色系。
+- **柔光下 Termux Agent 闪退**：`LocalHyperGlassBackdrop provides null` 一并关上，跟包管理页的取景豁免修复对齐。
 
 ### 5.0.x ~ 5.0.7.R15 — 🧹 原生 Function Calling、柔光玻璃+ 上线、模糊闪退大作战
 
-- **5.0.4 原生 Function Calling**：Termux Agent 技能调用从「正文里写小纸条」升级为 API 原生 `skill` 工具（`tool_calls`），旧 XML / 代码块 / 内联 JSON 解析器全部删除；在线 SSE、llama-server、Ollama 接上原生 tools，DeepSeek 思考模式的 `reasoning_content` 也会回传。
-- **5.0.x ~ 5.0.3**：默认外观换成 **柔光玻璃+**（原默认变「经典」，另有「液态玻璃」）；总览页顶部加会话 / CPU / 内存 / 设备温度梗概；UI v2 全应用改版（设计令牌、卡片、按钮、文案）；修柔光下点 Agent 入口必崩、缺底色子页与副标题撑高顶栏。
-- **5.0.5 ~ 5.0.7**：会话结束后扩展态顶栏恢复常驻；崩溃弹窗错误详情改限高可滚动；翻 bugreport 定位到 HyperOS `MiBackgroundBlurBlend` 递归的 RenderThread 栈溢出，包管理 Task 页局部豁免取景层模糊。
+- **5.0.4 原生 Function Calling**：Termux Agent 技能调用从「正文里背小纸条」升级成 API 原生 `skill` 工具（`tool_calls`），旧 XML / 代码块 / 内联 JSON 解析器全删；在线 SSE、llama-server、Ollama 接上原生 tools，DeepSeek 思考模式的 `reasoning_content` 也回传。
+- **5.0.x ~ 5.0.3**：默认外观换成**柔光玻璃+**（原默认变「经典」，另有「液态玻璃」）；总览页顶部加会话 / CPU / 内存 / 设备温度梗概；UI v2 全应用改版（设计令牌、卡片、按钮、文案）；修柔光下点 Agent 入口必崩、缺底色子页、副标题撑高顶栏。
+- **5.0.5 ~ 5.0.7**：会话结束后扩展态顶栏恢复常驻；崩溃弹窗错误详情改限高可滚；翻 bugreport 定位到 HyperOS `MiBackgroundBlurBlend` 递归的 RenderThread 栈溢出，包管理 Task 页局部豁免取景层模糊。
 
 ### 4.x 老黄历（节选，本鱼差点没游回来）
 
@@ -124,9 +123,29 @@
 12. 现在 shell 配置文件不用再排队等 Agent 批准了，本鱼在 `.bashrc` 里翻出可疑行当场删掉、还留了备份，比挑鱼刺还利索。
 13. 有人问为什么 VersionCode 一下子从 1882 跳到 1892，本鱼答：中间那几版在鱼缸里憋着，一起上浮了。
 
-## 📢 广告位招租啦
+## 📢 广告位 (ﾉ´ヮ`)ﾉ*:・゚✧ 今天不招租，本鱼先把自家私货摆出来
 
-欢迎投稿 Termux 实用小工具、脚本、插件～ 好用的工具会被大肥鱼叼到广告位上免费展（gao）出（shi）。投稿请去 Issues，标题记得写上「广告位」三个字。
+不收钱，真的不收钱。用着觉得香，回来投喂一碗白饭就行。
+
+### 🚌 追客+（Trackr+）—— 下一班车还有几分钟，写在第一屏上
+
+实时公交到站追踪。正在追的线路直接给下一班倒计时 + 还剩几站，线路 / 站点 / 换乘路线都能收藏排一个列表里；附近站点按距离列；还能「一起等」多条线路，车到了确认上了哪辆再自动接着追下一程；到站提醒、下车提醒、路线规划（高德算路 + 地图折线）、乘车码悬浮块、长辈版大字号、桌面小组件都有。没开屏广告，也没信息流——只有车到哪了。
+
+⚠️ 先说清楚：这玩意儿**不内置数据源**。首次用得去「我的 → 数据源」导本地 JSON 规则，或者接你自己部署的 Trackr 数据源协议服务；高德 Key 也得自己填（包名 + SHA-1 那种，填反了地图就是一片白，别问本鱼怎么知道的）。数据从哪来、有没有授权，自己负责。
+
+Android 8.0+（arm64-v8a / armeabi-v7a），Kotlin + Compose Multiplatform，iOS 也留了启动工程；MIT 许可。最新的 1.2.19 在搞「上车后 GPS 辅助追踪」「地铁段跳转」这些花活。
+
+👉 [github.com/TiG-Kira/TrackrPlus](https://github.com/TiG-Kira/TrackrPlus)
+
+### 🎵 Kiba —— 舞萌 DX 曲库助手，给 maimai 玩家的一条龙
+
+曲库本地同步、断网可查；水鱼 / 落雪双源查分，绑上查分器一键出 B50 成绩单；进度统计（极 / 将 / 神 / 评级细档）往下钻。AI Agent 能接任意 OpenAI 兼容 LLM，还会甩技能——推分推荐、随机选曲、定数查歌、猜歌、今日运势（可以问问它今天宜不宜打歌）；插件系统 zip + dex 热插，官方首发 AstroDX-Chart-Player 直接当谱面播放器用；中二节奏也有平行曲库。UI 是 miuix 玻璃拟态，柔光玻璃+ / 液态玻璃两档，设备评分不够就乖乖用普通款（玻璃叠在列表上会糊成一片，人家自己也知道）。
+
+⚠️ 与世嘉、华立科技无关，仅供学习交流；成绩账号数据只在本地。许可证 MITNC-1.1（source-available）。最新 v4.4.8。
+
+👉 [github.com/TiG-Kira/Kiba](https://github.com/TiG-Kira/Kiba)
+
+投稿照旧收（去 Issues，标题写「广告位」），只是今天这两个是自家人，不收钱还得倒赔吆喝。
 
 ## 群聊
 
