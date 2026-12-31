@@ -3,14 +3,12 @@ package com.termux.app.compose
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
@@ -30,7 +28,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.Dp
-import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.termux.R
@@ -45,12 +42,15 @@ import com.termux.shared.termux.TermuxConstants
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.math.roundToInt
-import top.yukonga.miuix.kmp.glass.GlassMotion
 import top.yukonga.miuix.kmp.glass.GlassPopupItem
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlay
+import top.yukonga.miuix.kmp.glass.GlassSearchOverlayDefaults
 import top.yukonga.miuix.kmp.glass.GlassTopAppBarDefaults
 import top.yukonga.miuix.kmp.glass.GlassTransformPopup
 import top.yukonga.miuix.kmp.glass.glassPopupAnchor
+import top.yukonga.miuix.kmp.glass.glassSearchBarTransition
 import top.yukonga.miuix.kmp.glass.rememberGlassPopupAnchor
+import top.yukonga.miuix.kmp.glass.rememberGlassSearchBarAlpha
 import top.yukonga.miuix.kmp.icon.glass.Add
 import top.yukonga.miuix.kmp.icon.glass.Close
 import top.yukonga.miuix.kmp.icon.glass.Clear
@@ -58,16 +58,15 @@ import top.yukonga.miuix.kmp.icon.MiuixIcons
 import top.yukonga.miuix.kmp.icon.extended.Lock
 import top.yukonga.miuix.kmp.icon.glass.More
 import top.yukonga.miuix.kmp.icon.glass.Rocket
+import top.yukonga.miuix.kmp.icon.glass.Search
 import top.yukonga.miuix.kmp.icon.glass.Sort
 import top.yukonga.miuix.kmp.basic.ButtonDefaults
 import top.yukonga.miuix.kmp.basic.Button
 import top.yukonga.miuix.kmp.basic.Card
 import top.yukonga.miuix.kmp.basic.Icon
 import top.yukonga.miuix.kmp.basic.IconButton
-import top.yukonga.miuix.kmp.basic.InputField
 import top.yukonga.miuix.kmp.basic.ScrollBehavior
 import top.yukonga.miuix.kmp.basic.PullToRefresh
-import top.yukonga.miuix.kmp.basic.SearchBar
 import top.yukonga.miuix.kmp.basic.Scaffold
 import androidx.compose.ui.platform.LocalContext
 import com.termux.app.compose.LocalTopBarClearance
@@ -113,8 +112,13 @@ fun ComposeTerminalListScreen(
     var renameTargetId by remember { mutableStateOf(-1) }
     var newName by remember { mutableStateOf("") }
     var searchExpanded by remember { mutableStateOf(false) }
-    var searchQuery by remember { mutableStateOf("") }
+    val searchListState = rememberLazyListState()
+    val searchBarAlpha = rememberGlassSearchBarAlpha(searchExpanded)
     var isRefreshing by remember { mutableStateOf(false) }
+    val searchContentTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding() +
+        GlassSearchOverlayDefaults.BarHeight +
+        GlassSearchOverlayDefaults.VerticalPadding * 2 +
+        8.dp
 
     // 「更多」玻璃菜单（对齐 Termux Agent 对话页的 GlassTransformPopup 三件套）
     val moreAnchor = rememberGlassPopupAnchor()
@@ -220,6 +224,8 @@ fun ComposeTerminalListScreen(
                 GlassTopAppBar(
                     progressiveBlur = LocalGlassProgressiveBlur.current,
                     title = stringResource(R.string.terminal),
+                    contentModifier = Modifier.glassSearchBarTransition(searchExpanded) { searchBarAlpha.value },
+                    backgroundAlpha = { searchBarAlpha.value },
                     backdrop = LocalGlassTopAppBarBackdrop.current,
                     scrollBehavior = scrollBehavior,
                     navigationIcon = {
@@ -247,6 +253,14 @@ fun ComposeTerminalListScreen(
                         }
                     },
                     actions = {
+                        GlassIconButton(onClick = { searchExpanded = true }) {
+                            Icon(
+                                imageVector = MiuixIcons.Glass.Search,
+                                contentDescription = stringResource(R.string.search),
+                                modifier = Modifier.size(24.dp),
+                                tint = MiuixTheme.colorScheme.onSurface
+                            )
+                        }
                         GlassIconButton(onClick = {
                             // 直接用 ComposeSessionManager 创建会话，不依赖 Java 版 onNewTerminal。
                             // 效仿 Java 版策略：只创建未初始化的终端条目（不拉起进程、不跳转），
@@ -349,144 +363,20 @@ fun ComposeTerminalListScreen(
     )
 
     Scaffold(
-        modifier = Modifier.fillMaxSize(),
+        modifier = Modifier
+            .fillMaxSize()
+            .graphicsLayer { alpha = searchBarAlpha.value },
         contentWindowInsets = androidx.compose.foundation.layout.WindowInsets(0, 0, 0, 0),
     ) { padding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                // 搜索栏是页面顶部的固定条，必须停在玻璃顶栏下方；列表本身仍会滚到顶栏之下。
                 .padding(top = LocalTopBarClearance.current)
                 .padding(padding)
         ) {
-            val filteredSessions = allSessions.filter { info ->
-                val name = titleById[info.session.id].orEmpty()
-                name.contains(searchQuery, ignoreCase = true) || searchQuery.isEmpty()
-            }
-
-            SearchBar(
-                modifier = Modifier.padding(horizontal = KiSpace.screen, vertical = if (searchExpanded) KiSpace.md else 0.dp),
-                inputField = {
-                    InputField(
-                        query = searchQuery,
-                        onQueryChange = { searchQuery = it },
-                        onSearch = { },
-                        expanded = searchExpanded,
-                        onExpandedChange = {
-                            searchExpanded = it
-                            if (!it) searchQuery = ""
-                        },
-                        label = stringResource(R.string.search)
-                    )
-                },
-                expanded = searchExpanded,
-                onExpandedChange = {
-                    searchExpanded = it
-                    if (!it) searchQuery = ""
-                },
-                outsideEndAction = {
-                    AnimatedVisibility(
-                        visible = searchExpanded,
-                        enter = fadeIn(animationSpec = GlassMotion.fadeIn()) + slideInHorizontally(
-                            animationSpec = GlassMotion.navShowHide<IntOffset>()
-                        ) { it / 2 },
-                        exit = fadeOut(animationSpec = GlassMotion.fadeOut()) + slideOutHorizontally(
-                            animationSpec = GlassMotion.navShowHide<IntOffset>()
-                        ) { it / 2 }
-                    ) {
-                        Text(
-                            modifier = Modifier
-                                .padding(start = 12.dp)
-                                .appClickable(pressedScale = 0.96f) {
-                                    searchExpanded = false
-                                    searchQuery = ""
-                                },
-                            text = stringResource(R.string.cancel),
-                            color = MiuixTheme.colorScheme.primary
-                        )
-                    }
-                }
-            ) {
-                if (searchExpanded) {
-                    when {
-                        searchQuery.isEmpty() -> {
-                            Spacer(Modifier.height(24.dp))
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.search_hint_input),
-                                    color = androidx.compose.ui.graphics.Color.Gray,
-                                    fontSize = 14.sp
-                                )
-                            }
-                        }
-                        filteredSessions.isEmpty() -> {
-                            Spacer(Modifier.height(24.dp))
-                            Box(
-                                modifier = Modifier.fillMaxWidth(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Text(
-                                    text = stringResource(R.string.search_no_result),
-                                    color = androidx.compose.ui.graphics.Color.Gray,
-                                    fontSize = 14.sp
-                                )
-                            }
-                        }
-                        else -> {
-                            Column(
-                                modifier = Modifier.fillMaxWidth(),
-                                verticalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                filteredSessions.forEach { info ->
-                                    val searchNumber = allSessions.indexOfFirst { it.session.id == info.session.id } + 1
-                                    val displayName = titleById[info.session.id]
-                                        .orEmpty()
-                                        .ifEmpty { info.name.ifEmpty { context.getString(R.string.session_display_number, searchNumber) } }
-                                    Row(
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(RoundedCornerShape(12.dp))
-                                            .clickable {
-                                                sessionManager.switchTo(info.session.id)
-                                                val intent = Intent(context, TermuxActivity::class.java)
-                                                context.startActivity(intent)
-                                                searchExpanded = false
-                                                searchQuery = ""
-                                            }
-                                            .padding(vertical = 12.dp, horizontal = 16.dp),
-                                        verticalAlignment = Alignment.CenterVertically
-                                    ) {
-                                        Icon(
-                                            painter = painterResource(R.drawable.ic_terminal),
-                                            contentDescription = null,
-                                            tint = MiuixTheme.colorScheme.onSurface,
-                                            modifier = Modifier.size(20.dp)
-                                        )
-                                        Spacer(Modifier.width(12.dp))
-                                        Text(
-                                            text = displayName,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MiuixTheme.colorScheme.onSurface
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
             Box(
                 modifier = Modifier
                     .weight(1f)
-                    .then(
-                        if (searchExpanded) Modifier.graphicsLayer {
-                            translationY = 1_000_000f
-                        } else Modifier
-                    )
             ) {
                 PullToRefresh(
                     isRefreshing = isRefreshing,
@@ -629,7 +519,10 @@ fun ComposeTerminalListScreen(
     // 页面失活（切页、滑动离开）时收起「更多」菜单：弹层经 onPopupContent 槽提升到
     // MainScreen 根层级渲染，若带着打开状态离开，会残留盖在切换后的页面上。
     LaunchedEffect(active) {
-        if (!active) showMoreMenu = false
+        if (!active) {
+            showMoreMenu = false
+            searchExpanded = false
+        }
     }
 
     // 玻璃「更多」菜单：页面内容绘制在全局顶栏（MainScreen Scaffold 的 topBar 槽）之下，
@@ -677,6 +570,103 @@ fun ComposeTerminalListScreen(
                         icon = MiuixIcons.Glass.Sort,
                         onClick = { showMoreMenu = false; showSortDialog = true }
                     )
+                }
+
+                // glass 搜索框：全屏覆盖层必须走根级弹层宿主，才能盖过 MainScreen 的全局顶栏。
+                GlassSearchOverlay(
+                    expanded = searchExpanded,
+                    onDismissRequest = { searchExpanded = false },
+                    scrollMaterialThreshold = 8.dp,
+                    modifier = Modifier.fillMaxSize(),
+                    label = stringResource(R.string.search),
+                    scrollOffset = {
+                        when {
+                            searchListState.layoutInfo.totalItemsCount == 0 -> 0f
+                            searchListState.firstVisibleItemIndex > 0 -> Float.MAX_VALUE
+                            else -> searchListState.firstVisibleItemScrollOffset.toFloat()
+                        }
+                    },
+                ) { query ->
+                    val filteredSessions = if (query.isBlank()) emptyList() else allSessions.filter { info ->
+                        val name = titleById[info.session.id].orEmpty().ifEmpty { info.name }
+                        name.contains(query, ignoreCase = true)
+                    }
+                    LaunchedEffect(searchExpanded, query) {
+                        searchListState.scrollToItem(0)
+                    }
+                    LazyColumn(
+                        state = searchListState,
+                        modifier = Modifier.fillMaxSize(),
+                        contentPadding = PaddingValues(
+                            start = KiSpace.screen,
+                            top = searchContentTop,
+                            end = KiSpace.screen,
+                            bottom = WindowInsets.navigationBars.asPaddingValues().calculateBottomPadding() + KiContentBottomGap,
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(KiSpace.md),
+                    ) {
+                        when {
+                            query.isBlank() -> item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.search_hint_input),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        fontSize = KiType.body
+                                    )
+                                }
+                            }
+                            filteredSessions.isEmpty() -> item {
+                                Box(
+                                    modifier = Modifier.fillMaxWidth().padding(top = 24.dp),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text(
+                                        text = stringResource(R.string.search_no_result),
+                                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary,
+                                        fontSize = KiType.body
+                                    )
+                                }
+                            }
+                            else -> items(filteredSessions, key = { it.session.id }) { info ->
+                                val searchNumber = allSessions.indexOfFirst { it.session.id == info.session.id } + 1
+                                val displayName = titleById[info.session.id]
+                                    .orEmpty()
+                                    .ifEmpty { info.name.ifEmpty { context.getString(R.string.session_display_number, searchNumber) } }
+                                Card(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    onClick = {
+                                        sessionManager.switchTo(info.session.id)
+                                        val intent = Intent(context, TermuxActivity::class.java)
+                                        context.startActivity(intent)
+                                        searchExpanded = false
+                                    }
+                                ) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(vertical = 12.dp, horizontal = 16.dp),
+                                        verticalAlignment = Alignment.CenterVertically
+                                    ) {
+                                        Icon(
+                                            painter = painterResource(R.drawable.ic_terminal),
+                                            contentDescription = null,
+                                            tint = MiuixTheme.colorScheme.onSurface,
+                                            modifier = Modifier.size(20.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(12.dp))
+                                        Text(
+                                            text = displayName,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MiuixTheme.colorScheme.onSurface
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
             }
         }
