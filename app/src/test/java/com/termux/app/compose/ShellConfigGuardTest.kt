@@ -27,7 +27,7 @@ class ShellConfigGuardTest {
                 ".bashrc", ".bash_profile", ".bash_login", ".profile", ".bash_logout",
                 ".zshrc", ".zprofile", ".zshenv", ".zlogin", ".zlogout",
                 ".kshrc", ".mkshrc", ".cshrc", ".tcshrc",
-                ".config/fish/config.fish", ".config/fish/conf.d/env.fish"
+                ".config/fish/config.fish"
             )
             for (rel in configs) {
                 assertTrue(rel, ShellConfigGuard.isCommonShellConfig(File(home, rel), home))
@@ -35,8 +35,12 @@ class ShellConfigGuardTest {
             assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".bashrc.bak"), home))
             assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, "script.sh"), home))
             assertFalse(ShellConfigGuard.isCommonShellConfig(File("/tmp/.bashrc"), home))
+            // 插件目录/插件管理器配置绝不参与识别与自动清理
+            assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".config/fish/conf.d/env.fish"), home))
             assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".config/fish/conf.d/sub/a.fish"), home))
             assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".config/fish/functions/a.fish"), home))
+            assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".oh-my-bash/.bashrc"), home))
+            assertFalse(ShellConfigGuard.isCommonShellConfig(File(home, ".oh-my-zsh/oh-my-zsh.sh"), home))
         } finally {
             home.cleanup()
         }
@@ -104,6 +108,42 @@ class ShellConfigGuardTest {
         val result = ShellConfigGuard.sanitizeContent(content)
         assertTrue(result.removedLineNumbers.isEmpty())
         assertEquals(content, result.content)
+    }
+
+    @Test
+    fun ohMyBashAndPluginConfigsAreNotTouched() {
+        val home = tempDir()
+        try {
+            val bashrc = File(home, ".bashrc")
+            val ombBashrc = """
+                export OSH="${'$'}HOME/.oh-my-bash"
+                themes=(font)
+                plugins=(git bash-prompt)
+                source "${'$'}OSH/oh-my-bash.sh"
+            """.trimIndent() + "\n"
+            bashrc.writeText(ombBashrc)
+            val report = ShellConfigGuard.sanitizeFile(bashrc, File(home, ".backup"))
+            assertFalse(report.changed)
+            assertEquals(ombBashrc, bashrc.readText())
+
+            // 插件目录内即使出现危险命令也不会被扫描/修改
+            val pluginDir = File(home, ".oh-my-bash/plugins/demo")
+            pluginDir.mkdirs()
+            val pluginFile = File(pluginDir, "demo.sh")
+            val pluginContent = "rm -rf /\n"
+            pluginFile.writeText(pluginContent)
+            val fishPluginDir = File(home, ".config/fish/conf.d")
+            fishPluginDir.mkdirs()
+            val fishPlugin = File(fishPluginDir, "demo.fish")
+            fishPlugin.writeText(pluginContent)
+
+            val reports = ShellConfigGuard.scanCommonConfigs(home)
+            assertTrue(reports.isEmpty())
+            assertEquals(pluginContent, pluginFile.readText())
+            assertEquals(pluginContent, fishPlugin.readText())
+        } finally {
+            home.cleanup()
+        }
     }
 
     @Test
