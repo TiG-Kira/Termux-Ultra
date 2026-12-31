@@ -1366,6 +1366,20 @@
     <string name="unrestricted_mode_warning">When enabled:\n• All commands run without confirmation, Agent can execute directly\n• Any SSH connection to remote hosts is allowed\n• ROOT devices automatically use su for privilege escalation\n• All System security rule constraints will be bypassed\n\nThis operation is extremely risky. Make sure your device is used in a trusted environment.</string>
     <string name="about_license">Termux Ultra uses a mixed license: core Termux code, shared UI components and existing third-party components remain under AGPL-3.0 / GPL-3.0 / MIT and their original licenses (MIT applies only to original UI source files); independent original code added since 2026-12-26 is licensed under MITNC-1.1 (MIT + No Capture License, source-available, not OSI open source; NC means No Capture, not Non-Commercial). Release APKs are distributed as a whole under AGPL-3.0. See LICENSE.md and LICENSE-MITNC.md for full terms.\nThe Termux team owns the copyright of the Termux terminal module. The VNC module copyright ©2020 Gaurav Ujjwal. Thanks to open source contributors.</string>
     <string name="about_upstream_copyright">RustDesk core © RustDesk project and its contributors, licensed under AGPL-3.0. Modified and embedded as a control-side component; corresponding source: github.com/TiG-Kira/rustdesk-core.</string>
+
+    <!-- About Terms Viewer -->
+    <string name="about_terms_summary">View the Terms of Use and open-source license notices, and manage consent</string>
+    <string name="terms_page_subtitle">Please read the following terms. Continuing to use Termux Ultra means you agree to be bound by them.</string>
+    <string name="terms_page_intro">Before using Termux Ultra, please read and agree to the following Terms of Use and open-source license notices.</string>
+    <string name="terms_page_last_modified">Last modified: %1$s</string>
+    <string name="terms_page_opensource_title">Open-source licenses and MITNC-1.1 notice</string>
+    <string name="terms_withdraw_title">Withdraw consent to the Terms of Use</string>
+    <string name="terms_withdraw_summary">Withdrawing consent stops your use of Termux Ultra and clears all app data</string>
+    <string name="terms_withdraw_button">Withdraw consent to the Terms of Use</string>
+    <string name="terms_withdraw_confirm_title">Withdraw consent?</string>
+    <string name="terms_withdraw_confirm_body">After you withdraw consent, Termux Ultra will stop being used and all app data will be cleared, including all settings in the app and all files in the runtime environment.\n\nThis action cannot be undone. Please proceed with caution.</string>
+    <string name="terms_withdraw_confirm_ok">Confirm withdrawal</string>
+    <string name="terms_withdraw_confirm_cancel">Cancel</string>
     <string name="agent_permissions_examples">GET_CURRENT_SESSION, CLIPBOARD_READ, CLIPBOARD_WRITE, FILE_READ, FILE_WRITE, FILE_DELETE, etc.</string>
     <string name="fallback_desc">Fall back to the online model if the local model fails or stops responding. Uses an OpenAI-compatible API.</string>
 

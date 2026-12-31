@@ -773,7 +773,7 @@ private fun OobeEulaPage(
 
 
 @Composable
-private fun EulaContent() {
+internal fun EulaContent() {
     val lines = listOf(
         "欢迎使用 Termux Ultra（以下简称“本软件”）。在使用本软件前，请仔细阅读以下许可条款。通过安装、复制或使用本软件，即表示您已同意受本协议各项条款约束。",
         "",
@@ -873,7 +873,7 @@ private fun EulaContent() {
 }
 
 @Composable
-private fun OpenSourceLicenseSummary() {
+internal fun OpenSourceLicenseSummary() {
     val lines = listOf(
         "以下是本软件所涉开源许可证的核心要点摘要（非法律条文）；如与正式许可证文本不一致，以正式文本为准。",
         "",
