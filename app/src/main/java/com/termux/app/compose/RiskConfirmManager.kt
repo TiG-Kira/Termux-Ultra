@@ -1269,35 +1269,8 @@ object RiskConfirmManager {
      * 从 shell 命令里提取脚本文件路径。
      * 识别: bash xxx.sh, sh -c xxx, source xxx, . xxx, 直接执行 .sh 文件 等
      */
-    fun extractScriptPath(command: String): String? {
-        val trimmed = command.trim()
-        // 1. shell 前缀（bash xxx, sh -c xxx, zsh xxx, fish xxx, dash xxx）
-        val shellRegex = Regex("""(?:bash|sh|zsh|fish|dash)\s+(?:-c\s+)?['"]?(\S+?)['"]?(?:\s|$)""")
-        shellRegex.find(trimmed)?.let { m ->
-            val path = m.groupValues[1].trimEnd(';', '&', '|')
-            if (path.isNotBlank()) return path
-        }
-        // 2. source / . 前缀（source xxx, . xxx）
-        val sourceRegex = Regex("""(?:source|(?<!\w)\.(?!\w))\s+['"]?(\S+?)['"]?(?:\s|$)""")
-        sourceRegex.find(trimmed)?.let { m ->
-            val path = m.groupValues[1].trimEnd(';', '&', '|')
-            if (path.isNotBlank()) return path
-        }
-        // 3. 直接执行带扩展名的 shell 脚本（./install.sh, /path/to/deploy.sh, ./setup.bash）
-        //    只识别 sh/bash/zsh/ksh/dash/fish 后缀；py/pl/rb/js 等非 sh 文件不走 Agent，走本地检测
-        val directRegex = Regex("""^['"]?(\.?/\S+\.(?:sh|bash|zsh|ksh|dash|fish))['"]?(?:\s|$)""")
-        directRegex.find(trimmed)?.let { m ->
-            return m.groupValues[1].trimEnd(';', '&', '|')
-        }
-        // 4. 直接执行相对路径（./setup, ./deploy）
-        //    绝对路径（/data/.../binary）可能是普通程序，不识别为脚本 → 走本地检测
-        val directExecRegex = Regex("""^['"]?(\./\S+?)['"]?(?:\s|$)""")
-        directExecRegex.find(trimmed)?.let { m ->
-            val path = m.groupValues[1].trimEnd(';', '&', '|')
-            if (path.startsWith("./")) return path
-        }
-        return null
-    }
+    fun extractScriptPath(command: String): String? =
+        ScriptCommandParser.extractScriptPath(command)
 }
 
 /**
