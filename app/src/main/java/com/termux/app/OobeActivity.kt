@@ -32,7 +32,7 @@ class OobeActivity : ComponentActivity() {
         const val EXTRA_IS_UPGRADE = "extra_is_upgrade"
         
         // 许可条款最终修改日期 (YYYYMMDD)
-        const val EULA_LAST_MODIFIED = "20260916"
+        const val EULA_LAST_MODIFIED = "20261231"
 
         private const val TAG_PERM = "OobePermissions"
 

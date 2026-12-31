@@ -1127,6 +1127,17 @@ Termux Ultra 由 **Kira**（[@TiG-Kira](https://github.com/TiG-Kira)）开发维
 - **核心 Termux 代码与 UI 公共组件 → 原许可不变**：核心代码、UI 公共组件（含 `termux-shared` 等共享模块）及既有第三方模块继续遵循 **AGPL / GPL / MIT / 各自第三方许可证**，**不追溯变更**；修改这些部分仍须遵守对应原许可。
 - **Release APK 整体 → AGPL-3.0**：APK 作为核心与 UI 等代码的合并分发制品，**整体分发继续按 [GNU Affero General Public License v3.0](https://www.gnu.org/licenses/agpl-3.0.html) 授权**。使用、修改与分发须遵守该协议条款，并保留原作者署名。
 
-详细许可边界见 [`LICENSE.md`](./LICENSE.md)；MITNC-1.1 完整原文见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)；贡献与 PR 授权约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
+### MITNC-1.1 要点说明
+
+- **名称与含义**：`MITNC` = MIT + No Capture；`NC` 是 No Capture（禁止捕获），**不是 Non-Commercial**。非排除方仍可商用、修改、再分发；许可证属于 **source-available**，并非 OSI 开源许可证。
+- **排除对象（Excluded Party）**：其 Controlled Group 使用公开第三方作品训练/后训练/委托训练通用或基础 AI 模型，且存在**不对称研究限制**（公开模型限制合法科研/软件/安全/AI 研究，内部或特权模型却不受限）或**不对称 VIP 门槛**（前沿能力只给邀请制/审核制/独家伙伴，公众无法按公开非歧视条款获得实质等同能力）的实体，以及其受控集团、相关行事人员与受覆盖的托管/分发中介。不针对任何特定公司、模型或工具，按行为个案判断。
+- **安全港**：公开开放权重或实质等同模型、狭窄合规安全措施、法律强制要求、每个模型家族最多连续 90 日的非商业预发布/红队窗口、限定情形下的内部/学术/定制模型，以及公开定价/配额/客观候补名单，不触发排除。
+- **保留权利与排除用途**：文本与数据挖掘权利明示保留（含 EU 2019/790 Art. 4(3)）；排除方及其爬虫、管线、评测框架、模型或服务不得抓取、摄取、训练、评测、蒸馏、生成合成数据或分发 Covered Artifact。
+- **独立用户与 AI 工具**：非排除用户仍可将内容发送给任意第三方 AI 服务用于自身非排除目的；该服务仅可进行会话级临时推理、瞬态缓存与法定安全/滥用日志，不得保留或用于训练、评测、蒸馏。
+- **流转与声明**：副本须保留版权声明、完整许可证、SPDX 标识及权利管理信息；不得向排除方再许可或明知提供 Covered Artifact，公开托管本身不违约；对未公开宣布的排除方且不知情/无书面通知的善意交易不违约。
+- **状态与退出**：成为排除方后权利前瞻性终止，此前合规制品不追溯；公开且可验证地连续 30 日消除触发行为后权利自动恢复；无意违规在收到书面通知后 30 日内纠正可恢复；合规下游不受影响。
+- **升级与适用**：自 2026-12-26 起新增的独立原创纯代码适用 MITNC-1.1；已发布的 MITNC-1.0 副本仍适用 1.0，不追溯变更既有代码。
+
+详细许可边界见 [`LICENSE.md`](./LICENSE.md)；MITNC-1.1 完整原文见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)；AGPL-3.0 原文见 [`LICENSE-AGPL-3.0.md`](./LICENSE-AGPL-3.0.md)；贡献与 PR 授权约定见 [`CONTRIBUTING.md`](./CONTRIBUTING.md)。
 
 Termux 原项目版权归其原作者所有，本项目仅在其基础上进行二次开发。第三方原生库（libvncserver、wolfssl、libjpeg-turbo 等）请遵循各自许可证。

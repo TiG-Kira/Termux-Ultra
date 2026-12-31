@@ -14,7 +14,7 @@ description: Termux Ultra official documentation — user manual, feature guide,
 <div class="badges">
   <span class="badge">Android 8.0+ (API 26)</span>
   <span class="badge">Package com.termux</span>
-  <span class="badge">AGPL-3.0</span>
+  <span class="badge">AGPL-3.0 / MITNC-1.1 mixed</span>
   <span class="badge">Based on Termux v0.119.0</span>
 </div>
 

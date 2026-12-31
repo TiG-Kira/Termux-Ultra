@@ -266,7 +266,7 @@
     <string name="version">版本 0.1.0</string>
     <string name="build">构建 1</string>
     <string name="author">作者: Kira</string>
-    <string name="license">许可证: GPL-3.0</string>
+    <string name="license">许可证: AGPL-3.0 / GPL-3.0 / MIT / MITNC-1.1</string>
     <string name="termux_ultra_version">Termux Ultra 版本</string>
     <string name="based_on_termux_version">基于 Termux 版本</string>
     <string name="items">项</string>
@@ -1190,7 +1190,7 @@
     <string name="overview_cpu_label">CPU</string>
     <string name="overview_gpu_label">GPU</string>
     <string name="unrestricted_mode_warning">开启后：\n• 所有命令无需二次确认，Agent 可直接执行\n• 允许任意 SSH 连接到远程主机\n• ROOT 设备自动使用 su 提权执行命令\n• 所有 System 安全规则约束将被无视\n\n此操作风险极高，请确认设备在可信环境下使用。</string>
-    <string name="about_license">Termux Ultra 使用 GPL 3.0 以及 MIT 许可。\nTermux 团队拥有 Termux Ultra 终端模块的版权，VNC 功能模块的版权所属 ©2020 Gaurav Ujjwal，感谢开源贡献。</string>
+    <string name="about_license">Termux Ultra 采用混合许可证：核心 Termux 代码、UI 公共组件与既有第三方组件沿用 AGPL-3.0 / GPL-3.0 / MIT 及各自原许可证（MIT 仅适用于 UI 原始源码）；自 2026-12-26 起新增的独立原创纯代码采用 MITNC-1.1（MIT + No Capture License，source-available，非 OSI 开源；NC 指 No Capture，不是禁止商用）。Release APK 整体按 AGPL-3.0 分发。完整条款见仓库 LICENSE.md 与 LICENSE-MITNC.md。\nTermux 团队拥有 Termux 终端模块的版权，VNC 功能模块版权 ©2020 Gaurav Ujjwal，感谢开源贡献者。</string>
     <string name="about_upstream_copyright">RustDesk 核心 © RustDesk 项目及其贡献者，依 AGPL-3.0 许可。本应用对其做了裁剪与修改，仅内嵌控制端；对应源码：github.com/TiG-Kira/rustdesk-core。</string>
     <string name="agent_permissions_examples">GET_CURRENT_SESSION、CLIPBOARD_READ、CLIPBOARD_WRITE、FILE_READ、FILE_WRITE、FILE_DELETE 等</string>
     <string name="fallback_desc">本地模型失败或无响应时，自动切换至备用在线模型。接口与 OpenAI 兼容。</string>
@@ -1572,9 +1572,9 @@
     <string name="confirm_failed">二次确认未通过，用户取消了该危险操作</string>
     <string name="user_cancelled_dangerous">用户取消了该危险操作</string>
     <string name="snackbar_hint_no_block">Snackbar 提示但不拦截</string>
-    <string name="license_agreement">许可条款</string>
-    <string name="termux_ultra_eula">Termux Ultra 最终用户许可协议</string>
-    <string name="i_agree_license">我已阅读并同意上述许可条款</string>
+    <string name="license_agreement">使用条款</string>
+    <string name="termux_ultra_eula">Termux Ultra 软件使用条款</string>
+    <string name="i_agree_license">我已阅读并同意上述使用条款</string>
     <string name="auto_execute_new_session">新会话自动执行</string>
     <string name="edit_welcome_motd">编辑欢迎文本 (motd.sh)</string>
     <string name="editor_tools">编辑器工具</string>

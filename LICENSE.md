@@ -12,9 +12,54 @@ Termux Ultra 项目为**混合许可证**项目：核心代码沿用 GPL 3.0 / A
 
 ## MITNC-1.1 许可证（新增纯代码贡献）
 
-MITNC-1.1 全称为 **MIT + No Capture License**，属于 **source-available（源码可用）** 许可证，而非 OSI 认可的开源许可证。它在 MIT 风格宽松授权的基础上，按许可证第 2 条列明的**具体行为标准**（例如：其 Controlled Group 使用公开第三方作品训练通用或基础模型后，对公开模型施加不对称研究限制，或对能力层级设置不对称 VIP 门槛）逐案判断 Excluded Party，并保留文本与数据挖掘等权利（包括欧盟 2019/790 指令第 4(3) 条及同类法律）。该规则并非针对任何特定公司、模型或工具的一刀切限制，是否适用应结合具体行为与许可证条款个案判断，并受安全港、30 天补救期及退出机制等条款约束。
+MITNC-1.1 全称为 **MIT + No Capture License**，SPDX 标识为 `LicenseRef-MITNC-1.1`，属于 **source-available（源码可用）** 许可证，而非 OSI 认可的开源许可证。`NC` 指 **No Capture**，**不是 Non-Commercial，也不是禁止商用**；除 Excluded Party 外，任何个人或实体均可免费使用、复制、修改、合并、发布、分发、再许可及销售相关作品。
 
-本项目新增纯代码贡献所适用的完整协议原文、SPDX 标识与版权声明见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。该许可证的原始文本由 [The Shop / MITNC](https://github.com/the-shop/mitnc) 发布，本项目仅按协议要求替换版权持有人为 `KiraStudio (Kira)`。
+### 适用范围与定义
+
+- **Work / Covered Artifact**：软件、源代码、研究、文字、文档、基准测试、数据集、权重、配置及相关文件；Covered Artifact 还包括作品实质部分、直接修改，以及包含或衍生自作品的衍生数据集、合成训练语料、基准测试与微调权重（不含独立第三方材料或普通商业中的无关终端应用）。
+- **Excluded Party（排除对象）**：其 **Controlled Group** 使用公开可获取的第三方作品训练、后训练或委托训练通用/基础 AI 模型（包括直接或通过基础模型、合成数据间接进行），且就该模型、其家族或继任者存在下列任一情形的实体：
+  1. **不对称研究限制（Asymmetric Research Restriction）**：公开模型通过政策、分类器或能力上限阻止或实质削弱合法的科学、软件、防御性安全或 AI/ML 研究（包括预训练、架构、分词器、优化器、扩展等），同时其内部或特权模型不受该限制；或
+  2. **不对称 VIP 门槛（Asymmetric VIP Gating）**：向邀请制、自由裁量审核、政府遴选或独家合作群体提供或部署通用前沿模型或能力层级，却未按公开、非歧视、实际可获得的条款向公众提供实质等同能力。
+- **Controlled Group（控制集团）**：包括实体本身、其前身、转让人、继任者与受让人，以及通过多数表决权或直接管理/政策控制权与其存在控制、被控制或共同控制关系的实体，还包括协调型合资企业或受资助代理。
+- 排除对象还包括为上述受控集团行事的董事、高管、员工、承包商与代理，以及在触发上述情形的模型/服务范围内为其托管、微调、评测、运营、商业分发或提供训练/评测数据的云分发商、应用市场与托管中介；但不包括其无关产品、开源团队及非排除客户业务。
+
+### 安全港（Safe Harbors）
+
+下列情形不触发排除：
+
+1. 公开释放受限模型的**无限权权重**或实质等同模型供公众使用与研究；
+2. 仅为防止违法、CSAM、非自愿私密影像、CBRN 武器或未经授权的主动网络攻击/恶意软件而设的**狭窄保护措施**，且不得借此实施不对称限制或门槛；
+3. 强制性制裁、出口管制或有约束力法律；
+4. 每个模型家族自最早外部访问起**不超过连续 90 日**的非商业预发布/红队/推广窗口（不得通过改名或重新发布重置），期满后须全面公开、开放权重或永久撤回；
+5. 仅针对 VIP 门槛的严格内部模型、发表前不超过 180 日的非商业学术同行评审检查点、主要使用单一客户专有数据训练的定制垂直模型，或狭窄单一领域防御性网络/生物审查项目，且该控制集团通用前沿模型仍按公开条款提供；
+6. 公开条款中的定价、用量配额或客观容量等候名单。
+
+### 权利保留、声明与流转义务
+
+- 所有可保留的**文本与数据挖掘权利**均予保留（包括欧盟 2019/790 指令第 4(3) 条及同类法律），仅授予非排除方，法律不可豁免的除外。
+- 排除方及其运行或委托的爬虫、管线、评测框架、模型或服务，均无权访问、复制、抓取、摄取、训练、后训练、强化、蒸馏、评测、基准测试、生成合成数据、修改、分发或使用任何 Covered Artifact；对排除方的任何授权均无效。
+- 每份副本或实质部分必须保留版权声明、完整许可证、SPDX 标识及许可证关联的作者署名/权利管理信息；受 17 U.S.C. § 1202(c) 或电子权利管理信息保护的该等信息不得删除或篡改。
+- 重分发或再许可的 Covered Artifact 仍受 MITNC-1.1 约束；不得向排除方再许可、转让、出售、策划或明知提供 Covered Artifact，仅公开托管本身不构成违约。
+- **独立用户与 AI 服务**：非排除的独立被许可人可为自身非排除目的将 Covered Artifact 发送至任何第三方 AI 服务；该服务仅可为该用户进行临时、会话范围内的推理、瞬态提示缓存及依法必需的安全与滥用日志记录，不得借其服务条款保留、训练、评测、蒸馏或作其他排除用途。对未被公开宣布为排除方且不知情或无书面通知的相对方，非排除被许可人的善意交易不构成违约。
+
+### 状态转变、退出与救济
+
+- 实体一旦成为排除方，其权利自当时起**面向未来终止**，不再享有后续版本权利，也不得对任何副本继续实施排除用途；但此前合规取得的制品不追溯构成侵权。
+- 排除方及其控制集团成员（含后续成立者）须**公开且可验证地连续 30 日**消除全部触发行为（如满足公开开放权重安全港）后，前瞻性权利自动恢复；云分发/市场中立中介可在停止相关受覆盖活动 30 日后或在其主要方完成补救后恢复。
+- 任何违反第 1、2 条的行为将终止违约方权利；非排除被许可人在收到书面通知后 **30 日内纠正无意违约**的，其权利恢复；合规下游接收方不受影响。
+- 若任一条款被认定不可执行，其余条款继续有效，且在合法范围内不向任何排除方授予权利。权利终止不豁免既有侵权责任，也不影响已合规下游接收方的权利。
+
+### 本项目适用与升级说明
+
+- **适用对象**：MITNC-1.1 仅适用于自 **2026-12-26** 起新增、且不包含对既有 GPL / AGPL / MIT 代码复制或修改的独立原创纯代码贡献；核心 Termux 代码、UI 公共组件及既有第三方组件不追溯变更。修改这些既有部分时仍须遵守对应原许可。
+- **与 GPL/AGPL 的边界**：MITNC-1.1 与 GPL/AGPL copyleft 不兼容，因此不得将 MITNC-1.1 代码混入受 GPL/AGPL 约束的文件或以会触发 copyleft 的方式合并；Release APK 作为核心与 UI 等代码的合并分发制品，整体仍按 **AGPL-3.0** 授权。
+- **升级自 MITNC-1.0**：仅版权持有人或已取得全体贡献者书面同意时可升级；此前已按 MITNC-1.0 发布的副本仍适用其原条款。MITNC-1.1 的原始文本由 [The Shop / MITNC](https://github.com/the-shop/mitnc) 发布，本项目按协议要求将版权持有人替换为 `KiraStudio (Kira)`。
+- **文件头建议**：新增独立纯代码文件建议使用两行声明，且不要在 SPDX 行后追加 `|`：
+  ```text
+  SPDX-License-Identifier: LicenseRef-MITNC-1.1
+  Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+  ```
+- 完整协议原文、SPDX 标识与版权声明见 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。本说明仅为便于理解的摘要，不构成法律意见；如与正式许可证文本不一致，以 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md) 为准。
 
 ## GPL 3.0 许可证
 > 下方为 GPL 许可证原文。
@@ -224,8 +269,25 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED “AS IS”, WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 
-# 项目涉及到的模块所属开源许可证
+## AGPL 3.0 许可证
 
-- [Terminal Emulator for Android](https://github.com/jackpal/Android-Terminal-Emulator) 遵守 [Apache 2.0](https://www.apache.org/licenses/LICENSE-2.0) 许可。
-- Check [`terminal-view`](terminal-view) and [`terminal-emulator`](terminal-emulator) libraries.
-- Check [`termux-shared/LICENSE.md`](termux-shared/LICENSE.md) for `termux-shared` library related exceptions.
+Termux Ultra 中独立的联网相关模块、部分既有 Termux 核心代码及 Release APK 整体分发适用 **GNU Affero General Public License v3.0（AGPL-3.0）**。完整条款文本见 [`LICENSE-AGPL-3.0.md`](./LICENSE-AGPL-3.0.md)（亦可在 <https://www.gnu.org/licenses/agpl-3.0.html> 获取）。
+
+AGPL-3.0 与 GPL-3.0 一样允许出于任何目的（包括商业目的）运行、修改与分发程序；分发或通过网络向用户提供修改版本时，须按 AGPL-3.0 提供 Corresponding Source、保留版权与许可声明，并以相同许可证授权，不得附加额外限制。本文件中的 EULA 或风险提示不构成对 AGPL-3.0 所授予权利的额外限制；如有冲突，就该部分以 AGPL-3.0 为准。
+
+## 第三方组件与上游许可
+
+本项目包含或链接多个第三方组件，各自适用其随附许可证与版权声明；以下为不完全列表，完整文本以各组件目录或依赖中的 `LICENSE` / `NOTICE` 文件为准：
+
+- **Termux 上游项目**（`termux-app`、`termux-shared`、Termux Add-ons 等）：遵循其上游 GPL-3.0 / 各模块许可证；`termux-shared` 的例外条款见 [`termux-shared/LICENSE.md`](termux-shared/LICENSE.md)。
+- **AVNC**：©2020 Gaurav Ujjwal，GPL-3.0-or-later。
+- **libvncserver**：遵循其 `app/extern/libvncserver/COPYING`（GPL）。
+- **wolfSSL**：遵循其 `app/extern/wolfssl/COPYING`（GPLv3 或 wolfSSL 商业许可）。
+- **libjpeg-turbo**：IJG / BSD-3-Clause 等，见 `app/extern/libjpeg-turbo/LICENSE.md`。
+- **Miuix KMP**：Apache License 2.0，©YukongA / Miuix 贡献者。
+- **RustDesk 核心**：AGPL-3.0，©RustDesk 项目及其贡献者；对应源码见 <https://github.com/TiG-Kira/rustdesk-core>。
+- **MS-DOS 4.0 源码**：MIT，©IBM and Microsoft Corporation，见 `msdos/NOTICE.md` 与 `msdos/v4.0/LICENSE`。
+- **Android Terminal Emulator / connectbot sshlib / LightPanel / 其他 Gradle 依赖**：分别遵循其项目随附许可证（Apache-2.0、MIT、GPL 等）。
+- [`termux-shared/LICENSE.md`](termux-shared/LICENSE.md)：`termux-shared` 的 MIT 主许可及 GPLv3 / GPLv2+CE / Apache-2.0 例外说明。
+
+> 如果您是版权持有人并认为本项目遗漏或错误标注了您的许可证信息，请通过仓库 Issue 联系维护者更正。

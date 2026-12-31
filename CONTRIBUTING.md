@@ -138,6 +138,11 @@
 - **提交信息**：采用 `type(scope): 一句话描述` 风格（与仓库历史一致），例如 `fix(oobe): 权限页按真实状态渲染`。首字母大写、不写句号。
 - **变更范围**：纯文档（README / `docs/**`）改动不触发 `ci.yml` 与 `run_tests.yml`，但会触发 `gradle-wrapper-validation.yml`；改代码务必确保 CI 全绿。
 - **许可约定（2026-12-26 起）**：新增独立纯代码按 **MITNC-1.1** 授权；核心 Termux 代码、UI 公共组件等既有部分维持 **AGPL / MIT** 原许可，不追溯变更；Release APK 整体仍按 **AGPL-3.0** 分发。提交前请确认你的贡献属于哪一类，并保留既有版权与许可声明；详见 [`LICENSE.md`](./LICENSE.md) 与 [`LICENSE-MITNC.md`](./LICENSE-MITNC.md)。
+- **MITNC-1.1 文件头**：新增独立纯代码文件请使用以下两行声明（不要在 SPDX 行后追加 `|`）；不得把 MITNC-1.1 代码混入 GPL/AGPL 文件或复制/修改既有 GPL/AGPL/MIT 代码后按 MITNC-1.1 提交。既有文件继续沿用原有的 `GPL-3.0-or-later` / `MIT` 等文件头：
+  ```text
+  SPDX-License-Identifier: LicenseRef-MITNC-1.1
+  Rights-Reserved: TDM reserved under EU 2019/790 Art. 4(3), subject to LICENSE
+  ```
 
 ### 2. PR 流程与 CI
 
