@@ -247,15 +247,17 @@ fun TermsScreen(
                     Spacer(modifier = Modifier.height(KiSpace.section))
                 }
             }
-        }
 
-        RuntimeEnvironmentResetFlow(
-            showConfirm = showWithdrawConfirm,
-            onDismissConfirm = { showWithdrawConfirm = false },
-            confirmTitle = context.getString(R.string.terms_withdraw_confirm_title),
-            confirmSummary = context.getString(R.string.terms_withdraw_confirm_body),
-            confirmText = context.getString(R.string.terms_withdraw_confirm_ok),
-            cancelText = context.getString(R.string.terms_withdraw_confirm_cancel),
-        )
+            // 弹窗必须挂在 Scaffold 内容内，OverlayDialog(renderInRootScaffold) 才能拿到根
+            // Scaffold 并正确分发点击；放在外层 Box 与 Scaffold 同级会导致按钮失效。
+            RuntimeEnvironmentResetFlow(
+                showConfirm = showWithdrawConfirm,
+                onDismissConfirm = { showWithdrawConfirm = false },
+                confirmTitle = context.getString(R.string.terms_withdraw_confirm_title),
+                confirmSummary = context.getString(R.string.terms_withdraw_confirm_body),
+                confirmText = context.getString(R.string.terms_withdraw_confirm_ok),
+                cancelText = context.getString(R.string.terms_withdraw_confirm_cancel),
+            )
+        }
     }
 }
