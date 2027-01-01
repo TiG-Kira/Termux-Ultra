@@ -53,9 +53,15 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
@@ -66,6 +72,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.res.vectorResource
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.unit.Dp
 import com.kyant.backdrop.backdrops.layerBackdrop
 import com.kyant.backdrop.backdrops.rememberLayerBackdrop
@@ -773,9 +780,10 @@ fun MainScreen(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
+                        // 目标页在上层盖着旧页滑入，旧页退到后景做视差/缩放/压暗
+                        .zIndex(1f)
                         .graphicsLayer {
-                            // 目标页像纸牌一样从对侧贴进来，与当前页在接缝处严丝合缝；
-                            // 偏移在 layer 内读取，拖动时只重绘图层，不重组整棵页面树。
+                            // 目标页 1:1 跟手，偏移在 layer 内读取，拖动帧不触发页面重组
                             val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
                             val raw = rawDragOffset
                             val current = raw.coerceIn(-width, width)
@@ -783,6 +791,45 @@ fun MainScreen(
                                 raw < 0f -> current + width
                                 raw > 0f -> current - width
                                 else -> 0f
+                            }
+                        }
+                        .drawBehind {
+                            // 上层页面在滑入边缘投下柔和阴影，把两层页面分出前后景
+                            val width = size.width
+                            val raw = rawDragOffset
+                            if (width <= 0f || raw == 0f) return@drawBehind
+                            val pageWidth = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+                            if (pageWidth <= 0f) return@drawBehind
+                            val progress = (kotlin.math.abs(raw) / pageWidth).coerceIn(0f, 1f)
+                            val shadowAlpha = 0.28f * progress
+                            if (shadowAlpha <= 0f) return@drawBehind
+                            val shadowWidth = 26.dp.toPx()
+                            if (raw < 0f) {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(
+                                            Color.Transparent,
+                                            Color.Black.copy(alpha = shadowAlpha),
+                                        ),
+                                        startX = -shadowWidth,
+                                        endX = 0f,
+                                    ),
+                                    topLeft = Offset(-shadowWidth, 0f),
+                                    size = Size(shadowWidth, size.height),
+                                )
+                            } else {
+                                drawRect(
+                                    brush = Brush.horizontalGradient(
+                                        colors = listOf(
+                                            Color.Black.copy(alpha = shadowAlpha),
+                                            Color.Transparent,
+                                        ),
+                                        startX = width,
+                                        endX = width + shadowWidth,
+                                    ),
+                                    topLeft = Offset(width, 0f),
+                                    size = Size(shadowWidth, size.height),
+                                )
                             }
                         }
                 ) {
@@ -828,17 +875,41 @@ fun MainScreen(
                 targetState = selectedTab,
                 label = "MainScreenTransition",
                 modifier = if (isSwipingInProgress) {
-                    Modifier.graphicsLayer {
-                        // 有目标页时当前页 1:1 跟手；到头/子标签内部方向施加橡皮筋阻尼，
-                        // 不整页拉空。状态在 layer 内读取，跟手过程不触发页面重组。
-                        val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
-                        val raw = rawDragOffset
-                        translationX = if (swipeTargetTab != null) {
-                            raw.coerceIn(-width, width)
-                        } else {
-                            applyEdgeResistance(raw, width)
+                    Modifier
+                        .graphicsLayer {
+                            // 有目标页时旧页留作后景：只跟手一小段位移并轻微缩退；
+                            // 到头/子标签内部方向施加橡皮筋阻尼，不整页拉空。
+                            // 状态都在 layer/draw 内读取，跟手过程不触发页面重组。
+                            val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+                            val raw = rawDragOffset
+                            if (swipeTargetTab != null) {
+                                val clamped = raw.coerceIn(-width, width)
+                                val progress = if (width > 0f) {
+                                    kotlin.math.abs(clamped) / width
+                                } else {
+                                    0f
+                                }
+                                translationX = clamped * 0.26f
+                                val scale = 1f - 0.055f * progress
+                                scaleX = scale
+                                scaleY = scale
+                            } else {
+                                translationX = applyEdgeResistance(raw, width)
+                                scaleX = 1f
+                                scaleY = 1f
+                            }
                         }
-                    }
+                        .drawWithContent {
+                            drawContent()
+                            // 旧页随新页覆盖逐渐压暗，拉开前后景层次
+                            val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+                            if (swipeTargetTab != null && width > 0f) {
+                                val progress = (kotlin.math.abs(rawDragOffset) / width).coerceIn(0f, 1f)
+                                if (progress > 0f) {
+                                    drawRect(Color.Black.copy(alpha = 0.20f * progress))
+                                }
+                            }
+                        }
                 } else {
                     Modifier
                 },
