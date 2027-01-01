@@ -21,6 +21,7 @@ import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -30,6 +31,12 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
+
+/**
+ * 页面由跟手横滑直接带入时置为 true：目标页在拖动预览和落位首帧都跳过列表/内容入场，
+ * 避免页面横向平移和逐项错峰淡入叠在一起造成二次跳动。
+ */
+val LocalPageEntranceSuppressed = compositionLocalOf { false }
 
 /**
  * 全局交互细节动效。
@@ -131,17 +138,20 @@ fun Modifier.appListItemEntrance(
     staggerMillis: Int = 28,
     maxStagger: Int = 8,
 ): Modifier {
-    val progress = remember { Animatable(0f) }
+    val suppressed = LocalPageEntranceSuppressed.current
+    val progress = remember { Animatable(if (suppressed) 1f else 0f) }
     val delayMillis = index.coerceIn(0, maxStagger) * staggerMillis
     LaunchedEffect(Unit) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = durationMillis,
-                delayMillis = delayMillis,
-                easing = AppMotion.Push,
-            ),
-        )
+        if (progress.value < 1f) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = durationMillis,
+                    delayMillis = delayMillis,
+                    easing = AppMotion.Push,
+                ),
+            )
+        }
     }
     val offsetPx = with(LocalDensity.current) { initialOffsetY.toPx() }
     return this.graphicsLayer {
@@ -162,16 +172,19 @@ fun Modifier.appReveal(
     initialScale: Float = 0.985f,
     durationMillis: Int = AppMotion.EMPHASIS,
 ): Modifier {
-    val progress = remember { Animatable(0f) }
+    val suppressed = LocalPageEntranceSuppressed.current
+    val progress = remember { Animatable(if (suppressed) 1f else 0f) }
     LaunchedEffect(Unit) {
-        progress.animateTo(
-            targetValue = 1f,
-            animationSpec = tween(
-                durationMillis = durationMillis,
-                delayMillis = delayMillis,
-                easing = AppMotion.SoftOut,
-            ),
-        )
+        if (progress.value < 1f) {
+            progress.animateTo(
+                targetValue = 1f,
+                animationSpec = tween(
+                    durationMillis = durationMillis,
+                    delayMillis = delayMillis,
+                    easing = AppMotion.SoftOut,
+                ),
+            )
+        }
     }
     val offsetPx = with(LocalDensity.current) { initialOffsetY.toPx() }
     return this.graphicsLayer {

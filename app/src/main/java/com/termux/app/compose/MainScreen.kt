@@ -20,7 +20,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Folder
 import androidx.compose.material.icons.rounded.DesktopWindows
 import androidx.compose.material.icons.rounded.Settings
-import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.PaddingValues
@@ -49,13 +49,17 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.layout.positionInWindow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.util.VelocityTracker
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalContext
@@ -92,7 +96,22 @@ import com.termux.shared.termux.shell.command.runner.terminal.TermuxSession
 /** 顶栏玻璃材质共享 MainScreen 的取景层，各页无需各自持有 Backdrop。 */
 val LocalGlassTopAppBarBackdrop = staticCompositionLocalOf<Backdrop?> { null }
 
-private const val SWIPE_THRESHOLD = 100f
+/** 松手时的切页判定：拖过视口宽度的这一比例即可落页。 */
+private const val SWIPE_COMMIT_FRACTION = 0.22f
+
+/** 快速轻扫（fling）时允许在更小位移下切页，避免短促快滑被硬弹回。 */
+private const val SWIPE_FLING_MIN_FRACTION = 0.04f
+
+/** 触发 fling 的最小速度（dp/s）。 */
+private const val SWIPE_FLING_VELOCITY_DP = 420f
+
+/** 到头方向没有目标页时的橡皮筋阻尼，避免整页被拉空。 */
+private fun applyEdgeResistance(offset: Float, viewportWidth: Float): Float {
+    if (offset == 0f || viewportWidth <= 0f) return offset
+    val magnitude = kotlin.math.abs(offset)
+    val resisted = magnitude * 0.35f / (1f + magnitude / viewportWidth * 0.85f)
+    return if (offset < 0f) -resisted else resisted
+}
 
 @Composable
 fun MainScreen(
@@ -155,8 +174,12 @@ fun MainScreen(
     var swipeTargetTab by remember { mutableStateOf<Int?>(null) }
     val configuration = LocalConfiguration.current
     val screenWidthPx = with(density) { configuration.screenWidthDp.dp.toPx() }
-    var currentPageAlphaState by remember { mutableFloatStateOf(1f) }
+    // 页面内容区实际宽度（宽屏有侧边 rail 时小于屏幕宽），横滑位移按它换算
+    var contentWidthPx by remember { mutableFloatStateOf(0f) }
     var skipNextTransition by remember { mutableStateOf(false) }
+    // 横滑落页首帧跳过目标页列表入场；多保持一帧，确保新页面已按抑制态完成首次组合
+    var suppressPageEntrance by remember { mutableStateOf(false) }
+    val swipeFlingVelocityPx = with(density) { SWIPE_FLING_VELOCITY_DP.dp.toPx() }
 
     val context = LocalContext.current
     val navPrefs = remember { context.getSharedPreferences("app_settings", Context.MODE_PRIVATE) }
@@ -280,7 +303,7 @@ fun MainScreen(
     }
 
     fun handleSwipe(dragAmount: Float) {
-        if (kotlin.math.abs(dragAmount) < SWIPE_THRESHOLD) return
+        if (dragAmount == 0f) return
 
         // 从 availableTabs 中查找下一个/上一个可用页（跳过被屏蔽的页面）
         fun nextAvailable(from: Int): Int? = availableTabs.filter { it > from }.minOrNull()
@@ -579,151 +602,155 @@ fun MainScreen(
                 // No bottom inset either: the glass bottom bar floats over the content, and a gap
                 // here is what made it look like a bar of its own. Pages add their own clearance.
                 .padding()
+                .clipToBounds()
+                .onSizeChanged { contentWidthPx = it.width.toFloat() }
                 .pointerInput(selectedTab, showVnc, isOverviewEditMode, availableTabs) {
-                    detectDragGestures(
-                        onDragStart = {
-                            if (isOverviewEditMode) return@detectDragGestures
-                            isSwipingInProgress = true
-                            rawDragOffset = 0f
-                            swipeTargetTab = null
-                            currentPageAlphaState = 1f
-                        },
-                        onDrag = { change, dragAmount ->
-                            if (isOverviewEditMode) return@detectDragGestures
-                            change.consume()
-                            rawDragOffset += dragAmount.x
-                            val progress = if (screenWidthPx > 0f) {
-                                kotlin.math.abs(rawDragOffset) / screenWidthPx
-                            } else {
-                                0f
-                            }
-                            val isSubTabSwipe = selectedTab == 3 && showVnc && (
-                                (remoteSubTab == 0 && rawDragOffset < 0) ||
-                                (remoteSubTab == 1 && rawDragOffset > 0)
+                    if (isOverviewEditMode) return@pointerInput
+                    val velocityTracker = VelocityTracker()
+                    var gestureAccepted = false
+                    var lastMoveUptime = 0L
+
+                    fun viewportWidth(): Float =
+                        contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+
+                    fun resolveTarget(offset: Float): Int? {
+                        if (offset == 0f) return null
+                        // 远程页 VNC/RustDesk/SSH 子标签仍由页面自带的横滑手势处理，
+                        // 外层只在子标签边界处接管主页面切页，避免两个手势打架。
+                        val blockedByRemoteSubTab = selectedTab == 3 && showVnc && (
+                            (remoteSubTab == 0 && offset < 0f) ||
+                            (remoteSubTab == 1 && offset > 0f)
+                        )
+                        if (blockedByRemoteSubTab) return null
+                        return if (offset < 0f) {
+                            availableTabs.filter { it > selectedTab }.minOrNull()
+                        } else {
+                            availableTabs.filter { it < selectedTab }.maxOrNull()
+                        }
+                    }
+
+                    fun startSettle(
+                        startOffset: Float,
+                        targetTab: Int?,
+                        commit: Boolean,
+                        velocity: Float,
+                    ) {
+                        val width = viewportWidth()
+                        val direction = if (startOffset < 0f) -1f else 1f
+                        val endOffset = if (commit && targetTab != null) direction * width else 0f
+                        // 落页保持松手时的方向速度，回弹保留速度，避免松手瞬间速度归零的顿挫
+                        val initialVelocity = if (commit) {
+                            if (velocity * direction > 0f) velocity else 0f
+                        } else {
+                            velocity
+                        }
+                        val spec = if (commit) {
+                            spring<Float>(
+                                dampingRatio = 1f,
+                                stiffness = 420f,
+                                visibilityThreshold = 0.5f,
                             )
-                            currentPageAlphaState = if (!isSubTabSwipe) {
-                                (1f - progress).coerceIn(0f, 1f)
-                            } else {
-                                1f
+                        } else {
+                            spring<Float>(
+                                dampingRatio = 0.9f,
+                                stiffness = 380f,
+                                visibilityThreshold = 0.5f,
+                            )
+                        }
+                        scope.launch {
+                            animate(
+                                initialValue = startOffset,
+                                targetValue = endOffset,
+                                initialVelocity = initialVelocity,
+                                animationSpec = spec,
+                            ) { value, _ ->
+                                // 回弹理论上可能轻微过冲到反方向，钳回 0 防止露出空白
+                                rawDragOffset = if (!commit && value * direction < 0f) 0f else value
                             }
-                            if (kotlin.math.abs(rawDragOffset) > 10f) {
-                                if (rawDragOffset < 0) {
-                                    if (!(selectedTab == 3 && showVnc && remoteSubTab == 0)) {
-                                        availableTabs.filter { it > selectedTab }.minOrNull()?.let {
-                                            swipeTargetTab = it
-                                        }
-                                    }
+                            rawDragOffset = endOffset
+                            if (commit && targetTab != null) {
+                                // 画面已经跟手推到目标页：跳过 AnimatedContent 推屏，
+                                // 并压掉新页首帧的列表错峰入场，避免二次动画叠加
+                                skipNextTransition = true
+                                suppressPageEntrance = true
+                                handleSwipe(startOffset)
+                            }
+                            isSwipingInProgress = false
+                            swipeTargetTab = null
+                            rawDragOffset = 0f
+                        }
+                    }
+
+                    detectHorizontalDragGestures(
+                        onDragStart = {
+                            if (!isSwipingInProgress) {
+                                gestureAccepted = true
+                                isSwipingInProgress = true
+                                rawDragOffset = 0f
+                                swipeTargetTab = null
+                                velocityTracker.resetTracking()
+                                lastMoveUptime = android.os.SystemClock.uptimeMillis()
+                            }
+                        },
+                        onHorizontalDrag = { change, dragAmount ->
+                            if (gestureAccepted) {
+                                change.consume()
+                                val width = viewportWidth()
+                                val next = rawDragOffset + dragAmount
+                                val target = resolveTarget(next)
+                                swipeTargetTab = target
+                                rawDragOffset = if (target != null) {
+                                    next.coerceIn(-width, width)
                                 } else {
-                                    if (!(selectedTab == 3 && showVnc && remoteSubTab == 1)) {
-                                        availableTabs.filter { it < selectedTab }.maxOrNull()?.let {
-                                            swipeTargetTab = it
-                                        }
-                                    }
+                                    // 到头方向保留少量阻尼位移（显示时再经边缘阻尼压缩）
+                                    next.coerceIn(-width * 2f, width * 2f)
                                 }
+                                velocityTracker.addPosition(change.uptimeMillis, change.position)
+                                lastMoveUptime = change.uptimeMillis
                             }
                         },
                         onDragEnd = {
-                            if (isOverviewEditMode) {
-                                rawDragOffset = 0f
-                                swipeTargetTab = null
-                                return@detectDragGestures
-                            }
-                            val exceeded = kotlin.math.abs(rawDragOffset) >= SWIPE_THRESHOLD
-                            val finalOffset = rawDragOffset
-                            val isMainTabSwipe = swipeTargetTab != null
-                            val isSubTabSwipe = selectedTab == 3 && showVnc && (
-                                (remoteSubTab == 0 && rawDragOffset < 0) ||
-                                (remoteSubTab == 1 && rawDragOffset > 0)
-                            )
-                            val startOffset = rawDragOffset
-                            val endOffset = if (exceeded && isMainTabSwipe) {
-                                if (rawDragOffset > 0) screenWidthPx else -screenWidthPx
-                            } else {
-                                0f
-                            }
-
-                            scope.launch {
-                                animate(
-                                    initialValue = 0f,
-                                    targetValue = 1f,
-                                    animationSpec = if (endOffset != startOffset) {
-                                        // 过阈值离场：跟随全局推屏曲线，避免手一松就匀速抽走
-                                        tween(AppMotion.SLOW, easing = AppMotion.Push)
-                                    } else {
-                                        // 未过阈值：回弹落位用阻尼弹簧，收尾带一点柔性而不硬切
-                                        AppMotion.gentleSpring<Float>()
-                                    }
-                                ) { fraction, _ ->
-                                    rawDragOffset = startOffset + (endOffset - startOffset) * fraction
-                                    if (!isSubTabSwipe) {
-                                        val progress = if (screenWidthPx > 0f) {
-                                            kotlin.math.abs(rawDragOffset) / screenWidthPx
-                                        } else {
-                                            0f
-                                        }
-                                        currentPageAlphaState = (1f - progress).coerceIn(0f, 1f)
-                                    }
+                            if (gestureAccepted) {
+                                gestureAccepted = false
+                                val startOffset = rawDragOffset
+                                val width = viewportWidth()
+                                val direction = when {
+                                    startOffset < 0f -> -1f
+                                    startOffset > 0f -> 1f
+                                    else -> 0f
                                 }
-                                rawDragOffset = endOffset
-
-                                if (exceeded && isMainTabSwipe) {
-                                    // Animation complete: overlay is fully faded out
-                                    // Skip AnimatedContent transition to avoid double animation flash
-                                    skipNextTransition = true
-                                    handleSwipe(finalOffset)
-                                    isSwipingInProgress = false
-                                    swipeTargetTab = null
-                                    rawDragOffset = 0f
-                                    currentPageAlphaState = 1f
-                                } else if (exceeded && !isSubTabSwipe) {
-                                    // 超阈值但没有目标 tab（已到头）：handleSwipe 不动页，
-                                    // AnimatedContent 的 targetState 也没变，不需要 skip 标志
-                                    handleSwipe(finalOffset)
-                                    isSwipingInProgress = false
-                                    swipeTargetTab = null
-                                    rawDragOffset = 0f
-                                    currentPageAlphaState = 1f
+                                val targetTab = swipeTargetTab
+                                // 停顿后再松手不继承很早以前的速度，避免“停住也飞走”
+                                val velocity = if (
+                                    lastMoveUptime > 0L &&
+                                    android.os.SystemClock.uptimeMillis() - lastMoveUptime <= 80L
+                                ) {
+                                    velocityTracker.calculateVelocity().x
                                 } else {
-                                    // Not exceeded, spring back
-                                    isSwipingInProgress = false
-                                    swipeTargetTab = null
-                                    rawDragOffset = 0f
-                                    currentPageAlphaState = 1f
+                                    0f
                                 }
+                                val progress = if (width > 0f) {
+                                    kotlin.math.abs(startOffset) / width
+                                } else {
+                                    0f
+                                }
+                                val flingAlong = direction != 0f &&
+                                    velocity * direction >= swipeFlingVelocityPx
+                                val flingAgainst = direction != 0f &&
+                                    velocity * direction <= -swipeFlingVelocityPx
+                                val commit = targetTab != null && direction != 0f && (
+                                    (progress >= SWIPE_COMMIT_FRACTION && !flingAgainst) ||
+                                    (flingAlong && progress >= SWIPE_FLING_MIN_FRACTION)
+                                )
+                                startSettle(startOffset, targetTab, commit, velocity)
+                                velocityTracker.resetTracking()
                             }
                         },
                         onDragCancel = {
-                            if (isOverviewEditMode) {
-                                rawDragOffset = 0f
-                                swipeTargetTab = null
-                                return@detectDragGestures
-                            }
-                            val startOffset = rawDragOffset
-                            val isSubTabSwipe = selectedTab == 3 && showVnc && (
-                                (remoteSubTab == 0 && rawDragOffset < 0) ||
-                                (remoteSubTab == 1 && rawDragOffset > 0)
-                            )
-                            scope.launch {
-                                animate(
-                                    initialValue = 0f,
-                                    targetValue = 1f,
-                                    animationSpec = AppMotion.gentleSpring<Float>()
-                                ) { fraction, _ ->
-                                    rawDragOffset = startOffset * (1f - fraction)
-                                    if (!isSubTabSwipe) {
-                                        val progress = if (screenWidthPx > 0f) {
-                                            kotlin.math.abs(rawDragOffset) / screenWidthPx
-                                        } else {
-                                            0f
-                                        }
-                                        currentPageAlphaState = (1f - progress).coerceIn(0f, 1f)
-                                    }
-                                }
-                                // 回弹到当前页：selectedTab 没变，AnimatedContent 不会播过渡
-                                isSwipingInProgress = false
-                                swipeTargetTab = null
-                                rawDragOffset = 0f
-                                currentPageAlphaState = 1f
+                            if (gestureAccepted) {
+                                gestureAccepted = false
+                                startSettle(rawDragOffset, swipeTargetTab, commit = false, velocity = 0f)
+                                velocityTracker.resetTracking()
                             }
                         }
                     )
@@ -734,51 +761,83 @@ fun MainScreen(
             // 玻璃首帧）就会提前失效，手势已经把页面推到位的同一帧再叠一层推屏 —— 画面二次跳动。
             LaunchedEffect(selectedTab) {
                 if (skipNextTransition) skipNextTransition = false
+                if (suppressPageEntrance) {
+                    // 多保持一帧抑制态，确保新页的列表项以 1f 完成首次组合
+                    withFrameNanos { }
+                    suppressPageEntrance = false
+                }
             }
             // 底层：swipe 过程中的目标页面（独立渲染，不影响 AnimatedContent 中当前页面的状态）
             if (isSwipingInProgress && swipeTargetTab != null) {
-                PageContentForTab(
-                    context = context,
-                    tab = swipeTargetTab!!,
-                    sessions = sessions,
-                    onSessionClick = onSessionClick,
-                    onNewTerminal = onNewTerminal,
-                    onNewTerminalAndOpenConsole = onNewTerminalAndOpenConsole,
-                    onStopTerminal = onStopTerminal,
-                    onRenameTerminal = onRenameTerminal,
-                    onExecuteScript = onExecuteScript,
-                    onAboutClick = onAboutClick,
-                    showVnc = showVnc,
-                    isWakeLockEnabled = isWakeLockEnabled,
-                    onToggleWakeLock = onToggleWakeLock,
-                    onRefreshSessions = onRefreshSessions,
-                    onOverviewEditModeChanged = { isOverviewEditMode = it },
-                    onRemoteSubTabChange = { remoteSubTab = it },
-                    onGoToFiles = {
-                        previousTab = swipeTargetTab!!
-                        onTabChange(2)
-                    },
-                    onGoToSettings = {
-                        previousTab = swipeTargetTab!!
-                        onTabChange(4)
-                    },
-                    navBarBottomPadding = pageNavBarBottomPadding,
-                    topBarClearance = topBarClearance,
-                    onTopBarContent = { topBarContent.value = it },
-                    onPopupContent = { pagePopupContent.value = it },
-                    active = swipeTargetTab == selectedTab
-                )
+                val targetTab = swipeTargetTab!!
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer {
+                            // 目标页像纸牌一样从对侧贴进来，与当前页在接缝处严丝合缝；
+                            // 偏移在 layer 内读取，拖动时只重绘图层，不重组整棵页面树。
+                            val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+                            val raw = rawDragOffset
+                            val current = raw.coerceIn(-width, width)
+                            translationX = when {
+                                raw < 0f -> current + width
+                                raw > 0f -> current - width
+                                else -> 0f
+                            }
+                        }
+                ) {
+                    CompositionLocalProvider(LocalPageEntranceSuppressed provides true) {
+                        PageContentForTab(
+                            context = context,
+                            tab = targetTab,
+                            sessions = sessions,
+                            onSessionClick = onSessionClick,
+                            onNewTerminal = onNewTerminal,
+                            onNewTerminalAndOpenConsole = onNewTerminalAndOpenConsole,
+                            onStopTerminal = onStopTerminal,
+                            onRenameTerminal = onRenameTerminal,
+                            onExecuteScript = onExecuteScript,
+                            onAboutClick = onAboutClick,
+                            showVnc = showVnc,
+                            isWakeLockEnabled = isWakeLockEnabled,
+                            onToggleWakeLock = onToggleWakeLock,
+                            onRefreshSessions = onRefreshSessions,
+                            onOverviewEditModeChanged = { isOverviewEditMode = it },
+                            onRemoteSubTabChange = { remoteSubTab = it },
+                            onGoToFiles = {
+                                previousTab = targetTab
+                                onTabChange(2)
+                            },
+                            onGoToSettings = {
+                                previousTab = targetTab
+                                onTabChange(4)
+                            },
+                            navBarBottomPadding = pageNavBarBottomPadding,
+                            topBarClearance = topBarClearance,
+                            onTopBarContent = { topBarContent.value = it },
+                            onPopupContent = { pagePopupContent.value = it },
+                            active = false
+                        )
+                    }
+                }
             }
 
             // 顶层：当前页面的 AnimatedContent，targetState 始终为 selectedTab
-            // swipe 时通过 graphicsLayer 跟随手指平移和淡出，不改变 targetState，页面状态不会被销毁重建
+            // swipe 时通过 graphicsLayer 跟随手指平移，不改变 targetState，页面状态不会被销毁重建
             AnimatedContent(
                 targetState = selectedTab,
                 label = "MainScreenTransition",
-                modifier = if (isSwipingInProgress && swipeTargetTab != null) {
+                modifier = if (isSwipingInProgress) {
                     Modifier.graphicsLayer {
-                        translationX = rawDragOffset
-                        alpha = currentPageAlphaState
+                        // 有目标页时当前页 1:1 跟手；到头/子标签内部方向施加橡皮筋阻尼，
+                        // 不整页拉空。状态在 layer 内读取，跟手过程不触发页面重组。
+                        val width = contentWidthPx.takeIf { it > 0f } ?: screenWidthPx
+                        val raw = rawDragOffset
+                        translationX = if (swipeTargetTab != null) {
+                            raw.coerceIn(-width, width)
+                        } else {
+                            applyEdgeResistance(raw, width)
+                        }
                     }
                 } else {
                     Modifier
@@ -813,37 +872,41 @@ fun MainScreen(
                     }
                 }
             ) { tab ->
-                PageContentForTab(
-                    context = context,
-                    tab = tab,
-                    sessions = sessions,
-                    onSessionClick = onSessionClick,
-                    onNewTerminal = onNewTerminal,
-                    onNewTerminalAndOpenConsole = onNewTerminalAndOpenConsole,
-                    onStopTerminal = onStopTerminal,
-                    onRenameTerminal = onRenameTerminal,
-                    onExecuteScript = onExecuteScript,
-                    onAboutClick = onAboutClick,
-                    showVnc = showVnc,
-                    isWakeLockEnabled = isWakeLockEnabled,
-                    onToggleWakeLock = onToggleWakeLock,
-                    onRefreshSessions = onRefreshSessions,
-                    onOverviewEditModeChanged = { isOverviewEditMode = it },
-                    onRemoteSubTabChange = { remoteSubTab = it },
-                    onGoToFiles = {
-                        previousTab = tab
-                        onTabChange(2)
-                    },
-                    onGoToSettings = {
-                        previousTab = tab
-                        onTabChange(4)
-                    },
-                    navBarBottomPadding = pageNavBarBottomPadding,
-                    topBarClearance = topBarClearance,
-                    onTopBarContent = { topBarContent.value = it },
-                    onPopupContent = { pagePopupContent.value = it },
-                    active = tab == selectedTab
-                )
+                CompositionLocalProvider(
+                    LocalPageEntranceSuppressed provides (skipNextTransition || suppressPageEntrance)
+                ) {
+                    PageContentForTab(
+                        context = context,
+                        tab = tab,
+                        sessions = sessions,
+                        onSessionClick = onSessionClick,
+                        onNewTerminal = onNewTerminal,
+                        onNewTerminalAndOpenConsole = onNewTerminalAndOpenConsole,
+                        onStopTerminal = onStopTerminal,
+                        onRenameTerminal = onRenameTerminal,
+                        onExecuteScript = onExecuteScript,
+                        onAboutClick = onAboutClick,
+                        showVnc = showVnc,
+                        isWakeLockEnabled = isWakeLockEnabled,
+                        onToggleWakeLock = onToggleWakeLock,
+                        onRefreshSessions = onRefreshSessions,
+                        onOverviewEditModeChanged = { isOverviewEditMode = it },
+                        onRemoteSubTabChange = { remoteSubTab = it },
+                        onGoToFiles = {
+                            previousTab = tab
+                            onTabChange(2)
+                        },
+                        onGoToSettings = {
+                            previousTab = tab
+                            onTabChange(4)
+                        },
+                        navBarBottomPadding = pageNavBarBottomPadding,
+                        topBarClearance = topBarClearance,
+                        onTopBarContent = { topBarContent.value = it },
+                        onPopupContent = { pagePopupContent.value = it },
+                        active = tab == selectedTab
+                    )
+                }
             }
         }
         }
