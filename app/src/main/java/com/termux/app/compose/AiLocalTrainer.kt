@@ -59,7 +59,7 @@ internal data class UserRatingProvided(
 
 /** 在线老师出题时可选输出的 skillMock 条目 */
 data class SkillMock(
-    val tool: String,        // 技能名：RUN_COMMAND / FILE_READ / CAPTURE_OUTPUT 等
+    val tool: String,        // 技能名：RUN_COMMAND / FILE_READ 等
     val description: String  // 模拟的技能调用描述，如 "ls /data/data/com.termux/files/home"
 )
 

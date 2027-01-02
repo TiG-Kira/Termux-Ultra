@@ -48,7 +48,8 @@ object AiTermuxSkillTool {
      */
     private val legacyAliases: Map<String, String> = mapOf(
         "FILE_GENERATE" to "FILE_WRITE",
-        "GET_CURRENT_SESSION" to "GET_SESSION_INFO"
+        "GET_CURRENT_SESSION" to "GET_SESSION_INFO",
+        "CAPTURE_OUTPUT" to "RUN_COMMAND"
     )
 
     /** 模型可调用的技能名。CONFIRM_* 是系统内部确认卡片，旧别名已合并，均不主动下发。 */

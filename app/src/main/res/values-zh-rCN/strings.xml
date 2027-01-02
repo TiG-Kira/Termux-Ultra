@@ -1243,7 +1243,7 @@
     <string name="fallback_off_desc">关闭：仅使用本地模型，失败时不切换</string>
     <string name="fallback_enabled_ready">已开启：本地推理失败时将自动切换到备用在线模型完成问答</string>
     <string name="custom_prompt_hint">在此输入自定义 System Prompt 内容...</string>
-    <string name="capture_output_desc">CAPTURE_OUTPUT — 执行命令并捕获输出</string>
+    <string name="capture_output_desc">RUN_COMMAND — 执行命令并捕获输出</string>
     <string name="exit_code_session">退出代码:%1$s</string>
     <string name="exit_code_info">退出代码:%1$s</string>
     <string name="exit_code_short">退出代码:%1$s</string>

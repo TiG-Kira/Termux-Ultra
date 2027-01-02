@@ -141,7 +141,7 @@ fun SettingsScreen(
     // Whitelistable skills definition：旧版 requiresClick 白名单兼容项（当前技能均立即执行）
     val whitelistSkillLabels = remember {
         listOf(
-            SkillType.CAPTURE_OUTPUT to context.getString(R.string.capture_output_desc),
+            SkillType.RUN_COMMAND to context.getString(R.string.capture_output_desc),
             SkillType.SUB_AGENT to context.getString(R.string.whitelist_sub_agent_desc),
             SkillType.SEARCH_AGENT to context.getString(R.string.whitelist_search_agent_desc),
             SkillType.COMPILE_CODE to context.getString(R.string.whitelist_compile_code_desc),

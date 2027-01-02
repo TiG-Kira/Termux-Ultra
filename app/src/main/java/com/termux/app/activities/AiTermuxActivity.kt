@@ -1860,7 +1860,6 @@ class AiTermuxViewModel(app: android.app.Application) : AndroidViewModel(app) {
         return when (type) {
             SkillType.RUN_COMMAND -> "执行命令：$command"
             SkillType.CUSTOM_COMMAND -> "执行自定义命令：$command"
-            SkillType.CAPTURE_OUTPUT -> "执行并捕获输出：$command"
             SkillType.RUN_COMMAND_SANDBOX -> "沙箱预演：$command"
             SkillType.COMPILE_CODE -> "执行编译命令：$command"
             SkillType.SUB_AGENT -> "子 Agent 执行：$command"
@@ -4738,6 +4737,9 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
     }
 
     val ctx = LocalContext.current
+    var showExecDetail by remember { mutableStateOf(false) }
+    val isRunCommandCard = card.skillType == SkillType.RUN_COMMAND ||
+            (card.skillType == SkillType.VM_LIST && !card.command.isNullOrBlank())
     // ASK_USER / CONFIRM_DANGEROUS 需要可交互，状态为 RUNNING 时显示交互组件
     val isInteractive = (card.skillType == SkillType.ASK_USER || card.skillType == SkillType.CONFIRM_DANGEROUS
             || card.skillType == SkillType.CONFIRM_DUPLICATE)
@@ -4790,7 +4792,7 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
 
     val clickable = card.skillType in setOf(
         SkillType.NEW_SESSION, SkillType.CLOSE_SESSION, SkillType.RUN_COMMAND,
-        SkillType.CAPTURE_OUTPUT, SkillType.CONNECT_SSH, SkillType.CONNECT_VNC,
+        SkillType.CONNECT_SSH, SkillType.CONNECT_VNC,
         SkillType.CONNECT_REMOTE_CONNECTION,
         SkillType.RUN_VM_QEMU, SkillType.CREATE_VM_QEMU,
         SkillType.VM_LIST, SkillType.CUSTOM_COMMAND, SkillType.EXIT_TERMUX,
@@ -4805,7 +4807,10 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
             .background(MiuixTheme.colorScheme.surfaceContainer)
             .border(0.5.dp, borderColor, RoundedCornerShape(14.dp))
             .then(
-                if (clickable) Modifier.clickable { SkillExecutor.onSkillCardClick(ctx, card) }
+                if (clickable) Modifier.clickable {
+                    if (isRunCommandCard) showExecDetail = true
+                    else SkillExecutor.onSkillCardClick(ctx, card)
+                }
                 else Modifier
             )
     ) {
@@ -4886,7 +4891,9 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
                     if (output.isNotBlank()) {
                         HorizontalDivider(color = borderColor)
                         val isLong = output.length > 400
-                        val display = if (isLong) output.take(400) + "\n…… (输出过长，已截断，请在终端中查看完整结果)" else output
+                        val truncHint = if (isRunCommandCard) "…… (输出过长，已截断，点击卡片查看完整执行详情)"
+                        else "…… (输出过长，已截断，请在终端中查看完整结果)"
+                        val display = if (isLong) output.take(400) + "\n" + truncHint else output
                         Box(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -4949,7 +4956,8 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
                         horizontalArrangement = Arrangement.spacedBy(4.dp)
                     ) {
                         Text(
-                            text = "点击卡片打开对应页面 / 会话",
+                            text = if (isRunCommandCard) "点击卡片查看完整终端执行详情"
+                            else "点击卡片打开对应页面 / 会话",
                             style = TextStyle(fontSize = 11.sp, color = MiuixTheme.colorScheme.onSurfaceVariantSummary)
                         )
                     }
@@ -5191,6 +5199,193 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
                 }
         }
     }
+
+    if (showExecDetail) {
+        RunCommandDetailDialog(card = card, onDismiss = { showExecDetail = false })
+    }
+}
+
+/** 点击 RUN_COMMAND / VM_LIST 卡片时展开的终端风格执行详情 */
+@Composable
+private fun RunCommandDetailDialog(card: SkillCardData, onDismiss: () -> Unit) {
+    val ctx = LocalContext.current
+    val statusText = when {
+        card.timedOut -> "已超时"
+        card.status == SkillStatus.COMPLETED -> "已完成"
+        card.status == SkillStatus.FAILED -> "失败"
+        card.status == SkillStatus.RUNNING -> "执行中"
+        else -> "未知"
+    }
+    val statusColor = when {
+        card.timedOut || card.status == SkillStatus.FAILED -> StatusError
+        card.status == SkillStatus.COMPLETED -> StatusSuccess
+        else -> MiuixTheme.colorScheme.primary
+    }
+    val durationText = card.durationMs?.let { ms ->
+        if (ms >= 1000) "%.2fs".format(ms / 1000.0) else "${ms}ms"
+    } ?: "—"
+    val exitCodeText = card.exitCode?.toString() ?: "—"
+    val timeoutText = card.timeoutSeconds?.let { "${it}s" } ?: "—"
+    val shellText = card.shellPath?.takeIf { it.isNotBlank() } ?: "—"
+    val commandText = card.command?.takeIf { it.isNotBlank() } ?: "(未知命令)"
+    val outputText = card.output?.takeIf { it.isNotBlank() } ?: "(无输出)"
+    val terminalBg = Color(0xFF1E1E1E)
+    val terminalText = Color(0xFFD4D4D4)
+
+    WindowDialog(
+        show = true,
+        onDismissRequest = onDismiss,
+        title = "终端执行详情",
+        content = {
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = card.title.ifBlank { "执行命令" },
+                        style = TextStyle(
+                            fontSize = 14.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = MiuixTheme.colorScheme.onSurface
+                        ),
+                        modifier = Modifier.weight(1f)
+                    )
+                    Box(
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(999.dp))
+                            .background(statusColor.copy(alpha = 0.12f))
+                            .padding(horizontal = 8.dp, vertical = 3.dp)
+                    ) {
+                        Text(
+                            text = statusText,
+                            fontSize = 11.sp,
+                            color = statusColor,
+                            fontWeight = FontWeight.SemiBold
+                        )
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+
+                val metaLines = listOf(
+                    "退出码" to exitCodeText,
+                    "耗时" to durationText,
+                    "超时限制" to timeoutText,
+                    "Shell" to shellText
+                )
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(MiuixTheme.colorScheme.surfaceContainerHigh)
+                        .padding(horizontal = 10.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    metaLines.forEach { (label, value) ->
+                        Text(
+                            text = "$label：$value",
+                            style = TextStyle(
+                                fontSize = 12.sp,
+                                color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                            )
+                        )
+                    }
+                }
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "命令",
+                    style = TextStyle(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 130.dp)
+                        .verticalScroll(rememberScrollState())
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(terminalBg)
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = "$ " + commandText,
+                        style = TextStyle(
+                            fontSize = 12.sp,
+                            color = terminalText,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            lineHeight = 18.sp
+                        )
+                    )
+                }
+                Spacer(Modifier.height(10.dp))
+
+                Text(
+                    text = "输出",
+                    style = TextStyle(
+                        fontSize = 12.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MiuixTheme.colorScheme.onSurfaceVariantSummary
+                    )
+                )
+                Spacer(Modifier.height(4.dp))
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 300.dp)
+                        .verticalScroll(rememberScrollState())
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(terminalBg)
+                        .padding(10.dp)
+                ) {
+                    Text(
+                        text = outputText,
+                        style = TextStyle(
+                            fontSize = 12.sp,
+                            color = terminalText,
+                            fontFamily = androidx.compose.ui.text.font.FontFamily.Monospace,
+                            lineHeight = 18.sp
+                        )
+                    )
+                }
+                Spacer(Modifier.height(12.dp))
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    if (!card.sessionId.isNullOrBlank()) {
+                        TextButton(
+                            text = "打开会话",
+                            onClick = {
+                                onDismiss()
+                                SkillExecutor.onSkillCardClick(ctx, card)
+                            }
+                        )
+                        Spacer(Modifier.width(8.dp))
+                    }
+                    TextButton(
+                        text = "复制输出",
+                        onClick = {
+                            val clipboard = ctx.getSystemService(Context.CLIPBOARD_SERVICE) as android.content.ClipboardManager
+                            clipboard.setPrimaryClip(android.content.ClipData.newPlainText("命令输出", outputText))
+                            SnackbarHelper.show(ctx, "已复制输出", Snackbar.LENGTH_SHORT, null)
+                        }
+                    )
+                    Spacer(Modifier.width(8.dp))
+                    TextButton(
+                        text = "关闭",
+                        onClick = onDismiss
+                    )
+                }
+            }
+        }
+    )
 }
 
 /** -------------------- Agent 技能卡片（可折叠大卡片）-------------------- */

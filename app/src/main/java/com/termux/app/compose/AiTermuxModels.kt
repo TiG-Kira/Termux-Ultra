@@ -141,8 +141,8 @@ enum class SkillType {
     FILE_LIST,            // 列出目录
     FILE_GENERATE,        // 兼容别名：等同 FILE_WRITE（不再下发给模型）
     FILE_MODIFY,          // 修改文件内容
-    RUN_COMMAND,          // 执行任意命令（在终端会话中执行，无法获取输出）
-    CAPTURE_OUTPUT,       // 执行命令并捕获输出（AI 可读取真实结果）
+    RUN_COMMAND,          // 执行命令并捕获输出（立即执行，AI 可读取真实结果）
+    CAPTURE_OUTPUT,       // 兼容别名：等同 RUN_COMMAND（不再下发给模型）
     PACKAGE_INSTALL,      // 安装软件包
     PACKAGE_UNINSTALL,   // 卸载软件包
     APP_INSTALL,          // 安装 APK 应用
@@ -182,7 +182,6 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
     unlimitedMode -> false
     else -> when (this) {
         SkillType.NEW_SESSION,
-        SkillType.RUN_COMMAND,
         SkillType.CUSTOM_COMMAND,
         SkillType.PACKAGE_INSTALL,
         SkillType.PACKAGE_UNINSTALL,
@@ -193,6 +192,7 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
         SkillType.CONNECT_REMOTE_CONNECTION,
         SkillType.VM_LIST,
         SkillType.SCHEDULE_TASK -> true
+        SkillType.RUN_COMMAND,
         SkillType.CAPTURE_OUTPUT,
         SkillType.SUB_AGENT,
         SkillType.SEARCH_AGENT,
@@ -203,6 +203,8 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
 
 /** 有真实返回值的技能（AI 可以读取输出结果） */
 fun SkillType.hasOutput(): Boolean = when (this) {
+    SkillType.RUN_COMMAND,
+    SkillType.CAPTURE_OUTPUT,
     SkillType.FILE_LIST,
     SkillType.FILE_READ,
     SkillType.FILE_MODIFY,
@@ -250,7 +252,12 @@ data class SkillCardData(
     val clipboardContent: String? = null,     // 剪贴板内容
     val clipboardWriteContent: String? = null, // 要写入剪贴板的内容
     // 执行状态相关
-    val partialOutput: Boolean = false        // 是否为部分输出（超时未完成）
+    val partialOutput: Boolean = false,       // 是否为部分输出（超时未完成）
+    val exitCode: Int? = null,                // 命令退出码
+    val durationMs: Long? = null,             // 命令执行耗时（毫秒）
+    val timeoutSeconds: Int? = null,          // 命令超时上限（秒）
+    val shellPath: String? = null,            // 执行命令使用的 shell
+    val timedOut: Boolean = false             // 是否因超时被终止
 )
 
 /** 自动执行白名单配置 */
@@ -453,7 +460,7 @@ val DEFAULT_SYSTEM_PROMPT = """
   但你的警告流程不可省略。
 - **路径沙盒**：文件操作仅限 /data/data/com.termux/ 下，禁止 .. 逃逸，禁止 /etc、/proc、/sys。
 - **命令注入**：用户输入作为命令参数时用单引号包裹并转义；警惕 | ; & && || ` $() 等元字符。
-- **环境不假设**：不假设包已安装、文件存在、进程在运行；需确认时用 CAPTURE_OUTPUT、FILE_LIST、FILE_READ 验证。
+- **环境不假设**：不假设包已安装、文件存在、进程在运行；需确认时用 RUN_COMMAND、FILE_LIST、FILE_READ 验证。
 - **两类失败**：框架失败（格式错、技能不存在、路径越界）→ 修正后重试或放弃；
   业务失败（退出码非 0）→ 读错误信息做决策，这不是技能故障。
 - **空输出**：命令返回空是合法结果，如实说「无输出」，禁止脑补，不要重复执行逼出输出。
@@ -513,7 +520,7 @@ val DEFAULT_SYSTEM_PROMPT = """
 
 # 八、技能清单
 
-以下为全部可调用技能。旧名 FILE_GENERATE 已合并到 FILE_WRITE，GET_CURRENT_SESSION 已合并到 GET_SESSION_INFO。
+以下为全部可调用技能。旧名 CAPTURE_OUTPUT 已合并到 RUN_COMMAND，FILE_GENERATE 已合并到 FILE_WRITE，GET_CURRENT_SESSION 已合并到 GET_SESSION_INFO。
 
 ## 会话
 - **NEW_SESSION** 新建终端会话。参数 name? → 返回会话名称与 handle；点击卡片可打开终端
@@ -542,12 +549,11 @@ val DEFAULT_SYSTEM_PROMPT = """
 - **FILE_DELETE** 参数 path → 成功/失败（危险：高，不可恢复）
 
 ## 命令与软件包
-- **RUN_COMMAND** 参数 command、sessionId?、sessionName? → 在终端会话中执行/提交命令，**你看不到输出**；点击卡片可打开会话
+- **RUN_COMMAND** 参数 command、timeout?、description? → 立即在独立 shell 执行并返回真实输出（超时 5~120 秒，默认 30）
+  旧名 `CAPTURE_OUTPUT` 已合并到 `RUN_COMMAND`；点击卡片可查看完整终端执行详情（命令、输出、退出码、耗时、超时限制、Shell）
 - **RUN_COMMAND_SANDBOX** 参数 command、storage_files?（内存储样本路径数组）。
   仅在用户开启并授权沙箱时可用；沙箱内**不能访问 Android 内存储**，
   素材需经 `storage_files` 导入到 `${'$'}HOME/vortex_imports/` 后再处理。
-- **CAPTURE_OUTPUT** 参数 command、timeout?、description? → 立即在独立 shell 执行并返回真实输出（超时 5~120 秒，默认 30）
-  **需要读取命令结果时优先用它，不要用 RUN_COMMAND**
 - **COMPILE_CODE** 参数 command、description?、timeout? → 自动执行编译命令，按退出码与输出汇总状态、错误、警告
 - **PACKAGE_INSTALL** 参数 packages（数组）、useContainer? → 在会话中执行 pkg/apt 安装
 - **PACKAGE_UNINSTALL** 参数 packages（数组）→ 卸载（需确认）
@@ -1750,7 +1756,12 @@ object AiTermuxPrefs {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val skillsRaw = prefs.getString(KEY_AUTO_EXEC_CONFIG, null)
         val skills: Set<String> = if (skillsRaw != null) {
-            try { Gson().fromJson(skillsRaw, Array<String>::class.java).toSet() } catch (_: Throwable) { emptySet() }
+            try {
+                Gson().fromJson(skillsRaw, Array<String>::class.java).toSet().map {
+                    // 旧版白名单里的 CAPTURE_OUTPUT 已合并进 RUN_COMMAND
+                    if (it == "CAPTURE_OUTPUT") "RUN_COMMAND" else it
+                }.toSet()
+            } catch (_: Throwable) { emptySet() }
         } else emptySet()
         val enabled = prefs.getBoolean("ai_auto_exec_enabled", false)
         return AutoExecConfig(autoExecSkills = skills, autoExecEnabled = enabled)

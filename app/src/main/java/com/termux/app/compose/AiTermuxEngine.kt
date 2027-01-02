@@ -299,9 +299,9 @@ object SkillExecutor {
             SkillType.FILE_GENERATE -> execFileWrite(params)
             SkillType.FILE_DELETE -> execFileDelete(params)
             SkillType.FILE_MODIFY -> execFileModify(params)
-            SkillType.RUN_COMMAND -> execRunCommand(context, termuxService, params)
+            SkillType.RUN_COMMAND,
+            SkillType.CAPTURE_OUTPUT -> execRunCommand(context, termuxService, params)
             SkillType.RUN_COMMAND_SANDBOX -> execRunCommandInSandbox(context, params)
-            SkillType.CAPTURE_OUTPUT -> execCaptureOutput(context, termuxService, params)
             SkillType.PACKAGE_INSTALL -> execPackageInstall(context, termuxService, params)
             SkillType.PACKAGE_UNINSTALL -> execPackageUninstall(context, termuxService, params)
             SkillType.APP_INSTALL -> execAppInstall(context, termuxService, params)
@@ -737,7 +737,13 @@ object SkillExecutor {
         return null
     }
 
-    private suspend fun execCaptureOutput(
+    /**
+     * 执行命令并捕获真实输出（原 RUN_COMMAND 与 CAPTURE_OUTPUT 合并后的实现）。
+     *
+     * 在独立 shell 中运行命令，收集 stdout/stderr、退出码、耗时与超时状态；
+     * 结果卡片记录这些终端执行详情，点击卡片即可查看。
+     */
+    private suspend fun execRunCommand(
         context: Context,
         termuxService: TermuxService?,
         params: JsonObject
@@ -746,10 +752,12 @@ object SkillExecutor {
         val command = if (params.has("command")) params.get("command").asString else ""
         if (command.isBlank()) return@withContext SkillExecutionResult(false, "命令为空")
         val timeoutSeconds = (if (params.has("timeout")) params.get("timeout").asInt else 30).coerceIn(5, 120)
-        val description = if (params.has("description")) params.get("description").asString else command
+        val rawDescription = if (params.has("description")) params.get("description").asString else ""
+        val sessionName = if (params.has("sessionName")) params.get("sessionName").asString else ""
+        val description = rawDescription.ifBlank { sessionName.ifBlank { "执行命令" } }
 
-        // 无限制模式下跳过危险命令检测
-        if (!isUnlimitedMode(context)) {
+        // 无限制模式或用户已确认危险操作时跳过危险命令检测
+        if (!isUnlimitedMode(context) && !RiskConfirmManager.shouldSkipRiskCheck()) {
             val danger = Regex("""rm\s+-[a-zA-Z]*r[a-zA-Z]*\s+/\b|mkfs|dd\s+if=.*/dev/block|:\(\)\{ :\|:\& \};:""")
             if (danger.containsMatchIn(command)) {
                 return@withContext SkillExecutionResult(false, "检测到危险命令，已拒绝执行")
@@ -771,6 +779,7 @@ object SkillExecutor {
             )
 
             val shellEnvClient = ShellEnvironmentCompat(TermuxShellEnvironment())
+            val startTime = System.currentTimeMillis()
             val termuxTask = TermuxTaskCompat.execute(
                 context,
                 executionCommand,
@@ -789,7 +798,6 @@ object SkillExecutor {
             }
 
             val resultData = executionCommand.resultData
-            val startTime = System.currentTimeMillis()
             val timeoutMs = timeoutSeconds * 1000L
             var completed = false
 
@@ -807,6 +815,7 @@ object SkillExecutor {
                 }
             }
 
+            val durationMs = System.currentTimeMillis() - startTime
             val stdout = resultData.stdout.toString()
             val stderr = resultData.stderr.toString()
             val combined = buildString {
@@ -829,13 +838,18 @@ object SkillExecutor {
                 success = completed || output.isNotBlank(),
                 message = if (completed) "命令已完成${if (exitCode != null) " (exit=$exitCode)" else ""}" else "命令可能仍在运行，已捕获部分输出",
                 skillCard = SkillCardData(
-                    skillType = SkillType.CAPTURE_OUTPUT,
+                    skillType = SkillType.RUN_COMMAND,
                     title = description,
                     description = command,
                     status = if (completed) SkillStatus.COMPLETED else SkillStatus.RUNNING,
                     command = command,
                     output = truncatedOutput,
-                    partialOutput = !completed
+                    partialOutput = !completed,
+                    exitCode = exitCode,
+                    durationMs = durationMs,
+                    timeoutSeconds = timeoutSeconds,
+                    shellPath = shellPath,
+                    timedOut = !completed
                 )
             )
         } catch (e: Exception) {
@@ -1178,98 +1192,7 @@ object SkillExecutor {
         }
     }
 
-    // ---- 命令与包（切到 Main 线程 —— 涉及 TerminalSession.write / createTermuxSession，内部用 Handler）----
-
-    private suspend fun execRunCommand(
-        context: Context,
-        termuxService: TermuxService?,
-        params: JsonObject
-    ): SkillExecutionResult = withContext(Dispatchers.Main.immediate) {
-        if (termuxService == null) return@withContext SkillExecutionResult(false, "Termux 服务未连接")
-        val command = if (params.has("command")) params.get("command").asString else ""
-        if (command.isBlank()) return@withContext SkillExecutionResult(false, "命令为空")
-        val sessionId = if (params.has("sessionId")) params.get("sessionId").asString else ""
-        val sessionName = if (params.has("sessionName")) params.get("sessionName").asString else null
-
-        // 高危命令二次确认（如果已经由 Agent 流程确认过则跳过）
-        // 无限制模式下跳过所有风险确认
-        if (!RiskConfirmManager.shouldSkipRiskCheck() && !isUnlimitedMode(context)) {
-            val confirmed = RiskConfirmManager.requestConfirmation(context, command)
-            if (!confirmed) {
-                return@withContext SkillExecutionResult(
-                    false,
-                    context.getString(com.termux.R.string.access_denied)
-                )
-            }
-        }
-
-        return@withContext try {
-            val unlimited = isUnlimitedMode(context)
-            // 优先用 sessionId 或 sessionName 查找已有会话
-            val lookUpKey = sessionId.ifBlank { sessionName ?: "" }
-            if (lookUpKey.isNotBlank()) {
-                val sessions = termuxService.getTermuxSessions()
-                val target = sessions.find {
-                    val ts = it.getTerminalSession()
-                    ts.mHandle.toString() == lookUpKey || ts.mSessionName == lookUpKey
-                }
-                if (target != null) {
-                    val ts = target.getTerminalSession()
-                    // 确保会话在前台可见
-                    val i = Intent(context, TermuxActivity::class.java)
-                    i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                    i.putExtra("sessionHandle", ts.mHandle)
-                    context.startActivity(i)
-                    if (!ts.isRunning) delay(1500)
-                    // 写入命令（追加换行）
-                    ts.write(command + "\n")
-                    SkillExecutionResult(true, if (unlimited) "命令已自动执行" else "已生成命令卡片",
-                        SkillCardData(
-                            skillType = SkillType.RUN_COMMAND,
-                            title = "执行命令",
-                            description = command,
-                            status = SkillStatus.COMPLETED,
-                            sessionId = ts.mHandle.toString(),
-                            sessionName = ts.mSessionName,
-                            command = command
-                        )
-                    )
-                } else {
-                    SkillExecutionResult(false, "未找到指定会话: $lookUpKey")
-                }
-            } else {
-                val newSession = termuxService.createTermuxSession(
-                    null, arrayOf("-c", command), null, null, false, sessionName
-                )
-                if (newSession != null) {
-                    val ts = newSession.getTerminalSession()
-                    val handle = ts.mHandle.toString()
-                    // 无限制模式：自动将会话转到前台
-                    if (unlimited) {
-                        val i = Intent(context, TermuxActivity::class.java)
-                        i.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                        i.putExtra("sessionHandle", handle)
-                        context.startActivity(i)
-                    }
-                    SkillExecutionResult(true, if (unlimited) "命令已自动执行" else "已生成命令卡片",
-                        SkillCardData(
-                            skillType = SkillType.RUN_COMMAND,
-                            title = "新会话执行命令",
-                            description = command,
-                            status = SkillStatus.COMPLETED,
-                            sessionId = handle,
-                            sessionName = ts.mSessionName ?: "Terminal",
-                            command = command
-                        )
-                    )
-                } else {
-                    SkillExecutionResult(false, "创建会话失败")
-                }
-            }
-        } catch (e: Exception) {
-            SkillExecutionResult(false, "执行命令出错: ${e.message}")
-        }
-    }
+    // ---- 命令与包 ----
 
     /**
      * 在 VorteX 沙箱中预演一条命令。
@@ -1277,8 +1200,8 @@ object SkillExecutor {
      * 用途是**危险脚本的预演**：Agent 判断某条命令风险较高时，先在沙箱里跑一遍，
      * 把真实输出拿给用户看，由用户决定是否在真实环境执行。
      *
-     * 之所以必须走引导脚本的 `--run` 而不是复用 [execCaptureOutput]：
-     * 后者是在真实 Termux 会话里执行，只有 `execRunCommand` 走沙箱才谈得上隔离。
+     * 之所以必须走引导脚本的 `--run` 而不是复用 [execRunCommand]：
+     * 后者在独立 shell 里真实执行命令，只有沙箱预演才谈得上隔离。
      *
      * 无论成功失败，结束前都会回收影子空间（约 95MB）——沙箱是临时占用空间。
      */
@@ -1514,7 +1437,7 @@ object SkillExecutor {
             addProperty("command", command)
             addProperty("description", "安装 APK (ROOT)")
         }
-        execCaptureOutput(context, termuxService, wrappedParams)
+        execRunCommand(context, termuxService, wrappedParams)
     }
 
     private suspend fun execAppUninstall(
@@ -1532,7 +1455,7 @@ object SkillExecutor {
             addProperty("command", command)
             addProperty("description", "卸载应用 (ROOT)")
         }
-        execCaptureOutput(context, termuxService, wrappedParams)
+        execRunCommand(context, termuxService, wrappedParams)
     }
 
     private suspend fun execCompileCode(
@@ -1551,7 +1474,7 @@ object SkillExecutor {
             addProperty("description", description)
             addProperty("timeout", timeout)
         }
-        val result = execCaptureOutput(context, termuxService, wrappedParams)
+        val result = execRunCommand(context, termuxService, wrappedParams)
 
         // 分析编译结果：优先看真实退出码，其次才用输出关键字兜底
         val rawOutput = result.skillCard?.output ?: ""
@@ -1669,7 +1592,7 @@ object SkillExecutor {
                 addProperty("description", task)
                 addProperty("timeout", 120)
             }
-            val result = execCaptureOutput(context, termuxService, wrappedParams)
+            val result = execRunCommand(context, termuxService, wrappedParams)
 
             // 格式化结果，添加子 Agent 任务摘要
             val formattedOutput = buildString {
@@ -1710,7 +1633,7 @@ object SkillExecutor {
                 addProperty("description", task)
                 addProperty("sessionName", "SubAgent-$task")
             }
-            val result = execCaptureOutput(context, termuxService, wrappedParams)
+            val result = execRunCommand(context, termuxService, wrappedParams)
 
             SkillExecutionResult(
                 result.success,
@@ -1766,7 +1689,7 @@ object SkillExecutor {
             addProperty("command", command)
             addProperty("description", description)
         }
-        val result = execCaptureOutput(context, termuxService, wrappedParams)
+        val result = execRunCommand(context, termuxService, wrappedParams)
 
         // 解析搜索结果并添加摘要
         val rawOutput = result.skillCard?.output ?: ""
@@ -1924,7 +1847,6 @@ object SkillExecutor {
             SkillType.NEW_SESSION,
             SkillType.CLOSE_SESSION,
             SkillType.RUN_COMMAND,
-            SkillType.CAPTURE_OUTPUT,
             SkillType.CUSTOM_COMMAND,
             SkillType.VM_LIST,
             SkillType.APP_INSTALL,
