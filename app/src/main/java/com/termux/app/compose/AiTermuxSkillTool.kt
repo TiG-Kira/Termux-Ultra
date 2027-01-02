@@ -42,9 +42,22 @@ data class SkillToolCall(
 object AiTermuxSkillTool {
     const val NAME = "skill"
 
-    /** 模型可调用的技能名。CONFIRM_* 是系统内部确认卡片，不属于模型主动调用的技能。 */
+    /**
+     * 已合并到其它技能的旧别名：仍接受调用并自动归一化，避免旧对话/旧自定义提示失效，
+     * 但不再作为独立技能下发给模型。
+     */
+    private val legacyAliases: Map<String, String> = mapOf(
+        "FILE_GENERATE" to "FILE_WRITE",
+        "GET_CURRENT_SESSION" to "GET_SESSION_INFO"
+    )
+
+    /** 模型可调用的技能名。CONFIRM_* 是系统内部确认卡片，旧别名已合并，均不主动下发。 */
     val callableNames: List<String> = SkillType.entries.map { it.name }
-        .filterNot { it == "CONFIRM_DANGEROUS" || it == "CONFIRM_DUPLICATE" }
+        .filterNot {
+            it == "CONFIRM_DANGEROUS" ||
+                it == "CONFIRM_DUPLICATE" ||
+                legacyAliases.containsKey(it)
+        }
 
     const val DESCRIPTION =
         "调用一个 Termux Agent 技能，执行结果会在下一条 tool 消息中以 [技能结果] 返回。" +
@@ -97,14 +110,15 @@ object AiTermuxSkillTool {
             error = "skill 工具的 arguments 不是合法的 JSON 对象"
         )
         val nameValue = argsObj.get("name")
-        val skillType = if (nameValue != null && nameValue.isJsonPrimitive) {
+        val rawSkillType = if (nameValue != null && nameValue.isJsonPrimitive) {
             nameValue.asString.trim().uppercase()
         } else ""
-        if (skillType.isEmpty()) {
+        if (rawSkillType.isEmpty()) {
             return SkillToolCall(toolCallId = id, error = "skill 调用缺少 name 参数")
         }
+        val skillType = legacyAliases[rawSkillType] ?: rawSkillType
         if (skillType !in callableNames) {
-            return SkillToolCall(toolCallId = id, error = "未知技能「$skillType」（必须取自系统提示的技能清单）")
+            return SkillToolCall(toolCallId = id, error = "未知技能「$rawSkillType」（必须取自系统提示的技能清单）")
         }
         return SkillToolCall(
             toolCallId = id,
