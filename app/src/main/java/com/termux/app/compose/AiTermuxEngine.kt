@@ -286,7 +286,6 @@ object SkillExecutor {
             SkillType.CLOSE_SESSION -> execCloseSession(context, termuxService, params)
             SkillType.CLOSE_ALL_SESSIONS -> execCloseAllSessions(context, termuxService)
             SkillType.EXIT_TERMUX -> execExitTermux(context)
-            SkillType.GET_SESSION_INFO -> execGetSessionInfo(context, termuxService)
             SkillType.RUN_VM_QEMU -> execRunVmQemu(context, params)
             SkillType.CREATE_VM_QEMU -> execCreateVmQemu(context, params)
             SkillType.VM_LIST -> execVmList(context, termuxService, params)
@@ -296,9 +295,9 @@ object SkillExecutor {
             SkillType.CONNECT_REMOTE_CONNECTION -> execConnectRemoteConnection(context, termuxService, params)
             SkillType.FILE_LIST -> execFileList(params)
             SkillType.FILE_READ -> execFileRead(params)
-            SkillType.FILE_WRITE -> execFileWrite(params)
+            SkillType.FILE_WRITE,
+            SkillType.FILE_GENERATE -> execFileWrite(params)
             SkillType.FILE_DELETE -> execFileDelete(params)
-            SkillType.FILE_GENERATE -> execFileGenerate(params)
             SkillType.FILE_MODIFY -> execFileModify(params)
             SkillType.RUN_COMMAND,
             SkillType.CAPTURE_OUTPUT -> execRunCommand(context, termuxService, params)
@@ -310,12 +309,13 @@ object SkillExecutor {
             SkillType.COMPILE_CODE -> execCompileCode(context, termuxService, params)
             SkillType.SUB_AGENT -> execSubAgent(context, termuxService, params)
             SkillType.SEARCH_AGENT -> execSearchAgent(context, termuxService, params)
-            SkillType.WEB_SEARCH -> execWebSearch(context, termuxService, params)
+            SkillType.WEB_SEARCH -> execWebSearch(context, params)
             SkillType.CONFIRM_DANGEROUS -> SkillExecutionResult(false, "危险操作需在 UI 中确认后执行")
             SkillType.CONFIRM_DUPLICATE -> SkillExecutionResult(false, "重复操作确认需在 UI 中处理")
             SkillType.SCHEDULE_TASK -> execScheduleTask(context, params)
             SkillType.GET_DEVICE_STATUS -> execGetDeviceStatus(context, termuxService, params)
-            SkillType.GET_CURRENT_SESSION -> execGetCurrentSession(context, termuxService)
+            SkillType.GET_CURRENT_SESSION,
+            SkillType.GET_SESSION_INFO -> execGetSessionInfo(context, termuxService)
             SkillType.TASK_ADD -> execTaskAdd(context, params)
             SkillType.TASK_UPDATE -> execTaskUpdate(context, params)
             SkillType.TASK_DELETE -> execTaskDelete(context, params)
@@ -493,7 +493,7 @@ object SkillExecutor {
                     SkillCardData(
                         skillType = SkillType.NEW_SESSION,
                         title = if (unlimited) "已新建并激活终端会话" else "已新建终端会话",
-                        description = "会话名称: $displayName" + if (unlimited) "" else "（点击卡片以初始化终端）",
+                        description = "会话名称: $displayName" + if (unlimited) "" else "（点击卡片打开终端）",
                         status = SkillStatus.COMPLETED,
                         sessionId = handle,
                         sessionName = displayName
@@ -602,18 +602,37 @@ object SkillExecutor {
         if (termuxService == null) return@withContext SkillExecutionResult(false, "Termux 服务未连接")
         return@withContext try {
             val sessions = termuxService.getTermuxSessions()
-            val info = sessions.joinToString("\n") {
-                val ts = it.getTerminalSession()
-                "- ${ts.mSessionName ?: "Terminal"} [handle=${ts.mHandle}] 运行中=${ts.isRunning}"
+            val activity = context as? Activity
+            val currentHandle = activity?.intent?.getLongExtra("sessionHandle", -1L) ?: -1L
+            val currentSession = sessions.find {
+                it.getTerminalSession().mHandle.toString() == currentHandle.toString()
             }
-            val desc = if (sessions.isEmpty()) "当前无运行会话" else "共 ${sessions.size} 个会话"
-            SkillExecutionResult(true, info.ifBlank { "无会话" },
+            val allInfo = sessions.joinToString("\n") {
+                val ts = it.getTerminalSession()
+                val marker = if (ts.mHandle.toString() == currentHandle.toString()) " ◀ 当前" else ""
+                "- ${ts.mSessionName ?: "Terminal"} [handle=${ts.mHandle}] 运行中=${ts.isRunning}$marker"
+            }
+            val output = if (sessions.isEmpty()) {
+                "当前无运行会话"
+            } else {
+                val currentLine = currentSession?.getTerminalSession()?.let { ts ->
+                    "当前活跃会话：${ts.mSessionName ?: "Terminal"} [handle=${ts.mHandle}]\n\n"
+                }.orEmpty()
+                "${currentLine}全部会话：\n$allInfo"
+            }
+            val desc = when {
+                sessions.isEmpty() -> "当前无运行会话"
+                currentSession != null -> (currentSession.getTerminalSession().mSessionName ?: "Terminal") + " · 共 ${sessions.size} 个会话"
+                else -> "共 ${sessions.size} 个会话"
+            }
+            SkillExecutionResult(true, output,
                 SkillCardData(
                     skillType = SkillType.GET_SESSION_INFO,
                     title = "会话信息",
                     description = desc,
                     status = SkillStatus.COMPLETED,
-                    output = info.ifBlank { "当前没有运行中的会话" }
+                    output = output,
+                    sessionId = currentHandle.toString().takeIf { it != "-1" }
                 )
             )
         } catch (e: Exception) {
@@ -855,11 +874,11 @@ object SkillExecutor {
             intent.putExtra("port", port)
             if (password.isNotBlank()) intent.putExtra("password", password)
             context.startActivity(intent)
-            SkillExecutionResult(true, "已生成 VNC 连接卡片",
+            SkillExecutionResult(true, "已打开 VNC 连接页",
                 SkillCardData(
                     skillType = SkillType.CONNECT_VNC,
                     title = "VNC 连接",
-                    description = "地址: $address（点击卡片以连接）",
+                    description = "地址: $address（点击卡片可再次打开）",
                     status = SkillStatus.COMPLETED,
                     connectionAddress = address
                 )
@@ -885,9 +904,9 @@ object SkillExecutor {
             val sshCmd = buildString {
                 append("ssh ")
                 if (port != 22) append("-p $port ")
-                append("$username@$host")
+                append(shellQuote("$username@$host"))
                 if (password.isNotBlank()) {
-                    insert(0, "sshpass -p '${password.replace("'", "'\\''")}' ")
+                    insert(0, "sshpass -p ${shellQuote(password)} ")
                 }
             }
             val session = termuxService.createTermuxSession(
@@ -907,7 +926,7 @@ object SkillExecutor {
                     SkillCardData(
                         skillType = SkillType.CONNECT_SSH,
                         title = "SSH 连接",
-                        description = "$username@$host:$port" + if (unlimited) "" else "（点击卡片以连接）",
+                        description = "$username@$host:$port" + if (unlimited) "" else "（点击卡片打开终端会话）",
                         status = SkillStatus.COMPLETED,
                         sessionId = handle,
                         sessionName = ts.mSessionName ?: "SSH-$host",
@@ -999,11 +1018,11 @@ object SkillExecutor {
                 val sshCmd = buildString {
                     append("ssh ")
                     if (ssh.port != 22) append("-p ${ssh.port} ")
-                    append("${ssh.username}@${ssh.host}")
+                    append(shellQuote("${ssh.username}@${ssh.host}"))
                     if (ssh.privateKeyPath.isNotBlank()) {
-                        insert(0, "ssh -i '${ssh.privateKeyPath}' ")
+                        insert(0, "ssh -i ${shellQuote(ssh.privateKeyPath)} ")
                     } else if (ssh.password.isNotBlank()) {
-                        insert(0, "sshpass -p '${ssh.password.replace("'", "'\\''")}' ")
+                        insert(0, "sshpass -p ${shellQuote(ssh.password)} ")
                     }
                 }
                 val session = termuxService.createTermuxSession(
@@ -1012,11 +1031,11 @@ object SkillExecutor {
                 if (session != null) {
                     val ts = session.getTerminalSession()
                     val handle = ts.mHandle.toString()
-                    SkillExecutionResult(true, "已生成 SSH 连接卡片",
+                    SkillExecutionResult(true, "已创建 SSH 连接会话",
                         SkillCardData(
                             skillType = SkillType.CONNECT_REMOTE_CONNECTION,
                             title = "SSH 连接: ${ssh.name}",
-                            description = "${ssh.username}@${ssh.host}:${ssh.port}（点击卡片以连接）",
+                            description = "${ssh.username}@${ssh.host}:${ssh.port}（点击卡片打开终端会话）",
                             status = SkillStatus.COMPLETED,
                             sessionId = handle,
                             sessionName = ts.mSessionName ?: "SSH-${ssh.name}",
@@ -1033,7 +1052,7 @@ object SkillExecutor {
                     SkillCardData(
                         skillType = SkillType.CONNECT_REMOTE_CONNECTION,
                         title = "VNC 连接: ${vnc.name}",
-                        description = "${vnc.host}:${vnc.port}（点击卡片以连接）",
+                        description = "${vnc.host}:${vnc.port}（点击卡片打开 VNC 连接）",
                         status = SkillStatus.COMPLETED,
                         connectionAddress = "${vnc.host}:${vnc.port}"
                     )
@@ -1044,6 +1063,9 @@ object SkillExecutor {
     }
 
     // ---- 文件操作 ----
+
+    /** POSIX shell 单引号转义，防止搜索词/路径中的引号或元字符破坏命令结构。 */
+    private fun shellQuote(value: String): String = "'" + value.replace("'", "'\"'\"'") + "'"
 
     private fun resolvePath(raw: String?): String {
         if (raw.isNullOrBlank()) return HOME_DIR
@@ -1298,12 +1320,17 @@ object SkillExecutor {
         } catch (_: Exception) { emptyList() }
         if (pkgs.isEmpty()) return SkillExecutionResult(false, "未指定安装包")
         val useContainer = if (params.has("useContainer")) params.get("useContainer").asBoolean else false
+        val quotedPkgs = pkgs.joinToString(" ") { shellQuote(it) }
+        val installCmd = "apt-get update && apt-get install -y $quotedPkgs"
         val command = if (useContainer) {
             val runInContainer = "$HOME_DIR/run_in_container.sh"
-            "apt-get update && apt-get install -y ${pkgs.joinToString(" ")}"
-                .let { if (File(runInContainer).exists()) "bash $runInContainer \"$it\"" else "pkg install -y ${pkgs.joinToString(" ")}" }
+            if (File(runInContainer).exists()) {
+                "bash ${shellQuote(runInContainer)} ${shellQuote(installCmd)}"
+            } else {
+                "pkg install -y $quotedPkgs"
+            }
         } else {
-            "pkg update && pkg install -y ${pkgs.joinToString(" ")}"
+            "pkg update && pkg install -y $quotedPkgs"
         }
         val wrappedParams = JsonObject().apply {
             addProperty("command", command)
@@ -1323,35 +1350,12 @@ object SkillExecutor {
             (0 until arr.size()).map { arr[it].asString }
         } catch (_: Exception) { emptyList() }
         if (pkgs.isEmpty()) return SkillExecutionResult(false, "未指定卸载包")
-        val command = "pkg remove -y ${pkgs.joinToString(" ")}"
+        val command = "pkg remove -y ${pkgs.joinToString(" ") { shellQuote(it) }}"
         val wrappedParams = JsonObject().apply {
             addProperty("command", command)
             addProperty("sessionName", "卸载-${pkgs.first()}")
         }
         return execRunCommand(context, termuxService, wrappedParams)
-    }
-
-    private suspend fun execFileGenerate(params: JsonObject): SkillExecutionResult {
-        val pathParam = if (params.has("path")) params.get("path").asString else ""
-        if (pathParam.isBlank()) return SkillExecutionResult(false, "未指定文件路径")
-        val content = if (params.has("content")) params.get("content").asString else ""
-        val path = resolvePath(pathParam)
-        return try {
-            val file = File(path)
-            file.parentFile?.mkdirs()
-            file.writeText(content)
-            SkillExecutionResult(true, "已生成文件",
-                SkillCardData(
-                    skillType = SkillType.FILE_GENERATE,
-                    title = "生成文件",
-                    description = "$path (${content.length} 字符)",
-                    status = SkillStatus.COMPLETED,
-                    filePath = path
-                )
-            )
-        } catch (e: Exception) {
-            SkillExecutionResult(false, "生成文件出错: ${e.message}")
-        }
     }
 
     private suspend fun execFileModify(params: JsonObject): SkillExecutionResult {
@@ -1428,7 +1432,7 @@ object SkillExecutor {
         val file = File(resolvedPath)
         if (!file.exists()) return@withContext SkillExecutionResult(false, "APK 文件不存在: $resolvedPath")
 
-        val command = "su -c pm install -r \"$resolvedPath\""
+        val command = "su -c ${shellQuote("pm install -r ${shellQuote(resolvedPath)}")}"
         val wrappedParams = JsonObject().apply {
             addProperty("command", command)
             addProperty("description", "安装 APK (ROOT)")
@@ -1446,7 +1450,7 @@ object SkillExecutor {
         val packageName = if (params.has("packageName")) params.get("packageName").asString else ""
         if (packageName.isBlank()) return@withContext SkillExecutionResult(false, "未指定应用包名")
 
-        val command = "su -c pm uninstall \"$packageName\""
+        val command = "su -c ${shellQuote("pm uninstall ${shellQuote(packageName)}")}"
         val wrappedParams = JsonObject().apply {
             addProperty("command", command)
             addProperty("description", "卸载应用 (ROOT)")
@@ -1472,12 +1476,14 @@ object SkillExecutor {
         }
         val result = execRunCommand(context, termuxService, wrappedParams)
 
-        // 分析编译结果
+        // 分析编译结果：优先看真实退出码，其次才用输出关键字兜底
         val rawOutput = result.skillCard?.output ?: ""
-        val isSuccess = result.success && !rawOutput.contains("error", ignoreCase = true)
-        val hasErrors = rawOutput.contains("error:", ignoreCase = true) ||
+        val exitCode = Regex("""exit=(-?\d+)""").find(result.message)?.groupValues?.get(1)?.toIntOrNull()
+        val outputLooksError = rawOutput.contains("error:", ignoreCase = true) ||
                 rawOutput.contains("Error:", ignoreCase = true) ||
                 rawOutput.contains("FAILED", ignoreCase = true)
+        val hasErrors = if (exitCode != null) exitCode != 0 else outputLooksError
+        val isSuccess = result.success && !hasErrors
 
         val compileStatus = buildString {
             appendLine("=== 编译结果 ===")
@@ -1570,7 +1576,7 @@ object SkillExecutor {
             // 自动执行模式：直接执行指定命令，返回结果
             val script = buildString {
                 appendLine("echo '=== 子 Agent 任务开始 ==='")
-                appendLine("echo \"任务: $task\"")
+                appendLine("echo ${shellQuote("任务: $task")}")
                 appendLine("echo '--- 任务说明 ---'")
                 appendLine("cat << 'SUBAGENTEOF'")
                 appendLine(fullInstructions)
@@ -1578,7 +1584,7 @@ object SkillExecutor {
                 appendLine("echo '--- 开始执行 ---'")
                 appendLine(commandsParam)
                 appendLine("echo '--- 执行结束 ---'")
-                appendLine("echo \"子 Agent 任务 [$task] 已完成\"")
+                appendLine("echo ${shellQuote("子 Agent 任务 [$task] 已完成")}")
             }
 
             val wrappedParams = JsonObject().apply {
@@ -1617,7 +1623,7 @@ object SkillExecutor {
                 appendLine(fullInstructions)
                 appendLine("SUBAGENTEOF")
                 appendLine("echo '=== 子 Agent 任务已创建 ==='")
-                appendLine("echo \"任务: $task\"")
+                appendLine("echo ${shellQuote("任务: $task")}")
                 appendLine("echo \"指令已写入 /tmp/sub_agent_task.md\"")
                 appendLine("echo '请在终端中完成任务后回复主 AI。'")
             }
@@ -1655,19 +1661,21 @@ object SkillExecutor {
         val fileType = if (params.has("fileType")) params.get("fileType").asString else ""
         val resolvedPath = resolvePath(searchPath)
 
+        val qPath = shellQuote(resolvedPath)
+        val qQuery = shellQuote(query)
         val command = when (searchType) {
             "name" -> {
                 val namePattern = if (query.isBlank()) "*" else "*${query}*"
-                "find '$resolvedPath' -maxdepth 5 -name '$namePattern' -type f 2>/dev/null | head -200"
+                "find $qPath -maxdepth 5 -name ${shellQuote(namePattern)} -type f 2>/dev/null | head -200"
             }
             "content" -> {
-                val typeFilter = if (fileType.isNotBlank()) "-name '*.$fileType'" else "-type f"
-                "find '$resolvedPath' -maxdepth 5 $typeFilter -exec grep -l '$query' {} \\; 2>/dev/null | head -200"
+                val typeFilter = if (fileType.isNotBlank()) "-name ${shellQuote("*.$fileType")}" else "-type f"
+                "find $qPath -maxdepth 5 $typeFilter -exec grep -l -F -- $qQuery {} \\; 2>/dev/null | head -200"
             }
             "type" -> {
-                "find '$resolvedPath' -maxdepth 5 -name '*.$fileType' -type f 2>/dev/null | head -200"
+                "find $qPath -maxdepth 5 -name ${shellQuote("*.$fileType")} -type f 2>/dev/null | head -200"
             }
-            else -> "find '$resolvedPath' -maxdepth 5 -name '*${query}*' -type f 2>/dev/null | head -200"
+            else -> "find $qPath -maxdepth 5 -name ${shellQuote("*${query}*")} -type f 2>/dev/null | head -200"
         }
 
         val description = when (searchType) {
@@ -1729,37 +1737,99 @@ object SkillExecutor {
 
     private suspend fun execWebSearch(
         context: Context,
-        termuxService: TermuxService?,
         params: JsonObject
     ): SkillExecutionResult = withContext(Dispatchers.IO) {
-        if (termuxService == null) return@withContext SkillExecutionResult(false, "Termux 服务未连接")
-        val query = if (params.has("query")) params.get("query").asString else ""
-        val mode = if (params.has("mode")) params.get("mode").asString else "search"
-        if (query.isBlank()) return@withContext SkillExecutionResult(false, "未指定搜索关键词或 URL")
-        val maxResults = if (params.has("maxResults")) params.get("maxResults").asInt else 5
+        fun stringParam(key: String): String =
+            params.get(key)?.takeIf { it.isJsonPrimitive }?.asString?.trim().orEmpty()
 
-        val command = when (mode) {
-            "fetch" -> {
-                "curl -sL --max-time 30 '$query' 2>/dev/null | head -500"
-            }
-            else -> {
-                val encodedQuery = java.net.URLEncoder.encode(query, "UTF-8")
-                "curl -sL --max-time 15 \"https://api.duckduckgo.com/?q=$encodedQuery&format=json&no_html=1&skip_disambig=1\" 2>/dev/null | python3 -c \"" +
-                        "import sys,json;" +
-                        "d=json.load(sys.stdin);" +
-                        "print(d.get('AbstractText','') or d.get('Heading','No results'));" +
-                        "for t in d.get('RelatedTopics',[])[:$maxResults]:" +
-                        " print(t.get('Text','') if isinstance(t,dict) else t)" +
-                        "\" 2>/dev/null || echo '搜索失败，请检查网络连接'"
-            }
+        fun webFailure(title: String, message: String): SkillExecutionResult {
+            val card = SkillCardData(
+                skillType = SkillType.WEB_SEARCH,
+                title = title,
+                description = message,
+                status = SkillStatus.FAILED,
+                output = message
+            )
+            return SkillExecutionResult(false, message, card)
         }
 
-        val description = if (mode == "fetch") "抓取网页: $query" else "搜索: $query"
-        val wrappedParams = JsonObject().apply {
-            addProperty("command", command)
-            addProperty("description", description)
+        val query = stringParam("query")
+        val urlParam = stringParam("url")
+        val modeRaw = stringParam("mode").lowercase()
+        if (query.isBlank() && urlParam.isBlank()) {
+            return@withContext webFailure("联网失败", "未指定搜索关键词或 URL")
         }
-        execRunCommand(context, termuxService, wrappedParams)
+
+        val target = urlParam.ifBlank { query }
+        val mode = when (modeRaw) {
+            "fetch", "url", "open" -> "fetch"
+            "search" -> "search"
+            else -> if (target.startsWith("http://") || target.startsWith("https://")) "fetch" else "search"
+        }
+
+        if (mode == "fetch") {
+            val maxChars = runCatching { params.get("maxChars")?.asInt }.getOrNull()
+                ?: AiTermuxWeb.DEFAULT_FETCH_CHARS
+            try {
+                val page = AiTermuxWeb.fetch(target, maxChars)
+                val output = buildString {
+                    appendLine("=== 网页抓取 ===")
+                    appendLine("URL: ${page.url}")
+                    appendLine("标题: ${page.title}")
+                    appendLine()
+                    appendLine(page.text)
+                }.trimEnd()
+                SkillExecutionResult(
+                    success = true,
+                    message = "已抓取网页：${page.title}",
+                    skillCard = SkillCardData(
+                        skillType = SkillType.WEB_SEARCH,
+                        title = "抓取网页",
+                        description = "${page.title} · ${page.url}",
+                        status = SkillStatus.COMPLETED,
+                        output = output
+                    )
+                )
+            } catch (e: Exception) {
+                webFailure("抓取网页失败", "抓取网页失败：${e.message ?: e.javaClass.simpleName}")
+            }
+        } else {
+            val searchQuery = query.ifBlank { urlParam }
+            val maxResults = (runCatching { params.get("maxResults")?.asInt }.getOrNull() ?: 5)
+                .coerceIn(1, 10)
+            try {
+                val results = AiTermuxWeb.search(searchQuery, maxResults)
+                val output = buildString {
+                    appendLine("=== 网络搜索 ===")
+                    appendLine("关键词: $searchQuery")
+                    appendLine("结果数量: ${results.size}")
+                    appendLine()
+                    if (results.isEmpty()) {
+                        appendLine("未找到相关结果。请尝试更换关键词或直接给出 URL 用 mode=fetch 抓取。")
+                    } else {
+                        results.forEachIndexed { index, item ->
+                            appendLine("${index + 1}. ${item.title}")
+                            if (item.url.isNotBlank()) appendLine("   URL: ${item.url}")
+                            if (item.snippet.isNotBlank()) appendLine("   摘要: ${item.snippet}")
+                            appendLine()
+                        }
+                    }
+                }.trimEnd()
+                SkillExecutionResult(
+                    success = true,
+                    message = if (results.isEmpty()) "未找到相关结果" else "找到 ${results.size} 条网络结果",
+                    skillCard = SkillCardData(
+                        skillType = SkillType.WEB_SEARCH,
+                        title = "网络搜索: ${searchQuery.replace(Regex("\\s+"), " ").take(60)}",
+                        description = "${results.size} 条结果",
+                        status = SkillStatus.COMPLETED,
+                        output = output
+                    )
+                )
+            } catch (e: Exception) {
+                webFailure("联网搜索失败", "联网搜索失败：${e.message ?: e.javaClass.simpleName}")
+            }
+        }
     }
 
     private fun humanSize(bytes: Long): String {
@@ -1782,9 +1852,9 @@ object SkillExecutor {
             SkillType.APP_INSTALL,
             SkillType.APP_UNINSTALL,
             SkillType.PACKAGE_UNINSTALL,
+            SkillType.CONNECT_SSH,
             SkillType.SUB_AGENT,
             SkillType.SEARCH_AGENT,
-            SkillType.WEB_SEARCH,
             SkillType.CONNECT_REMOTE_CONNECTION -> {
                 card.sessionId?.let { handle ->
                     try {
@@ -1922,17 +1992,29 @@ object SkillExecutor {
     private suspend fun execScheduleTask(context: Context, params: JsonObject): SkillExecutionResult =
         withContext(Dispatchers.IO) {
             val task = if (params.has("task")) params.get("task").asString else ""
-            val delayMinutes = if (params.has("delayMinutes")) params.get("delayMinutes").asLong else 0
-            val repeat = if (params.has("repeat")) params.get("repeat").asString else "once"
-            val command = if (params.has("command")) params.get("command").asString else null
+            val delayMinutes = (runCatching { params.get("delayMinutes")?.asLong }.getOrNull() ?: 0L)
+                .coerceAtLeast(0L)
+            val repeatRaw = if (params.has("repeat")) params.get("repeat").asString.lowercase() else "once"
+            val repeat = if (repeatRaw in setOf("once", "hourly", "daily")) repeatRaw else "once"
+            val command = if (params.has("command") && !params.get("command").isJsonNull) {
+                params.get("command").asString.takeIf { it.isNotBlank() }
+            } else null
 
             if (task.isBlank()) {
                 return@withContext SkillExecutionResult(false, "定时任务缺少 task 参数")
             }
 
             val prefs: SharedPreferences = context.getSharedPreferences("ai_scheduled_tasks", Context.MODE_PRIVATE)
-            val taskId = System.currentTimeMillis().toString()
-            val taskJson = """{"id":"$taskId","task":"$task","delayMinutes":$delayMinutes,"repeat":"$repeat","command":${if (command != null) "\"$command\"" else "null"},"createdAt":${System.currentTimeMillis()}}"""
+            val now = System.currentTimeMillis()
+            val taskId = now.toString()
+            val taskJson = JsonObject().apply {
+                addProperty("id", taskId)
+                addProperty("task", task)
+                addProperty("delayMinutes", delayMinutes)
+                addProperty("repeat", repeat)
+                addProperty("command", command)
+                addProperty("createdAt", now)
+            }.toString()
 
             prefs.edit().putString("task_$taskId", taskJson).apply()
 
@@ -1953,45 +2035,6 @@ object SkillExecutor {
                 )
             )
         }
-
-    private suspend fun execGetCurrentSession(
-        context: Context,
-        termuxService: TermuxService?
-    ): SkillExecutionResult = withContext(Dispatchers.Main.immediate) {
-        if (termuxService == null) return@withContext SkillExecutionResult(false, "Termux 服务未连接")
-        return@withContext try {
-            val sessions = termuxService.getTermuxSessions()
-            val activity = context as? Activity
-            val currentHandle = activity?.intent?.getLongExtra("sessionHandle", -1L) ?: -1L
-            val currentSession = sessions.find {
-                it.getTerminalSession().mHandle.toString() == currentHandle.toString()
-            }
-            val currentInfo = if (currentSession != null) {
-                val ts = currentSession.getTerminalSession()
-                "- ${ts.mSessionName ?: "Terminal"} [handle=${ts.mHandle}] 运行中=${ts.isRunning} (当前活跃)"
-            } else {
-                "(未在任何特定会话中)"
-            }
-            val allInfo = sessions.joinToString("\n") {
-                val ts = it.getTerminalSession()
-                val marker = if (ts.mHandle.toString() == currentHandle.toString()) " ◀ 当前" else ""
-                "- ${ts.mSessionName ?: "Terminal"} [handle=${ts.mHandle}] 运行中=${ts.isRunning}$marker"
-            }
-            val output = if (sessions.isEmpty()) "当前无运行会话" else "当前活跃会话：\n$currentInfo\n\n全部会话：\n$allInfo"
-            SkillExecutionResult(true, output,
-                SkillCardData(
-                    skillType = SkillType.GET_CURRENT_SESSION,
-                    title = "当前会话",
-                    description = if (currentSession != null) currentSession.getTerminalSession().mSessionName ?: "Terminal" else "无活跃会话",
-                    status = SkillStatus.COMPLETED,
-                    output = output,
-                    sessionId = currentHandle.toString().takeIf { it != "-1" }
-                )
-            )
-        } catch (e: Exception) {
-            SkillExecutionResult(false, "获取当前会话失败: ${e.message}")
-        }
-    }
 
     private suspend fun execClipboardRead(context: Context): SkillExecutionResult = withContext(Dispatchers.IO) {
         return@withContext try {

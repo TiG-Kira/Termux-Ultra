@@ -4797,7 +4797,7 @@ private fun SkillCard(msgId: String, card: SkillCardData, errorMsg: String?, vm:
         SkillType.RUN_VM_QEMU, SkillType.CREATE_VM_QEMU,
         SkillType.VM_LIST, SkillType.CUSTOM_COMMAND, SkillType.EXIT_TERMUX,
         SkillType.APP_INSTALL, SkillType.APP_UNINSTALL,
-        SkillType.PACKAGE_UNINSTALL, SkillType.WEB_SEARCH
+        SkillType.PACKAGE_UNINSTALL
     )
 
     Column(

@@ -47,6 +47,8 @@ object AiTermuxSkillTool {
      * 但不再作为独立技能下发给模型。
      */
     private val legacyAliases: Map<String, String> = mapOf(
+        "FILE_GENERATE" to "FILE_WRITE",
+        "GET_CURRENT_SESSION" to "GET_SESSION_INFO",
         "CAPTURE_OUTPUT" to "RUN_COMMAND"
     )
 

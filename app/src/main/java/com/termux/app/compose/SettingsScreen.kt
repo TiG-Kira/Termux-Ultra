@@ -138,7 +138,7 @@ fun SettingsScreen(
     // ---------- Reset Runtime Env state ----------
     var showResetEnvConfirm by remember { mutableStateOf(false) }
 
-    // Whitelistable skills definition：与 SkillType.requiresClick() 中可白名单化的类型保持一致
+    // Whitelistable skills definition：旧版 requiresClick 白名单兼容项（当前技能均立即执行）
     val whitelistSkillLabels = remember {
         listOf(
             SkillType.RUN_COMMAND to context.getString(R.string.capture_output_desc),

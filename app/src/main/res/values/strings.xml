@@ -1380,7 +1380,7 @@
     <string name="terms_withdraw_confirm_body">After you withdraw consent, Termux Ultra will stop being used and all app data will be cleared, including all settings in the app and all files in the runtime environment.\n\nThis action cannot be undone. Please proceed with caution.</string>
     <string name="terms_withdraw_confirm_ok">Confirm withdrawal</string>
     <string name="terms_withdraw_confirm_cancel">Cancel</string>
-    <string name="agent_permissions_examples">GET_CURRENT_SESSION, CLIPBOARD_READ, CLIPBOARD_WRITE, FILE_READ, FILE_WRITE, FILE_DELETE, etc.</string>
+    <string name="agent_permissions_examples">GET_SESSION_INFO, WEB_SEARCH, CLIPBOARD_READ, CLIPBOARD_WRITE, FILE_READ, FILE_WRITE, FILE_DELETE, etc.</string>
     <string name="fallback_desc">Fall back to the online model if the local model fails or stops responding. Uses an OpenAI-compatible API.</string>
 
     <string name="custom_prompt_pick_md">Choose a .md file as the custom system prompt. It will fully replace the default prompt.</string>

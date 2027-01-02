@@ -39,6 +39,9 @@ class AiTermuxSkillToolTest {
         assertFalse(enumNames.contains("CONFIRM_DUPLICATE"))
         assertFalse(enumNames.contains("CAPTURE_OUTPUT"))
         assertTrue(enumNames.contains("RUN_COMMAND"))
+        // 已合并的旧别名不再下发给模型
+        assertFalse(enumNames.contains("FILE_GENERATE"))
+        assertFalse(enumNames.contains("GET_CURRENT_SESSION"))
     }
 
     @Test
@@ -54,12 +57,38 @@ class AiTermuxSkillToolTest {
     }
 
     @Test
+    fun parse_legacyAliases_areNormalized() {
+        val generate = AiTermuxSkillTool.parse(
+            call("skill", """{"name":"FILE_GENERATE","arguments":{"path":"~/a.txt","content":"hi"}}""")
+        )
+        assertTrue(generate.isValid)
+        assertEquals("FILE_WRITE", generate.skillType)
+        val write = AiTermuxSkillTool.parse(
+            call("skill", """{"name":"FILE_WRITE","arguments":{"path":"~/a.txt","content":"hi"}}""")
+        )
+        assertEquals(write.dedupeKey, generate.dedupeKey)
+
+        val current = AiTermuxSkillTool.parse(call("skill", """{"name":"GET_CURRENT_SESSION","arguments":{}}"""))
+        assertTrue(current.isValid)
+        assertEquals("GET_SESSION_INFO", current.skillType)
+    }
+
+    @Test
     fun systemPrompt_hasUnifiedRunCommandAndLegacyNote() {
         val prompt = DEFAULT_SYSTEM_PROMPT
         assertTrue(prompt.contains("RUN_COMMAND"))
         assertTrue(prompt.contains("CAPTURE_OUTPUT"))
         assertFalse(prompt.contains("**CAPTURE_OUTPUT"))
         assertFalse(prompt.contains("能用它就别用 RUN_COMMAND"))
+    }
+
+    @Test
+    fun defaultSystemPrompt_describesImmediateExecutionAndWebSearch() {
+        assertTrue(DEFAULT_SYSTEM_PROMPT.contains("WEB_SEARCH"))
+        assertTrue(DEFAULT_SYSTEM_PROMPT.contains("立即执行"))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("类别 A"))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("FILE_GENERATE ["))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("GET_CURRENT_SESSION ["))
     }
 
     @Test

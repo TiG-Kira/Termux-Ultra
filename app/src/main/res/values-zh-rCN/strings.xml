@@ -1206,7 +1206,7 @@
     <string name="terms_withdraw_confirm_body">撤回同意后，Termux Ultra 将停止继续使用，并清除应用的所有数据，包括应用内的所有设置以及运行环境内的全部文件。\n\n此操作不可恢复，请谨慎操作。</string>
     <string name="terms_withdraw_confirm_ok">确认撤回</string>
     <string name="terms_withdraw_confirm_cancel">取消</string>
-    <string name="agent_permissions_examples">GET_CURRENT_SESSION、CLIPBOARD_READ、CLIPBOARD_WRITE、FILE_READ、FILE_WRITE、FILE_DELETE 等</string>
+    <string name="agent_permissions_examples">GET_SESSION_INFO、WEB_SEARCH、CLIPBOARD_READ、CLIPBOARD_WRITE、FILE_READ、FILE_WRITE、FILE_DELETE 等</string>
     <string name="fallback_desc">本地模型失败或无响应时，自动切换至备用在线模型。接口与 OpenAI 兼容。</string>
 
     <string name="custom_prompt_pick_md">选择 .md 文件作为自定义系统提示词，将完全替代默认内容。</string>
