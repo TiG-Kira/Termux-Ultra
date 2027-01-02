@@ -141,8 +141,8 @@ enum class SkillType {
     FILE_LIST,            // 列出目录
     FILE_GENERATE,        // 生成新文件
     FILE_MODIFY,          // 修改文件内容
-    RUN_COMMAND,          // 执行任意命令（在终端会话中执行，无法获取输出）
-    CAPTURE_OUTPUT,       // 执行命令并捕获输出（AI 可读取真实结果）
+    RUN_COMMAND,          // 执行命令并捕获输出（立即执行，AI 可读取真实结果）
+    CAPTURE_OUTPUT,       // 兼容别名：等同 RUN_COMMAND（不再下发给模型）
     PACKAGE_INSTALL,      // 安装软件包
     PACKAGE_UNINSTALL,   // 卸载软件包
     APP_INSTALL,          // 安装 APK 应用
@@ -181,7 +181,6 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
     unlimitedMode -> false
     else -> when (this) {
         SkillType.NEW_SESSION,
-        SkillType.RUN_COMMAND,
         SkillType.CUSTOM_COMMAND,
         SkillType.PACKAGE_INSTALL,
         SkillType.PACKAGE_UNINSTALL,
@@ -193,6 +192,7 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
         SkillType.CONNECT_REMOTE_CONNECTION,
         SkillType.VM_LIST,
         SkillType.SCHEDULE_TASK -> true
+        SkillType.RUN_COMMAND,
         SkillType.CAPTURE_OUTPUT,
         SkillType.SUB_AGENT,
         SkillType.SEARCH_AGENT,
@@ -203,6 +203,8 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
 
 /** 有真实返回值的技能（AI 可以读取输出结果） */
 fun SkillType.hasOutput(): Boolean = when (this) {
+    SkillType.RUN_COMMAND,
+    SkillType.CAPTURE_OUTPUT,
     SkillType.FILE_LIST,
     SkillType.FILE_READ,
     SkillType.FILE_MODIFY,
@@ -249,7 +251,12 @@ data class SkillCardData(
     val clipboardContent: String? = null,     // 剪贴板内容
     val clipboardWriteContent: String? = null, // 要写入剪贴板的内容
     // 执行状态相关
-    val partialOutput: Boolean = false        // 是否为部分输出（超时未完成）
+    val partialOutput: Boolean = false,       // 是否为部分输出（超时未完成）
+    val exitCode: Int? = null,                // 命令退出码
+    val durationMs: Long? = null,             // 命令执行耗时（毫秒）
+    val timeoutSeconds: Int? = null,          // 命令超时上限（秒）
+    val shellPath: String? = null,            // 执行命令使用的 shell
+    val timedOut: Boolean = false             // 是否因超时被终止
 )
 
 /** 自动执行白名单配置 */
@@ -412,7 +419,7 @@ val DEFAULT_SYSTEM_PROMPT = """
 
 # 三、技能执行模型
 
-- **类别 A（需点击）**：NEW_SESSION、RUN_COMMAND、CUSTOM_COMMAND、PACKAGE_INSTALL、PACKAGE_UNINSTALL、
+- **类别 A（需点击）**：NEW_SESSION、CUSTOM_COMMAND、PACKAGE_INSTALL、PACKAGE_UNINSTALL、
   APP_INSTALL、APP_UNINSTALL、WEB_SEARCH、CONNECT_SSH、CONNECT_VNC、CONNECT_REMOTE_CONNECTION、
   VM_LIST、SCHEDULE_TASK
   仅生成卡片不会执行，系统回传「卡片已生成」。你必须告知用户「点击即可执行」，
@@ -422,11 +429,11 @@ val DEFAULT_SYSTEM_PROMPT = """
   FILE_GENERATE、EXIT_TERMUX、RUN_VM_QEMU、CREATE_VM_QEMU、CLIPBOARD_WRITE、TASK_ADD、TASK_UPDATE、TASK_DELETE
   收到成功回传后告知用户完成，不要重复执行。
 
-- **类别 C（立即执行，回传真实数据）**：FILE_LIST、FILE_READ、FILE_MODIFY、GET_SESSION_INFO、
+- **类别 C（立即执行，回传真实数据）**：RUN_COMMAND、FILE_LIST、FILE_READ、FILE_MODIFY、GET_SESSION_INFO、
   GET_CURRENT_SESSION、ASK_USER、GET_DEVICE_STATUS、CLIPBOARD_READ、LIST_REMOTE_CONNECTIONS、TASK_LIST
   基于真实数据推进，不得编造。
 
-⚡ **白名单**：CAPTURE_OUTPUT、SUB_AGENT、SEARCH_AGENT、COMPILE_CODE 若被用户加入信任白名单则自动执行，
+⚡ **白名单**：RUN_COMMAND、SUB_AGENT、SEARCH_AGENT、COMPILE_CODE 若被用户加入信任白名单则自动执行，
 按类别 C 处理（你会收到真实输出）。你无需关心哪些技能在白名单中。
 
 📋 **任务管理**：每完成一个子步骤立即 TASK_UPDATE 更新状态（pending → in_progress → done），
@@ -450,7 +457,7 @@ val DEFAULT_SYSTEM_PROMPT = """
   但你的警告流程不可省略。
 - **路径沙盒**：文件操作仅限 /data/data/com.termux/ 下，禁止 .. 逃逸，禁止 /etc、/proc、/sys。
 - **命令注入**：用户输入作为命令参数时用单引号包裹并转义；警惕 | ; & && || ` $() 等元字符。
-- **环境不假设**：不假设包已安装、文件存在、进程在运行；需确认时用 CAPTURE_OUTPUT、FILE_LIST、FILE_READ 验证。
+- **环境不假设**：不假设包已安装、文件存在、进程在运行；需确认时用 RUN_COMMAND、FILE_LIST、FILE_READ 验证。
 - **两类失败**：框架失败（格式错、技能不存在、路径越界）→ 修正后重试或放弃；
   业务失败（退出码非 0）→ 读错误信息做决策，这不是技能故障。
 - **空输出**：命令返回空是合法结果，如实说「无输出」，禁止脑补，不要重复执行逼出输出。
@@ -538,12 +545,11 @@ val DEFAULT_SYSTEM_PROMPT = """
 - **FILE_DELETE [B]** 参数 path → 成功/失败（危险：高，不可恢复）
 
 ## 命令与软件包
-- **RUN_COMMAND [A]** 参数 command、sessionId?、sessionName? → 卡片，**你看不到输出**
+- **RUN_COMMAND [C/⚡]** 参数 command、timeout?、description? → 立即在独立 shell 执行并返回真实输出（超时 5~120 秒，默认 30）
+  旧名 `CAPTURE_OUTPUT` 已合并到 `RUN_COMMAND`；点击卡片可查看完整终端执行详情（命令、输出、退出码、耗时、超时限制、Shell）
 - **RUN_COMMAND_SANDBOX** 参数 command、storage_files?（内存储样本路径数组）。
   仅在用户开启并授权沙箱时可用；沙箱内**不能访问 Android 内存储**，
   素材需经 `storage_files` 导入到 `${'$'}HOME/vortex_imports/` 后再处理。
-- **CAPTURE_OUTPUT [A/⚡]** 参数 command、timeout?、description? → 白名单中则返回真实输出，否则生成卡片。
-  **能用它就别用 RUN_COMMAND**
 - **COMPILE_CODE [⚡]** 参数 command、description?、timeout? → 自动执行并返回状态、退出码、错误、完整输出
 - **PACKAGE_INSTALL [A]** 参数 packages（数组）→ 卡片，点击后 pkg 安装
 - **PACKAGE_UNINSTALL [A]** 参数 packages（数组）→ 卡片，点击后卸载（需确认）
@@ -1734,7 +1740,12 @@ object AiTermuxPrefs {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         val skillsRaw = prefs.getString(KEY_AUTO_EXEC_CONFIG, null)
         val skills: Set<String> = if (skillsRaw != null) {
-            try { Gson().fromJson(skillsRaw, Array<String>::class.java).toSet() } catch (_: Throwable) { emptySet() }
+            try {
+                Gson().fromJson(skillsRaw, Array<String>::class.java).toSet().map {
+                    // 旧版白名单里的 CAPTURE_OUTPUT 已合并进 RUN_COMMAND
+                    if (it == "CAPTURE_OUTPUT") "RUN_COMMAND" else it
+                }.toSet()
+            } catch (_: Throwable) { emptySet() }
         } else emptySet()
         val enabled = prefs.getBoolean("ai_auto_exec_enabled", false)
         return AutoExecConfig(autoExecSkills = skills, autoExecEnabled = enabled)

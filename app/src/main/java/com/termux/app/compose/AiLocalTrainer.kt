@@ -59,7 +59,7 @@ internal data class UserRatingProvided(
 
 /** 在线老师出题时可选输出的 skillMock 条目 */
 data class SkillMock(
-    val tool: String,        // 技能名：RUN_COMMAND / FILE_READ / CAPTURE_OUTPUT 等
+    val tool: String,        // 技能名：RUN_COMMAND / FILE_READ 等
     val description: String  // 模拟的技能调用描述，如 "ls /data/data/com.termux/files/home"
 )
 
@@ -608,9 +608,9 @@ object AiLocalTrainer {
 - 必须通过 API 原生 tool_calls 调用唯一的 skill 工具：name 指定技能名，arguments 传入参数对象
 - 旧调用方法（<tool_call> XML、```skill 代码块、正文内联 skillType JSON）已全部废弃，不得再用
 - 禁止编造结果：输出卡片后不能声称已执行
-- 类别A技能（NEW_SESSION、RUN_COMMAND 等）只生成卡片，需用户点击
+- 类别A技能（NEW_SESSION 等）只生成卡片，需用户点击
 - 类别B技能（CLOSE_SESSION、FILE_WRITE 等）立即执行
-- 类别C技能（FILE_READ、CAPTURE_OUTPUT 等）有真实返回值
+- 类别C技能（RUN_COMMAND、FILE_READ 等）有真实返回值
 
 【Agent 绝对禁令】
 1. 禁止编造技能执行结果

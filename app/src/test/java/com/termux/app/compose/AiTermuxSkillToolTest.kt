@@ -37,6 +37,29 @@ class AiTermuxSkillToolTest {
         assertEquals(AiTermuxSkillTool.callableNames, enumNames)
         assertFalse(enumNames.contains("CONFIRM_DANGEROUS"))
         assertFalse(enumNames.contains("CONFIRM_DUPLICATE"))
+        assertFalse(enumNames.contains("CAPTURE_OUTPUT"))
+        assertTrue(enumNames.contains("RUN_COMMAND"))
+    }
+
+    @Test
+    fun parse_legacyCaptureOutputAlias_normalizesToRunCommand() {
+        val parsed = AiTermuxSkillTool.parse(
+            call("skill", """{"name":"CAPTURE_OUTPUT","arguments":{"command":"ls -la","timeout":20}}""")
+        )
+        assertTrue(parsed.isValid)
+        assertNull(parsed.error)
+        assertEquals("RUN_COMMAND", parsed.skillType)
+        assertEquals("ls -la", parsed.params.get("command").asString)
+        assertEquals(20, parsed.params.get("timeout").asInt)
+    }
+
+    @Test
+    fun systemPrompt_hasUnifiedRunCommandAndLegacyNote() {
+        val prompt = DEFAULT_SYSTEM_PROMPT
+        assertTrue(prompt.contains("RUN_COMMAND"))
+        assertTrue(prompt.contains("CAPTURE_OUTPUT"))
+        assertFalse(prompt.contains("**CAPTURE_OUTPUT"))
+        assertFalse(prompt.contains("能用它就别用 RUN_COMMAND"))
     }
 
     @Test

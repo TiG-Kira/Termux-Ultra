@@ -141,7 +141,7 @@ fun SettingsScreen(
     // Whitelistable skills definition：与 SkillType.requiresClick() 中可白名单化的类型保持一致
     val whitelistSkillLabels = remember {
         listOf(
-            SkillType.CAPTURE_OUTPUT to context.getString(R.string.capture_output_desc),
+            SkillType.RUN_COMMAND to context.getString(R.string.capture_output_desc),
             SkillType.SUB_AGENT to context.getString(R.string.whitelist_sub_agent_desc),
             SkillType.SEARCH_AGENT to context.getString(R.string.whitelist_search_agent_desc),
             SkillType.COMPILE_CODE to context.getString(R.string.whitelist_compile_code_desc),

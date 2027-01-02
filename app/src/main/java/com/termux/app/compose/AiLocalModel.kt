@@ -709,7 +709,7 @@ object AiLocalModel {
     }
 
     /**
-     * 解析 Termux 可用的 shell 路径（与 execCaptureOutput 中保持一致）。
+     * 解析 Termux 可用的 shell 路径（与 execRunCommand 中保持一致）。
      */
     private fun resolveTermuxShell(): String? {
         val binDir = TermuxConstants.TERMUX_BIN_PREFIX_DIR_PATH
@@ -726,7 +726,7 @@ object AiLocalModel {
 
     /**
      * 使用 Termux 标准执行管道运行一条命令并返回（stdout+stderr、exitCode）。
-     * 这是项目中 CAPTURE_OUTPUT 技能的同款方式，确保环境变量完整。
+     * 这是项目中 RUN_COMMAND 技能的同款方式，确保环境变量完整。
      */
     private data class ShellResult(
         val success: Boolean,

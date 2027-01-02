@@ -1418,7 +1418,7 @@
     <string name="fallback_off_desc">Off: use only the local model; no fallback on failure</string>
     <string name="fallback_enabled_ready">Enabled: automatically falls back to the backup online model when local inference fails</string>
     <string name="custom_prompt_hint">Enter custom System Prompt content here...</string>
-    <string name="capture_output_desc">CAPTURE_OUTPUT — run a command and capture its output</string>
+    <string name="capture_output_desc">RUN_COMMAND — run a command and capture its output</string>
     <string name="exit_code_session">Exit code: %1$s</string>
     <string name="exit_code_info">Exit code: %1$s</string>
     <string name="exit_code_short">Exit code: %1$s</string>
