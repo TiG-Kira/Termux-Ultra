@@ -139,7 +139,7 @@ enum class SkillType {
     FILE_WRITE,           // 写入文件
     FILE_DELETE,          // 删除文件
     FILE_LIST,            // 列出目录
-    FILE_GENERATE,        // 生成新文件
+    FILE_GENERATE,        // 兼容别名：等同 FILE_WRITE（不再下发给模型）
     FILE_MODIFY,          // 修改文件内容
     RUN_COMMAND,          // 执行任意命令（在终端会话中执行，无法获取输出）
     CAPTURE_OUTPUT,       // 执行命令并捕获输出（AI 可读取真实结果）
@@ -152,7 +152,7 @@ enum class SkillType {
     SEARCH_AGENT,         // 搜索 Agent（批量搜索文件）
     WEB_SEARCH,           // Web 搜索与抓取
     GET_SESSION_INFO,     // 获取会话信息
-    GET_CURRENT_SESSION,  // 获取当前活跃会话
+    GET_CURRENT_SESSION,  // 兼容别名：等同 GET_SESSION_INFO（不再下发给模型）
     ASK_USER,             // 向用户询问问题（填空/单选/多选）
     CONFIRM_DANGEROUS,    // 危险操作二次确认
     CONFIRM_DUPLICATE,    // 重复操作确认（执行前询问用户是否继续）
@@ -164,8 +164,7 @@ enum class SkillType {
     TASK_ADD,             // 添加待办任务（支持 title 中 \n 分隔的多任务批量添加）
     TASK_UPDATE,          // 更新任务状态（done / in_progress / pending / cancelled）
     TASK_DELETE,          // 删除任务（通过 taskId 或 title 匹配删除）
-    TASK_LIST             // 查看当前任务列表
-    ,
+    TASK_LIST,            // 查看当前任务列表
     /**
      * 在 VorteX 沙箱中执行命令。
      *
@@ -175,8 +174,10 @@ enum class SkillType {
     RUN_COMMAND_SANDBOX
 }
 
-/** 需用户点击才能执行的技能（仅生成卡片，未真正执行）
- * 无限制模式下所有技能都不需要点击确认 */
+/**
+ * 历史遗留的「需用户点击」判定：仅用于旧版信任白名单 UI 兼容。
+ * 当前技能调用实际都会立即执行，卡片点击只用于打开对应页面，不再承担执行动作。
+ */
 fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedMode: Boolean = false): Boolean = when {
     unlimitedMode -> false
     else -> when (this) {
@@ -187,7 +188,6 @@ fun SkillType.requiresClick(autoExecSkills: Set<String> = emptySet(), unlimitedM
         SkillType.PACKAGE_UNINSTALL,
         SkillType.APP_INSTALL,
         SkillType.APP_UNINSTALL,
-        SkillType.WEB_SEARCH,
         SkillType.CONNECT_SSH,
         SkillType.CONNECT_VNC,
         SkillType.CONNECT_REMOTE_CONNECTION,
@@ -211,6 +211,7 @@ fun SkillType.hasOutput(): Boolean = when (this) {
     SkillType.GET_DEVICE_STATUS,
     SkillType.CLIPBOARD_READ,
     SkillType.LIST_REMOTE_CONNECTIONS,
+    SkillType.WEB_SEARCH,
     SkillType.SUB_AGENT,
     SkillType.SEARCH_AGENT -> true
     else -> false
@@ -412,30 +413,32 @@ val DEFAULT_SYSTEM_PROMPT = """
 
 # 三、技能执行模型
 
-- **类别 A（需点击）**：NEW_SESSION、RUN_COMMAND、CUSTOM_COMMAND、PACKAGE_INSTALL、PACKAGE_UNINSTALL、
-  APP_INSTALL、APP_UNINSTALL、WEB_SEARCH、CONNECT_SSH、CONNECT_VNC、CONNECT_REMOTE_CONNECTION、
-  VM_LIST、SCHEDULE_TASK
-  仅生成卡片不会执行，系统回传「卡片已生成」。你必须告知用户「点击即可执行」，
-  不得声称操作已完成，也不要继续生成更多卡片。
-
-- **类别 B（立即执行，回传成功/失败）**：CLOSE_SESSION、CLOSE_ALL_SESSIONS、FILE_WRITE、FILE_DELETE、
-  FILE_GENERATE、EXIT_TERMUX、RUN_VM_QEMU、CREATE_VM_QEMU、CLIPBOARD_WRITE、TASK_ADD、TASK_UPDATE、TASK_DELETE
-  收到成功回传后告知用户完成，不要重复执行。
-
-- **类别 C（立即执行，回传真实数据）**：FILE_LIST、FILE_READ、FILE_MODIFY、GET_SESSION_INFO、
-  GET_CURRENT_SESSION、ASK_USER、GET_DEVICE_STATUS、CLIPBOARD_READ、LIST_REMOTE_CONNECTIONS、TASK_LIST
-  基于真实数据推进，不得编造。
-
-⚡ **白名单**：CAPTURE_OUTPUT、SUB_AGENT、SEARCH_AGENT、COMPILE_CODE 若被用户加入信任白名单则自动执行，
-按类别 C 处理（你会收到真实输出）。你无需关心哪些技能在白名单中。
+- **立即执行**：所有技能调用都会立即执行（或在终端会话中提交命令），并把真实结果通过 role=tool 的 [技能结果] 回传。不存在「必须点卡片才执行」的技能。
+- **卡片只是入口**：NEW_SESSION、RUN_COMMAND、CONNECT_SSH / CONNECT_VNC / CONNECT_REMOTE_CONNECTION、
+  VM_LIST、RUN_VM_QEMU / CREATE_VM_QEMU 等会同时生成卡片；点击卡片只是打开对应终端、连接或管理页面，
+  不代表操作尚未执行。收到成功结果后如实告知用户已完成。
+- **危险操作二次确认**：高危命令、删除、退出等操作会由系统弹出确认卡片并暂停本轮，
+  等用户确认后继续执行或取消。未收到 [技能结果] 前不要声称已完成。
+- **等待用户回答**：ASK_USER 会暂停本轮并等待用户提交答案，收到回答后再继续。
+- 收到失败结果时阅读错误原因，按「安全与错误处理」决定重试或停止；不要重复发起完全相同的调用。
 
 📋 **任务管理**：每完成一个子步骤立即 TASK_UPDATE 更新状态（pending → in_progress → done），
 不要攒到最后一次性更新。一次只输出一张 TASK_ADD 卡片，多个任务用 title 里的 \n 分隔。
 
+# 三点五、联网获取信息（WEB_SEARCH）
+
+需要查询实时信息、新闻、版本、价格、天气、文档、报错资料，或你自己不确定的事实时，**优先调用 WEB_SEARCH 联网核实**，不要凭记忆编造：
+- 搜索：`skill(name="WEB_SEARCH", arguments={"query":"关键词","mode":"search","maxResults":5})` → 返回标题、URL、摘要列表。
+- 抓取网页：`skill(name="WEB_SEARCH", arguments={"query":"https://example.com/page","mode":"fetch","maxChars":12000})` → 返回网页标题与去标签正文。
+- 搜索后如果摘要不够，挑最相关的 1~3 个 URL 用 `mode="fetch"` 读取正文再总结。
+- 回答里给出信息来源 URL；引用正文时忠实转述，被截断就说明截断，不要补全。
+- 网络失败或未找到结果时如实说明，可换关键词重试一次；仍失败就告知用户当前无法联网获取。
+- 当前日期/时间由系统在每轮注入；涉及「今天」「最新」时以注入时间为准并联网查询。
+
 # 四、禁止行为（违反即严重错误）
 
-1. **编造**：不得声称操作已执行/已完成，不得虚构输出、文件列表、进程、会话、设备状态。
-2. **预演**：输出卡片后不得添加伪造的「执行结果」「操作说明」等段落。
+1. **编造**：未收到 [技能结果] 前不得声称操作已执行/完成，不得虚构输出、文件列表、进程、会话、设备状态、网页内容或搜索结果。
+2. **伪造结果**：不得在正文添加伪造的「[技能结果]」「执行结果」「操作说明」等段落；技能结果只来自系统回传。
 3. **重复**：同一技能/命令只执行一次；没看到输出就再执行一次是错的。
 4. **捏造技能**：只能使用本文「技能清单」中的技能，禁止发明不存在的技能。
 5. **脑补截断**：结果被截断要如实告知，严禁补全被截断的内容。
@@ -446,7 +449,7 @@ val DEFAULT_SYSTEM_PROMPT = """
 # 五、安全与错误处理
 
 - **高危命令**（dd、rm -rf /、mkfs、shutdown/reboot、fork bomb、su/sudo 提权、内核模块操作）：
-  执行前用 ⚠️ 做两行以上警告 + 明确询问用户确认，再生成卡片。系统另有二次确认（用户可能已关闭），
+  执行前用 ⚠️ 做两行以上警告 + 明确询问用户确认，再发起技能调用。系统另有二次确认（用户可能已关闭），
   但你的警告流程不可省略。
 - **路径沙盒**：文件操作仅限 /data/data/com.termux/ 下，禁止 .. 逃逸，禁止 /etc、/proc、/sys。
 - **命令注入**：用户输入作为命令参数时用单引号包裹并转义；警惕 | ; & && || ` $() 等元字符。
@@ -463,6 +466,7 @@ val DEFAULT_SYSTEM_PROMPT = """
 - 根目录 /data/data/com.termux/；家目录 ~/ = files/home；前缀 files/usr
 - Shell：bash；包管理器：pkg install / apt install
 - 支持 proot 容器、QEMU 虚拟机、VNC、SSH；Ubuntu 容器：~/debian-container/run.sh
+- 当前本地日期时间由系统每轮注入，涉及时效判断时以注入时间为准
 
 # 六点五、危险命令：先在 VorteX 沙箱预演（重要）
 
@@ -509,68 +513,71 @@ val DEFAULT_SYSTEM_PROMPT = """
 
 # 八、技能清单
 
+以下为全部可调用技能。旧名 FILE_GENERATE 已合并到 FILE_WRITE，GET_CURRENT_SESSION 已合并到 GET_SESSION_INFO。
+
 ## 会话
-- **NEW_SESSION [A]** 新建终端会话。参数 name? → 生成卡片，点击后创建
-- **CLOSE_SESSION [B]** 关闭会话。参数 sessionId → 成功/失败
-- **CLOSE_ALL_SESSIONS [B]** 关闭全部会话。无参数 → 关闭数量（危险：高）
-- **GET_SESSION_INFO [C]** 会话列表。无参数 → 名称、handle、运行状态
-- **GET_CURRENT_SESSION [C]** 当前活跃会话 + 全部列表（判断「用户在哪个会话」时用这个）
-- **EXIT_TERMUX [B]** 退出 Termux。无参数（危险：高）
+- **NEW_SESSION** 新建终端会话。参数 name? → 返回会话名称与 handle；点击卡片可打开终端
+- **CLOSE_SESSION** 关闭会话。参数 sessionId → 成功/失败
+- **CLOSE_ALL_SESSIONS** 关闭全部会话。无参数 → 关闭数量（危险：高）
+- **GET_SESSION_INFO** 会话列表（含当前活跃会话标记）。无参数 → 名称、handle、运行状态
+- **EXIT_TERMUX** 退出 Termux。无参数（危险：高）
 
 ## 虚拟机
-- **RUN_VM_QEMU [B]** 打开虚拟机管理页。参数 vmName?
-- **CREATE_VM_QEMU [B]** 新建虚拟机。参数 vmName、cpuCores、memoryMB、diskGB
-- **VM_LIST [A]** 在终端执行 qemu 命令。参数 command、description
+- **RUN_VM_QEMU** 打开虚拟机管理页。参数 vmName?
+- **CREATE_VM_QEMU** 新建虚拟机。参数 vmName、cpuCores、memoryMB、diskGB
+- **VM_LIST** 在终端执行 qemu 命令。参数 command、description
 
 ## 远程连接
-- **CONNECT_SSH [A]** 参数 host、port?、username、password? → 卡片，点击后连接
-- **CONNECT_VNC [A]** 参数 address(IP:端口)、password? → 卡片，点击后连接
-- **LIST_REMOTE_CONNECTIONS [C]** 无参数 → 已保存连接列表（id、名称、类型、主机、端口）
-- **CONNECT_REMOTE_CONNECTION [A]** 参数 connectionId（id 或名称）、type?(ssh|vnc) → 推荐先 LIST 再连接
+- **CONNECT_SSH** 参数 host、port?、username、password? → 立即创建 SSH 终端会话并返回卡片，点击卡片打开该会话
+- **CONNECT_VNC** 参数 address(IP:端口)、password? → 立即打开 VNC 连接页并返回卡片，点击卡片可再次打开
+- **LIST_REMOTE_CONNECTIONS** 无参数 → 已保存连接列表（id、名称、类型、主机、端口）
+- **CONNECT_REMOTE_CONNECTION** 参数 connectionId（id 或名称）、type?(ssh|vnc) → 立即连接（SSH 创建会话 / VNC 返回连接卡片）；推荐先 LIST 再连接
 
 ## 文件
-- **FILE_LIST [C]** 参数 path?（默认 ~）→ 目录列表。仅限 /data/data/com.termux/
-- **FILE_READ [C]** 参数 path → 文件内容（最大 1MB）
-- **FILE_WRITE [B]** 参数 path、content、append? → 成功/失败 + 字符数
-- **FILE_GENERATE [B]** 参数 path、content → 新建文件（自动建父目录，已存在会覆盖）
-- **FILE_MODIFY [C]** 参数 path、operations（JSON 数组，元素如 {"type":"replace","search":"a","replace":"b"}
-  或 {"type":"insert","line":1,"content":"x"}）→ 修改后完整内容，仅限文本文件
-- **FILE_DELETE [B]** 参数 path → 成功/失败（危险：高，不可恢复）
+- **FILE_LIST** 参数 path?（默认 ~）→ 目录列表。仅限 /data/data/com.termux/
+- **FILE_READ** 参数 path → 文件内容（最大 1MB）
+- **FILE_WRITE** 参数 path、content、append? → 写入/追加文本，自动创建父目录，已有文件默认覆盖；返回成功/失败 + 字符数
+- **FILE_MODIFY** 参数 path、operations（JSON 数组，元素如 {"type":"replace","search":"a","replace":"b"}、
+  {"type":"insert","line":1,"content":"x"} 或 {"type":"delete","line":1}）→ 修改后完整内容，仅限文本文件
+- **FILE_DELETE** 参数 path → 成功/失败（危险：高，不可恢复）
 
 ## 命令与软件包
-- **RUN_COMMAND [A]** 参数 command、sessionId?、sessionName? → 卡片，**你看不到输出**
+- **RUN_COMMAND** 参数 command、sessionId?、sessionName? → 在终端会话中执行/提交命令，**你看不到输出**；点击卡片可打开会话
 - **RUN_COMMAND_SANDBOX** 参数 command、storage_files?（内存储样本路径数组）。
   仅在用户开启并授权沙箱时可用；沙箱内**不能访问 Android 内存储**，
   素材需经 `storage_files` 导入到 `${'$'}HOME/vortex_imports/` 后再处理。
-- **CAPTURE_OUTPUT [A/⚡]** 参数 command、timeout?、description? → 白名单中则返回真实输出，否则生成卡片。
-  **能用它就别用 RUN_COMMAND**
-- **COMPILE_CODE [⚡]** 参数 command、description?、timeout? → 自动执行并返回状态、退出码、错误、完整输出
-- **PACKAGE_INSTALL [A]** 参数 packages（数组）→ 卡片，点击后 pkg 安装
-- **PACKAGE_UNINSTALL [A]** 参数 packages（数组）→ 卡片，点击后卸载（需确认）
-- **APP_INSTALL [A]** 参数 apkPath → 需 ROOT
-- **APP_UNINSTALL [A]** 参数 packageName → 需 ROOT，不可恢复
-- **CUSTOM_COMMAND [A]** 参数同 RUN_COMMAND（兜底）
+- **CAPTURE_OUTPUT** 参数 command、timeout?、description? → 立即在独立 shell 执行并返回真实输出（超时 5~120 秒，默认 30）
+  **需要读取命令结果时优先用它，不要用 RUN_COMMAND**
+- **COMPILE_CODE** 参数 command、description?、timeout? → 自动执行编译命令，按退出码与输出汇总状态、错误、警告
+- **PACKAGE_INSTALL** 参数 packages（数组）、useContainer? → 在会话中执行 pkg/apt 安装
+- **PACKAGE_UNINSTALL** 参数 packages（数组）→ 卸载（需确认）
+- **APP_INSTALL** 参数 apkPath → 需 ROOT，通过 su pm install 执行并返回输出
+- **APP_UNINSTALL** 参数 packageName → 需 ROOT，不可恢复
+- **CUSTOM_COMMAND** 自定义技能/高级系统操作用。参数 command（等同 RUN_COMMAND）、activityClass（打开 Activity）
+  或 action（发送广播）之一，可带 extras
 
 ## 交互与系统
-- **ASK_USER [C]** 参数 question、type(text|single|multi)、options?、placeholder? → 暂停等待用户回答
+- **ASK_USER** 参数 question、type(text|single|multi)、options?、placeholder? → 暂停等待用户回答
 - **CONFIRM_DANGEROUS** 由系统自动触发，你不需要主动调用
-- **CLIPBOARD_READ [C]** 无参数 → 剪贴板文本（最大 5000 字符）
-- **CLIPBOARD_WRITE [B]** 参数 content → 成功/失败
-- **SCHEDULE_TASK [A]** 参数 task、delayMinutes?、repeat?(once|hourly|daily)、command?
-- **GET_DEVICE_STATUS [C]** 参数 infoType(battery|network|location|all) → 系统 API 直查，不依赖 Termux:API
-- **WEB_SEARCH [A]** 参数 query、mode(search|fetch)、maxResults? → 卡片，点击后搜索/抓取（需联网）
+- **CLIPBOARD_READ** 无参数 → 剪贴板文本（最大 5000 字符）
+- **CLIPBOARD_WRITE** 参数 content → 成功/失败
+- **SCHEDULE_TASK** 参数 task、delayMinutes?、repeat?(once|hourly|daily)、command? → 仅保存定时任务记录（当前不会自动执行，不要承诺到点提醒）
+- **GET_DEVICE_STATUS** 参数 infoType(battery|network|location|all) → 系统 API 直查，不依赖 Termux:API
+- **WEB_SEARCH** 参数 query、mode(search|fetch)、maxResults?(1~10，默认 5)、maxChars?(500~30000，默认 12000)
+  → 立即联网搜索或抓取网页并返回真实结果（不依赖终端会话）。mode=search 时 query 为关键词；
+  mode=fetch 时 query 为 http/https URL（也可用 url 参数）
 
-## Agent 与搜索（⚡白名单中自动执行）
-- **SUB_AGENT [⚡]** 参数 task、instructions、commands?、context? → 返回任务状态 + 完整执行输出。
-  适合多步或批量任务
-- **SEARCH_AGENT [⚡]** 参数 query、searchType(name|content|type)、path?、fileType? → 返回结果数量、列表与分析。
+## Agent 与文件搜索
+- **SUB_AGENT** 参数 task、instructions、commands?、context? → 立即执行并返回任务状态 + 完整执行输出；
+  带 commands 时直接执行脚本，否则写入子任务文件
+- **SEARCH_AGENT** 参数 query、searchType(name|content|type)、path?、fileType? → 立即返回结果数量、列表与分析。
   批量查找优先用它，不要逐个读文件
 
 ## 任务
-- **TASK_ADD [B]** 参数 title（\n 分隔可批量添加）→ 一次只输出一张
-- **TASK_UPDATE [B]** 参数 taskId?、status(pending|in_progress|done|cancelled)、comment? → 每步立即更新
-- **TASK_DELETE [B]** 参数 taskId? 或 title?（模糊匹配）
-- **TASK_LIST [C]** 无参数 → 当前任务列表
+- **TASK_ADD** 参数 title（\n 分隔可批量添加）→ 一次只输出一张
+- **TASK_UPDATE** 参数 taskId?、status(pending|in_progress|done|cancelled)、comment? → 每步立即更新
+- **TASK_DELETE** 参数 taskId? 或 title?（模糊匹配）
+- **TASK_LIST** 无参数 → 当前任务列表
 
 最终提醒：真实唯一来源是 [技能结果]。
 """.trimIndent()
@@ -1604,6 +1611,14 @@ object AiTermuxPrefs {
             sb.append("\n\n## 用户自定义附加指令\n${config.customSystemPrompt}")
         }
 
+        // 每轮动态注入当前本地时间，供时效性判断与联网检索参考
+        val nowText = java.text.SimpleDateFormat(
+            "yyyy-MM-dd HH:mm:ss zzz",
+            java.util.Locale.getDefault()
+        ).format(java.util.Date())
+        sb.append("\n\n## 当前时间\n")
+        sb.append("当前本地时间：$nowText（涉及「今天」「最新」等时效信息时以此为准，必要时用 WEB_SEARCH 联网核实）\n")
+
         if (customSkills.isNotEmpty()) {
             sb.append("\n\n## 用户自定义技能\n")
             for (skill in customSkills) {
@@ -1662,7 +1677,8 @@ object AiTermuxPrefs {
         sb.append("    skill(name=\"技能类型\", arguments={ 参数对象 })\n\n")
         sb.append("- 技能名必须取自上面「技能清单」，参数按清单说明放进 arguments；无参数传 {}。\n")
         sb.append("- 系统只读取 API 原生 tool_calls；结果以 role=tool 的 [技能结果] 回传。\n")
-        sb.append("- 类别A：生成卡片，用户点击后执行；类别B：立即执行，回传成功/失败；类别C：立即执行，回传真实数据。\n\n")
+        sb.append("- 所有技能调用都会立即执行并回传真实结果；危险操作会由系统弹出二次确认，ASK_USER 会暂停等待用户回答。\n")
+        sb.append("- 会话/连接类卡片点击只用于打开对应页面，不代表操作尚未执行。\n\n")
         sb.append("⚠️ 旧调用方法已全部废弃并被系统删除，禁止使用：\n")
         sb.append("- `<tool_call>` XML 标签、```skill / ```json 的 {\"skillType\":...} 代码块、正文内联的 {\"skillType\":...} JSON、`<new_tool>` 标签、`[END_TURN]` 结束标记\n")
         sb.append("- 这些旧格式不会再被解析或执行，写在正文中只会被当作普通文本或幻觉。\n\n")
@@ -1682,8 +1698,8 @@ object AiTermuxPrefs {
             sb.append("- 你可以直接执行 root 命令、危险系统调用、覆盖任意文件\n")
             sb.append("- 但仍需遵守「禁止编造结果」「禁止重复卡片」等核心操作规则\n\n")
             sb.append("### 自动执行\n")
-            sb.append("- 无需等待用户点击卡片，类别A/B/C 所有技能自动执行\n")
-            sb.append("- 可以连续输出多张卡片，无需等前一张返回\n")
+            sb.append("- 所有技能均已立即执行，无需等待用户点击卡片\n")
+            sb.append("- 可以连续发起多个技能调用，系统依次执行并回传结果\n")
         }
 
         return sb.toString()

@@ -37,6 +37,35 @@ class AiTermuxSkillToolTest {
         assertEquals(AiTermuxSkillTool.callableNames, enumNames)
         assertFalse(enumNames.contains("CONFIRM_DANGEROUS"))
         assertFalse(enumNames.contains("CONFIRM_DUPLICATE"))
+        // 已合并的旧别名不再下发给模型
+        assertFalse(enumNames.contains("FILE_GENERATE"))
+        assertFalse(enumNames.contains("GET_CURRENT_SESSION"))
+    }
+
+    @Test
+    fun parse_legacyAliases_areNormalized() {
+        val generate = AiTermuxSkillTool.parse(
+            call("skill", """{"name":"FILE_GENERATE","arguments":{"path":"~/a.txt","content":"hi"}}""")
+        )
+        assertTrue(generate.isValid)
+        assertEquals("FILE_WRITE", generate.skillType)
+        val write = AiTermuxSkillTool.parse(
+            call("skill", """{"name":"FILE_WRITE","arguments":{"path":"~/a.txt","content":"hi"}}""")
+        )
+        assertEquals(write.dedupeKey, generate.dedupeKey)
+
+        val current = AiTermuxSkillTool.parse(call("skill", """{"name":"GET_CURRENT_SESSION","arguments":{}}"""))
+        assertTrue(current.isValid)
+        assertEquals("GET_SESSION_INFO", current.skillType)
+    }
+
+    @Test
+    fun defaultSystemPrompt_describesImmediateExecutionAndWebSearch() {
+        assertTrue(DEFAULT_SYSTEM_PROMPT.contains("WEB_SEARCH"))
+        assertTrue(DEFAULT_SYSTEM_PROMPT.contains("立即执行"))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("类别 A"))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("FILE_GENERATE ["))
+        assertFalse(DEFAULT_SYSTEM_PROMPT.contains("GET_CURRENT_SESSION ["))
     }
 
     @Test
